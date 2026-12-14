@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/AryanBhatDev/blogrssbackend/internal/database"
+	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
 )
 
 type authedHandler func(http.ResponseWriter,*http.Request,database.User)

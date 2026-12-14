@@ -1,4 +1,4 @@
-module github.com/AryanBhatDev/blogrssbackend
+module github.com/AryanBhatDev/blogrss/apps/api
 
 go 1.24.2
 

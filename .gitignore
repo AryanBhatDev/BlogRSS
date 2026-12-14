@@ -1,17 +1,36 @@
-.vscode/
-.env
-/blogrssbackend
+# Dependencies
+node_modules
 
-# Agentic / AI tooling
+# Env files
+.env
+.env.*
+!.env.example
+
+# Build outputs
+.next/
+out/
+dist/
+bin/
+coverage/
+.turbo/
+
+# Misc
+.DS_Store
+*.pem
+.vscode/
+
+# AI agent tooling
 .agents/
+.agent/
 .claude/
-skills-lock.json
-CLAUDE.local.md
 .cursor/
 .codex/
 .gemini/
 .windsurf/
+.impeccable/
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
 .mcp.json
-
-# macOS
-.DS_Store
+skills-lock.json

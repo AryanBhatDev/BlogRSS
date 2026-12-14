@@ -1,0 +1,14 @@
+{
+  "name": "@repo/api",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "go run .",
+    "build": "go build -o bin/api .",
+    "lint": "gofmt -l . | (! grep .) && go vet ./...",
+    "check-types": "go build ./...",
+    "test": "go test ./...",
+    "db:migrate": "goose -dir sql/schema postgres \"$(grep ^DATABASE_URL= .env | cut -d= -f2-)\" up",
+    "db:generate": "sqlc generate"
+  }
+}

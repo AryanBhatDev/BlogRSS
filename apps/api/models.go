@@ -3,7 +3,7 @@ package main
 import (
 	"time"
 
-	"github.com/AryanBhatDev/blogrssbackend/internal/database"
+	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
 	"github.com/google/uuid"
 )
 

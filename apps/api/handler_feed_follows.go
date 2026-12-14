@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/AryanBhatDev/blogrssbackend/internal/database"
+	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
 	"github.com/go-chi/chi"
 	"github.com/google/uuid"
 )
