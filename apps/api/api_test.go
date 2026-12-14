@@ -1,0 +1,347 @@
+package main
+
+import (
+	"bytes"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
+	"github.com/AryanBhatDev/blogrss/apps/api/internal/feed"
+	"github.com/google/uuid"
+	"github.com/pressly/goose/v3"
+)
+
+// These tests run the real router against a fresh Postgres database. They
+// need TEST_DATABASE_URL, a connection string for a role that can create
+// databases (the dev database from docker-compose works), and are skipped
+// without it.
+
+func newTestAPI(t *testing.T) (*httptest.Server, *sql.DB) {
+	t.Helper()
+	adminURL := os.Getenv("TEST_DATABASE_URL")
+	if adminURL == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+
+	admin, err := sql.Open("postgres", adminURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := "blogrss_test_" + strings.ReplaceAll(uuid.NewString()[:8], "-", "")
+	if _, err := admin.Exec("CREATE DATABASE " + name); err != nil {
+		t.Fatal(err)
+	}
+
+	u, _ := url.Parse(adminURL)
+	u.Path = "/" + name
+	conn, err := sql.Open("postgres", u.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	goose.SetLogger(goose.NopLogger())
+	if err := goose.SetDialect("postgres"); err != nil {
+		t.Fatal(err)
+	}
+	if err := goose.Up(conn, "sql/schema"); err != nil {
+		t.Fatal(err)
+	}
+
+	apiCfg := &apiConfig{
+		DB:        database.New(conn),
+		Fetcher:   feed.NewTestFetcher(),
+		JWTSecret: []byte(strings.Repeat("s", 32)),
+	}
+	srv := httptest.NewServer(newRouter(apiCfg))
+
+	t.Cleanup(func() {
+		srv.Close()
+		conn.Close()
+		admin.Exec("DROP DATABASE " + name + " WITH (FORCE)")
+		admin.Close()
+	})
+	return srv, conn
+}
+
+type client struct {
+	t    *testing.T
+	base string
+	http *http.Client
+}
+
+func newClient(t *testing.T, srv *httptest.Server) *client {
+	jar, _ := cookiejar.New(nil)
+	return &client{t: t, base: srv.URL + "/api/v1", http: &http.Client{Jar: jar}}
+}
+
+// do sends a request and decodes a JSON answer into out (when not nil).
+func (c *client) do(method, path string, body any, out any) int {
+	c.t.Helper()
+	var reader io.Reader
+	switch b := body.(type) {
+	case nil:
+	case string:
+		reader = strings.NewReader(b)
+	default:
+		data, _ := json.Marshal(b)
+		reader = bytes.NewReader(data)
+	}
+	req, _ := http.NewRequest(method, c.base+path, reader)
+	if _, isString := body.(string); body != nil && !isString {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	data, _ := io.ReadAll(resp.Body)
+	if out != nil && len(data) > 0 {
+		if err := json.Unmarshal(data, out); err != nil {
+			c.t.Fatalf("%s %s: decoding %q: %v", method, path, data, err)
+		}
+	}
+	return resp.StatusCode
+}
+
+func (c *client) cookie(name string) *http.Cookie {
+	u, _ := url.Parse(c.base + "/auth/refresh")
+	for _, ck := range c.http.Jar.Cookies(u) {
+		if ck.Name == name {
+			return ck
+		}
+	}
+	return nil
+}
+
+func expectStatus(t *testing.T, what string, got, want int) {
+	t.Helper()
+	if got != want {
+		t.Fatalf("%s: status %d, want %d", what, got, want)
+	}
+}
+
+func TestAuthFlow(t *testing.T) {
+	srv, _ := newTestAPI(t)
+	c := newClient(t, srv)
+
+	expectStatus(t, "me before login", c.do("GET", "/me", nil, nil), 401)
+	expectStatus(t, "short password", c.do("POST", "/auth/register",
+		map[string]string{"name": "Ada", "email": "ada@example.com", "password": "short"}, nil), 422)
+
+	var me User
+	expectStatus(t, "register", c.do("POST", "/auth/register",
+		map[string]string{"name": "Ada", "email": " Ada@Example.com ", "password": "correct horse"}, &me), 201)
+	if me.Email != "ada@example.com" {
+		t.Errorf("email not normalised: %q", me.Email)
+	}
+	expectStatus(t, "me after register", c.do("GET", "/me", nil, &me), 200)
+
+	other := newClient(t, srv)
+	expectStatus(t, "duplicate email", other.do("POST", "/auth/register",
+		map[string]string{"name": "Ada", "email": "ada@example.com", "password": "another one"}, nil), 409)
+	expectStatus(t, "wrong password", other.do("POST", "/auth/login",
+		map[string]string{"email": "ada@example.com", "password": "wrong password"}, nil), 401)
+	expectStatus(t, "unknown email", other.do("POST", "/auth/login",
+		map[string]string{"email": "nobody@example.com", "password": "whatever1"}, nil), 401)
+	expectStatus(t, "login", other.do("POST", "/auth/login",
+		map[string]string{"email": "ADA@example.com", "password": "correct horse"}, nil), 200)
+
+	// Rotation: a refresh token works once. Replaying an old one revokes
+	// the whole session family, including the token that replaced it.
+	stolen := c.cookie(refreshCookieName)
+	if stolen == nil {
+		t.Fatal("no refresh cookie after register")
+	}
+	expectStatus(t, "refresh", c.do("POST", "/auth/refresh", nil, nil), 200)
+	if c.cookie(refreshCookieName).Value == stolen.Value {
+		t.Fatal("refresh token was not rotated")
+	}
+	current := c.cookie(refreshCookieName)
+
+	attacker := newClient(t, srv)
+	u, _ := url.Parse(attacker.base + "/auth/refresh")
+	attacker.http.Jar.SetCookies(u, []*http.Cookie{{Name: refreshCookieName, Value: stolen.Value, Path: refreshCookiePath}})
+	expectStatus(t, "replayed refresh token", attacker.do("POST", "/auth/refresh", nil, nil), 401)
+
+	victim := newClient(t, srv)
+	victim.http.Jar.SetCookies(u, []*http.Cookie{{Name: refreshCookieName, Value: current.Value, Path: refreshCookiePath}})
+	expectStatus(t, "family revoked after replay", victim.do("POST", "/auth/refresh", nil, nil), 401)
+
+	expectStatus(t, "logout", other.do("POST", "/auth/logout", nil, nil), 204)
+	expectStatus(t, "me after logout", other.do("GET", "/me", nil, nil), 401)
+	expectStatus(t, "refresh after logout", other.do("POST", "/auth/refresh", nil, nil), 401)
+}
+
+// feedSite serves a small blog: an HTML home page that links to an RSS feed
+// with three posts, and an article page for full-content extraction.
+func feedSite(t *testing.T) *httptest.Server {
+	var srv *httptest.Server
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		fmt.Fprint(w, `<html><head><link rel="alternate" type="application/rss+xml" href="/rss.xml"></head><body>Blog</body></html>`)
+	})
+	mux.HandleFunc("/rss.xml", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `<?xml version="1.0"?><rss version="2.0"><channel><title>Test Blog</title><link>%[1]s/</link><description>d</description>
+<item><title>Gardening with goroutines</title><link>%[1]s/a</link><guid>a</guid><pubDate>Mon, 07 Dec 2026 09:00:00 GMT</pubDate><description>Concurrency in the garden.</description></item>
+<item><title>Parsing feeds</title><link>%[1]s/b</link><guid>b</guid><pubDate>Sun, 06 Dec 2026 09:00:00 GMT</pubDate><description>About RSS and Atom.</description></item>
+<item><title>Third</title><link>%[1]s/c</link><guid>c</guid><pubDate>Sat, 05 Dec 2026 09:00:00 GMT</pubDate><description>Three.</description></item>
+</channel></rss>`, srv.URL)
+	})
+	mux.HandleFunc("/a", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<html><head><title>Gardening</title></head><body><nav>menu</nav><article><h1>Gardening with goroutines</h1>`+
+			strings.Repeat(`<p>Goroutines are cheap, so plant many of them and let the scheduler water them in turn. `+
+				`Channels carry the harvest back to the main goroutine.</p>`, 8)+`<script>alert(1)</script></article></body></html>`)
+	})
+	srv = httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestReader(t *testing.T) {
+	srv, _ := newTestAPI(t)
+	site := feedSite(t)
+	c := newClient(t, srv)
+	expectStatus(t, "register", c.do("POST", "/auth/register",
+		map[string]string{"name": "Ada", "email": "ada@example.com", "password": "correct horse"}, nil), 201)
+
+	// Subscribe from the site's home page; discovery finds /rss.xml.
+	var sub Subscription
+	expectStatus(t, "subscribe", c.do("POST", "/subscriptions", map[string]string{"url": site.URL}, &sub), 201)
+	if sub.Feed.Url != site.URL+"/rss.xml" || sub.Title != "Test Blog" || sub.UnreadCount != 3 || !isFeedColor(sub.Color) {
+		t.Fatalf("subscription = %+v", sub)
+	}
+	expectStatus(t, "subscribe again", c.do("POST", "/subscriptions", map[string]string{"url": site.URL + "/rss.xml"}, &sub), 201)
+	expectStatus(t, "not a feed", c.do("POST", "/subscriptions", map[string]string{"url": site.URL + "/nothing"}, nil), 422)
+
+	// Folders and subscription settings.
+	var folder Folder
+	expectStatus(t, "create folder", c.do("POST", "/folders", map[string]string{"name": "Engineering"}, &folder), 201)
+	expectStatus(t, "duplicate folder", c.do("POST", "/folders", map[string]string{"name": "Engineering"}, nil), 409)
+	expectStatus(t, "bad colour", c.do("PATCH", "/subscriptions/"+sub.ID.String(), map[string]string{"color": "chartreuse"}, nil), 422)
+	expectStatus(t, "update subscription", c.do("PATCH", "/subscriptions/"+sub.ID.String(),
+		map[string]any{"color": "teal", "title": "My blog", "folderId": folder.ID}, &sub), 200)
+	if sub.Color != "teal" || sub.Title != "My blog" || sub.FolderID == nil || *sub.FolderID != folder.ID {
+		t.Fatalf("updated subscription = %+v", sub)
+	}
+	expectStatus(t, "leave title alone", c.do("PATCH", "/subscriptions/"+sub.ID.String(), map[string]any{"folderId": nil}, &sub), 200)
+	if sub.Title != "My blog" || sub.FolderID != nil {
+		t.Fatalf("after moving out of folder = %+v", sub)
+	}
+
+	// Cursor paging, one post per page, newest first.
+	titles := []string{}
+	cursor := ""
+	for i := 0; i < 5; i++ {
+		var page PostPage
+		path := "/posts?limit=1"
+		if cursor != "" {
+			path += "&cursor=" + cursor
+		}
+		expectStatus(t, "list posts", c.do("GET", path, nil, &page), 200)
+		for _, p := range page.Items {
+			titles = append(titles, p.Title)
+		}
+		if page.NextCursor == nil {
+			break
+		}
+		cursor = *page.NextCursor
+	}
+	if strings.Join(titles, "|") != "Gardening with goroutines|Parsing feeds|Third" {
+		t.Fatalf("paged titles = %v", titles)
+	}
+
+	var page PostPage
+	expectStatus(t, "search", c.do("GET", "/posts?q=atom", nil, &page), 200)
+	if len(page.Items) != 1 || page.Items[0].Title != "Parsing feeds" {
+		t.Fatalf("search for atom = %+v", page.Items)
+	}
+	first := page.Items[0].ID
+
+	// Read and saved state.
+	expectStatus(t, "mark read", c.do("PUT", "/posts/"+first.String()+"/read", nil, nil), 204)
+	expectStatus(t, "save", c.do("PUT", "/posts/"+first.String()+"/saved", nil, nil), 204)
+	expectStatus(t, "unread only", c.do("GET", "/posts?unread=true", nil, &page), 200)
+	if len(page.Items) != 2 {
+		t.Fatalf("unread posts = %d, want 2", len(page.Items))
+	}
+	expectStatus(t, "saved only", c.do("GET", "/posts?saved=true", nil, &page), 200)
+	if len(page.Items) != 1 || page.Items[0].SavedAt == nil || page.Items[0].ReadAt == nil {
+		t.Fatalf("saved posts = %+v", page.Items)
+	}
+
+	var marked MarkReadResult
+	expectStatus(t, "mark all read", c.do("POST", "/posts/mark-read", map[string]any{"feedId": sub.Feed.ID}, &marked), 200)
+	if marked.Marked != 2 {
+		t.Errorf("marked = %d, want 2", marked.Marked)
+	}
+	var subs []Subscription
+	expectStatus(t, "list subscriptions", c.do("GET", "/subscriptions", nil, &subs), 200)
+	if len(subs) != 1 || subs[0].UnreadCount != 0 {
+		t.Fatalf("subscriptions = %+v", subs)
+	}
+
+	// Full article from the post's page, sanitised.
+	expectStatus(t, "posts", c.do("GET", "/posts?limit=1", nil, &page), 200)
+	var post Post
+	expectStatus(t, "full content", c.do("POST", "/posts/"+page.Items[0].ID.String()+"/full-content", nil, &post), 200)
+	if post.FullContent == nil || !strings.Contains(*post.FullContent, "harvest") || strings.Contains(*post.FullContent, "<script") {
+		t.Fatalf("full content = %v", post.FullContent)
+	}
+
+	// Another user cannot see this user's posts or subscriptions.
+	stranger := newClient(t, srv)
+	expectStatus(t, "register stranger", stranger.do("POST", "/auth/register",
+		map[string]string{"name": "Eve", "email": "eve@example.com", "password": "correct horse"}, nil), 201)
+	expectStatus(t, "stranger reads post", stranger.do("GET", "/posts/"+first.String(), nil, nil), 404)
+	expectStatus(t, "stranger deletes subscription", stranger.do("DELETE", "/subscriptions/"+sub.ID.String(), nil, nil), 404)
+
+	// OPML: export, unsubscribe, import again.
+	req, _ := http.NewRequest("GET", c.base+"/opml", nil)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opml, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if !strings.Contains(string(opml), site.URL+"/rss.xml") {
+		t.Fatalf("OPML export = %s", opml)
+	}
+
+	expectStatus(t, "unsubscribe", c.do("DELETE", "/subscriptions/"+sub.ID.String(), nil, nil), 204)
+	expectStatus(t, "saved post survives unsubscribing", c.do("GET", "/posts/"+first.String(), nil, &post), 200)
+
+	var imported OPMLImportResult
+	expectStatus(t, "import OPML", c.do("POST", "/opml", string(opml), &imported), 200)
+	if imported.Imported != 1 {
+		t.Fatalf("import = %+v", imported)
+	}
+	expectStatus(t, "list subscriptions", c.do("GET", "/subscriptions", nil, &subs), 200)
+	if len(subs) != 1 || subs[0].Title != "My blog" {
+		t.Fatalf("after import = %+v", subs)
+	}
+}
+
+func TestCursorRoundTrip(t *testing.T) {
+	c := cursor{SortAt: time.Date(2026, 12, 7, 9, 0, 0, 123456789, time.UTC), ID: uuid.New()}
+	got, err := decodeCursor(c.encode())
+	if err != nil || !got.SortAt.Equal(c.SortAt) || got.ID != c.ID {
+		t.Fatalf("round trip = %+v, %v", got, err)
+	}
+	if _, err := decodeCursor("not-a-cursor"); err == nil {
+		t.Error("want an error for a garbage cursor")
+	}
+}

@@ -18,7 +18,6 @@ type Feed struct {
 	UpdatedAt            time.Time
 	Name                 string
 	Url                  string
-	UserID               uuid.UUID
 	LastFetchedAt        sql.NullTime
 	Description          string
 	SiteUrl              string
@@ -32,39 +31,70 @@ type Feed struct {
 	LastError            string
 }
 
-type FeedFollow struct {
+type Folder struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	Name      string
+	CreatedAt time.Time
+}
+
+type Post struct {
+	ID                   uuid.UUID
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	Title                string
+	Summary              string
+	PublishedAt          sql.NullTime
+	Url                  sql.NullString
+	FeedID               uuid.UUID
+	Guid                 string
+	Author               string
+	Content              string
+	ImageUrl             string
+	Categories           []string
+	Enclosures           json.RawMessage
+	FirstSeenAt          time.Time
+	SortAt               sql.NullTime
+	FullContent          sql.NullString
+	FullContentFetchedAt sql.NullTime
+	Search               interface{}
+}
+
+type PostState struct {
+	UserID  uuid.UUID
+	PostID  uuid.UUID
+	ReadAt  sql.NullTime
+	SavedAt sql.NullTime
+}
+
+type RefreshToken struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	FamilyID  uuid.UUID
+	TokenHash string
+	CreatedAt time.Time
+	ExpiresAt time.Time
+	RevokedAt sql.NullTime
+	UserAgent string
+}
+
+type Subscription struct {
 	ID        uuid.UUID
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	UserID    uuid.UUID
 	FeedID    uuid.UUID
-}
-
-type Post struct {
-	ID          uuid.UUID
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	Title       string
-	Summary     string
-	PublishedAt sql.NullTime
-	Url         sql.NullString
-	FeedID      uuid.UUID
-	Guid        string
-	Author      string
-	Content     string
-	ImageUrl    string
-	Categories  []string
-	Enclosures  json.RawMessage
-	FirstSeenAt time.Time
-	SortAt      sql.NullTime
+	Title     string
+	Color     string
+	FolderID  uuid.NullUUID
 }
 
 type User struct {
-	ID        uuid.UUID
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	Name      string
-	Email     string
-	Password  string
-	ApiKey    string
+	ID              uuid.UUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	Name            string
+	Email           string
+	PasswordHash    string
+	EmailVerifiedAt sql.NullTime
 }

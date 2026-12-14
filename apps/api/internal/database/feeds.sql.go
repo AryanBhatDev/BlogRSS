@@ -23,7 +23,7 @@ WHERE id IN (
     LIMIT $1
     FOR UPDATE SKIP LOCKED
 )
-RETURNING id, created_at, updated_at, name, url, user_id, last_fetched_at, description, site_url, icon_url, etag, last_modified, fetch_interval_seconds, next_fetch_at, last_success_at, error_count, last_error
+RETURNING id, created_at, updated_at, name, url, last_fetched_at, description, site_url, icon_url, etag, last_modified, fetch_interval_seconds, next_fetch_at, last_success_at, error_count, last_error
 `
 
 // Leases up to $1 due feeds for 10 minutes, so a slow fetch is not started
@@ -43,7 +43,6 @@ func (q *Queries) ClaimDueFeeds(ctx context.Context, limit int32) ([]Feed, error
 			&i.UpdatedAt,
 			&i.Name,
 			&i.Url,
-			&i.UserID,
 			&i.LastFetchedAt,
 			&i.Description,
 			&i.SiteUrl,
@@ -71,12 +70,12 @@ func (q *Queries) ClaimDueFeeds(ctx context.Context, limit int32) ([]Feed, error
 
 const createFeed = `-- name: CreateFeed :one
 INSERT INTO feeds (
-    id, created_at, updated_at, name, url, user_id,
+    id, created_at, updated_at, name, url,
     description, site_url, icon_url, etag, last_modified,
     fetch_interval_seconds, next_fetch_at, last_fetched_at, last_success_at
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-RETURNING id, created_at, updated_at, name, url, user_id, last_fetched_at, description, site_url, icon_url, etag, last_modified, fetch_interval_seconds, next_fetch_at, last_success_at, error_count, last_error
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+RETURNING id, created_at, updated_at, name, url, last_fetched_at, description, site_url, icon_url, etag, last_modified, fetch_interval_seconds, next_fetch_at, last_success_at, error_count, last_error
 `
 
 type CreateFeedParams struct {
@@ -85,7 +84,6 @@ type CreateFeedParams struct {
 	UpdatedAt            time.Time
 	Name                 string
 	Url                  string
-	UserID               uuid.UUID
 	Description          string
 	SiteUrl              string
 	IconUrl              string
@@ -104,7 +102,6 @@ func (q *Queries) CreateFeed(ctx context.Context, arg CreateFeedParams) (Feed, e
 		arg.UpdatedAt,
 		arg.Name,
 		arg.Url,
-		arg.UserID,
 		arg.Description,
 		arg.SiteUrl,
 		arg.IconUrl,
@@ -122,7 +119,45 @@ func (q *Queries) CreateFeed(ctx context.Context, arg CreateFeedParams) (Feed, e
 		&i.UpdatedAt,
 		&i.Name,
 		&i.Url,
-		&i.UserID,
+		&i.LastFetchedAt,
+		&i.Description,
+		&i.SiteUrl,
+		&i.IconUrl,
+		&i.Etag,
+		&i.LastModified,
+		&i.FetchIntervalSeconds,
+		&i.NextFetchAt,
+		&i.LastSuccessAt,
+		&i.ErrorCount,
+		&i.LastError,
+	)
+	return i, err
+}
+
+const createPendingFeed = `-- name: CreatePendingFeed :one
+INSERT INTO feeds (id, created_at, updated_at, name, url)
+VALUES ($1, NOW(), NOW(), $2, $3)
+ON CONFLICT (url) DO UPDATE SET url = EXCLUDED.url
+RETURNING id, created_at, updated_at, name, url, last_fetched_at, description, site_url, icon_url, etag, last_modified, fetch_interval_seconds, next_fetch_at, last_success_at, error_count, last_error
+`
+
+type CreatePendingFeedParams struct {
+	ID   uuid.UUID
+	Name string
+	Url  string
+}
+
+// A feed known only by URL (from an OPML import). The scraper validates and
+// fills it in on its first fetch, which is due straight away.
+func (q *Queries) CreatePendingFeed(ctx context.Context, arg CreatePendingFeedParams) (Feed, error) {
+	row := q.db.QueryRowContext(ctx, createPendingFeed, arg.ID, arg.Name, arg.Url)
+	var i Feed
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Name,
+		&i.Url,
 		&i.LastFetchedAt,
 		&i.Description,
 		&i.SiteUrl,
@@ -139,7 +174,7 @@ func (q *Queries) CreateFeed(ctx context.Context, arg CreateFeedParams) (Feed, e
 }
 
 const getFeedByURL = `-- name: GetFeedByURL :one
-SELECT id, created_at, updated_at, name, url, user_id, last_fetched_at, description, site_url, icon_url, etag, last_modified, fetch_interval_seconds, next_fetch_at, last_success_at, error_count, last_error FROM feeds WHERE url = $1
+SELECT id, created_at, updated_at, name, url, last_fetched_at, description, site_url, icon_url, etag, last_modified, fetch_interval_seconds, next_fetch_at, last_success_at, error_count, last_error FROM feeds WHERE url = $1
 `
 
 func (q *Queries) GetFeedByURL(ctx context.Context, url string) (Feed, error) {
@@ -151,7 +186,6 @@ func (q *Queries) GetFeedByURL(ctx context.Context, url string) (Feed, error) {
 		&i.UpdatedAt,
 		&i.Name,
 		&i.Url,
-		&i.UserID,
 		&i.LastFetchedAt,
 		&i.Description,
 		&i.SiteUrl,
@@ -165,51 +199,6 @@ func (q *Queries) GetFeedByURL(ctx context.Context, url string) (Feed, error) {
 		&i.LastError,
 	)
 	return i, err
-}
-
-const getFeeds = `-- name: GetFeeds :many
-SELECT id, created_at, updated_at, name, url, user_id, last_fetched_at, description, site_url, icon_url, etag, last_modified, fetch_interval_seconds, next_fetch_at, last_success_at, error_count, last_error FROM feeds ORDER BY name
-`
-
-func (q *Queries) GetFeeds(ctx context.Context) ([]Feed, error) {
-	rows, err := q.db.QueryContext(ctx, getFeeds)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Feed
-	for rows.Next() {
-		var i Feed
-		if err := rows.Scan(
-			&i.ID,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.Name,
-			&i.Url,
-			&i.UserID,
-			&i.LastFetchedAt,
-			&i.Description,
-			&i.SiteUrl,
-			&i.IconUrl,
-			&i.Etag,
-			&i.LastModified,
-			&i.FetchIntervalSeconds,
-			&i.NextFetchAt,
-			&i.LastSuccessAt,
-			&i.ErrorCount,
-			&i.LastError,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const recordFeedError = `-- name: RecordFeedError :exec

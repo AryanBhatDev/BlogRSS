@@ -2,7 +2,6 @@ package main
 
 import (
 	"database/sql"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -10,8 +9,6 @@ import (
 
 	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
 	"github.com/AryanBhatDev/blogrss/apps/api/internal/feed"
-	"github.com/go-chi/chi"
-	"github.com/go-chi/cors"
 	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
 )
@@ -19,77 +16,58 @@ import (
 type apiConfig struct {
 	DB      *database.Queries
 	Fetcher *feed.Fetcher
+	// JWTSecret signs access tokens.
+	JWTSecret []byte
+	// SecureCookies sets the Secure flag on session cookies. Off only for
+	// local development over plain http.
+	SecureCookies bool
 }
 
 func main() {
-
-	err := godotenv.Load(".env")
-
-	if err != nil {
-		log.Fatal("Cannot find .env file")
+	// .env is optional: in production the environment is set by the host.
+	if err := godotenv.Load(".env"); err != nil && !os.IsNotExist(err) {
+		log.Fatal("Cannot read .env file: ", err)
 	}
 
-	port := os.Getenv("PORT")
-
-	if port == "" {
-		log.Fatal("PORT not found in .env file")
-	}
-
-	dbUrl := os.Getenv("DATABASE_URL")
-
-	if dbUrl == "" {
-		log.Fatal("DATABASE_URL not found in .env file")
+	port := requireEnv("PORT")
+	dbUrl := requireEnv("DATABASE_URL")
+	jwtSecret := requireEnv("JWT_SECRET")
+	if len(jwtSecret) < minJWTSecretLength {
+		log.Fatalf("JWT_SECRET must be at least %d characters", minJWTSecretLength)
 	}
 
 	conn, err := sql.Open("postgres", dbUrl)
-
 	if err != nil {
-		log.Fatal("Error while connecting to database", err)
+		log.Fatal("Error while connecting to database: ", err)
+	}
+	if err := conn.Ping(); err != nil {
+		log.Fatal("Cannot reach database: ", err)
 	}
 	queries := database.New(conn)
 
-	apiCfg := apiConfig{
-		DB:      queries,
-		Fetcher: feed.NewFetcher(),
+	apiCfg := &apiConfig{
+		DB:            queries,
+		Fetcher:       feed.NewFetcher(),
+		JWTSecret:     []byte(jwtSecret),
+		SecureCookies: os.Getenv("COOKIE_SECURE") != "false",
 	}
 
 	go scrapeForever(queries, apiCfg.Fetcher, 10, 30*time.Second)
 
-	router := chi.NewRouter()
-
-	router.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{"https://*", "http://*"},
-		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"*"},
-		ExposedHeaders:   []string{"Link"},
-		AllowCredentials: false,
-		MaxAge:           300,
-	}))
-
-	v1Router := chi.NewRouter()
-
-	v1Router.Get("/ready", handlerReadiness)
-	v1Router.Get("/err", handleErr)
-	v1Router.Post("/user", apiCfg.handlerCreateUser)
-	v1Router.Get("/user", apiCfg.middleware(apiCfg.handlerGetUser))
-	v1Router.Post("/feed", apiCfg.middleware(apiCfg.handlerCreateFeed))
-	v1Router.Get("/feed/all", apiCfg.handlerGetFeeds)
-	v1Router.Post("/user/feed/follow", apiCfg.middleware(apiCfg.handlerCreateFeedFollow))
-	v1Router.Get("/user/feed/follows/all", apiCfg.middleware(apiCfg.handlerGetFeedFollows))
-	v1Router.Delete("/user/feed/follow/{feedFollowId}", apiCfg.middleware(apiCfg.handlerDeleteFeedFollow))
-	v1Router.Get("/user/posts", apiCfg.middleware(apiCfg.handlerGetPostsForUser))
-	router.Mount("/api/v1", v1Router)
-
 	srv := &http.Server{
-		Handler: router,
-		Addr:    ":" + port,
+		Handler:           newRouter(apiCfg),
+		Addr:              ":" + port,
+		ReadHeaderTimeout: 10 * time.Second,
 	}
 
-	err = srv.ListenAndServe()
+	log.Printf("BlogRSS API listening on :%s", port)
+	log.Fatal(srv.ListenAndServe())
+}
 
-	if err != nil {
-		log.Fatal(err)
+func requireEnv(name string) string {
+	v := os.Getenv(name)
+	if v == "" {
+		log.Fatalf("%s is not set (see .env.example)", name)
 	}
-
-	fmt.Println("Hello", port)
+	return v
 }

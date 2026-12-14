@@ -9,50 +9,104 @@ import (
 	"github.com/google/uuid"
 )
 
+// The types in this file are the API's JSON responses. tygo generates their
+// TypeScript twins in packages/api-types, so a change here reaches the frontend.
+
 type User struct {
-	Name   string `json:"name"`
-	Email  string `json:"email"`
-	ApiKey string `json:"apiKey"`
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	Email     string    `json:"email"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
-type GetUser struct {
-	Name  string `json:"name"`
-	Email string `json:"email"`
-}
 type Feed struct {
-	ID            string     `json:"id"`
+	ID            uuid.UUID  `json:"id"`
 	Name          string     `json:"name"`
 	Url           string     `json:"url"`
 	Description   string     `json:"description"`
 	SiteUrl       string     `json:"siteUrl"`
 	IconUrl       string     `json:"iconUrl"`
 	LastFetchedAt *time.Time `json:"lastFetchedAt"`
-	LastError     string     `json:"lastError,omitempty"`
+	// LastError is the most recent fetch error; empty when the last fetch worked.
+	LastError string `json:"lastError"`
 }
 
-type FeedFollow struct {
-	UserID string `json:"user_id"`
-	FeedID string `json:"feed_id"`
+type Subscription struct {
+	ID uuid.UUID `json:"id"`
+	// Title is the user's own title for the feed, else the feed's name.
+	Title       string     `json:"title"`
+	CustomTitle string     `json:"customTitle"`
+	Color       string     `json:"color"`
+	FolderID    *uuid.UUID `json:"folderId"`
+	UnreadCount int32      `json:"unreadCount"`
+	Feed        Feed       `json:"feed"`
+	CreatedAt   time.Time  `json:"createdAt"`
 }
 
-func databaseFeedFollowToFeedFollow(dbFeedFollow database.FeedFollow) FeedFollow {
-	return FeedFollow{
-		UserID: dbFeedFollow.UserID.String(),
-		FeedID: dbFeedFollow.FeedID.String(),
-	}
+type Folder struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}
+
+// PostSummary is a post in a list: everything but the article body.
+type PostSummary struct {
+	ID          uuid.UUID  `json:"id"`
+	FeedID      uuid.UUID  `json:"feedId"`
+	Title       string     `json:"title"`
+	Url         *string    `json:"url"`
+	Author      string     `json:"author"`
+	Summary     string     `json:"summary"`
+	ImageUrl    string     `json:"imageUrl"`
+	Categories  []string   `json:"categories"`
+	PublishedAt *time.Time `json:"publishedAt"`
+	SortAt      time.Time  `json:"sortAt"`
+	ReadAt      *time.Time `json:"readAt"`
+	SavedAt     *time.Time `json:"savedAt"`
+}
+
+type Enclosure struct {
+	Url    string `json:"url"`
+	Type   string `json:"type"`
+	Length int64  `json:"length"`
+}
+
+// Post is a single post with its sanitised HTML.
+type Post struct {
+	PostSummary
+	Content string `json:"content"`
+	// FullContent is the article fetched from the post's page on request;
+	// null until then.
+	FullContent *string     `json:"fullContent"`
+	Enclosures  []Enclosure `json:"enclosures"`
+}
+
+type PostPage struct {
+	Items []PostSummary `json:"items"`
+	// NextCursor fetches the following page; null on the last page.
+	NextCursor *string `json:"nextCursor"`
+}
+
+type MarkReadResult struct {
+	Marked int64 `json:"marked"`
+}
+
+type OPMLImportResult struct {
+	Imported int `json:"imported"`
+	Skipped  int `json:"skipped"`
 }
 
 func databaseUserToUser(dbUser database.User) User {
 	return User{
-		Name:   dbUser.Name,
-		Email:  dbUser.Email,
-		ApiKey: dbUser.ApiKey,
+		ID:        dbUser.ID,
+		Name:      dbUser.Name,
+		Email:     dbUser.Email,
+		CreatedAt: dbUser.CreatedAt,
 	}
 }
 
 func databaseFeedToFeed(dbFeed database.Feed) Feed {
 	return Feed{
-		ID:            dbFeed.ID.String(),
+		ID:            dbFeed.ID,
 		Name:          dbFeed.Name,
 		Url:           dbFeed.Url,
 		Description:   dbFeed.Description,
@@ -63,80 +117,71 @@ func databaseFeedToFeed(dbFeed database.Feed) Feed {
 	}
 }
 
-func databaseFeedsToFeeds(dbFeed []database.Feed) []Feed {
-
-	feeds := []Feed{}
-
-	for _, feed := range dbFeed {
-		feeds = append(feeds, databaseFeedToFeed(feed))
+func databaseSubscriptionToSubscription(s database.Subscription, f database.Feed, unread int32) Subscription {
+	title := s.Title
+	if title == "" {
+		title = f.Name
 	}
-	return feeds
-}
-func databaseFeedFollowsToFeedFollows(dbFeedFollows []database.FeedFollow) []FeedFollow {
-
-	feedFollows := []FeedFollow{}
-
-	for _, feedFollow := range dbFeedFollows {
-		feedFollows = append(feedFollows, databaseFeedFollowToFeedFollow(feedFollow))
+	color := s.Color
+	if color == "" {
+		color = defaultFeedColor(f.Url)
 	}
-	return feedFollows
-}
-
-func databaseUserToGetUser(dbUser database.User) GetUser {
-	return GetUser{
-		Name:  dbUser.Name,
-		Email: dbUser.Email,
+	return Subscription{
+		ID:          s.ID,
+		Title:       title,
+		CustomTitle: s.Title,
+		Color:       color,
+		FolderID:    uuidPtr(s.FolderID),
+		UnreadCount: unread,
+		Feed:        databaseFeedToFeed(f),
+		CreatedAt:   s.CreatedAt,
 	}
 }
 
-type Post struct {
-	ID          uuid.UUID       `json:"id"`
-	FeedID      uuid.UUID       `json:"feedId"`
-	Title       string          `json:"title"`
-	Url         *string         `json:"url"`
-	Author      string          `json:"author"`
-	Summary     string          `json:"summary"`
-	Content     string          `json:"content"`
-	ImageUrl    string          `json:"imageUrl"`
-	Categories  []string        `json:"categories"`
-	Enclosures  json.RawMessage `json:"enclosures"`
-	PublishedAt *time.Time      `json:"publishedAt"`
-	SortAt      time.Time       `json:"sortAt"`
+func databaseFolderToFolder(f database.Folder) Folder {
+	return Folder{ID: f.ID, Name: f.Name}
 }
 
-func databasePostToPost(dbPost database.Post) Post {
-	var url *string
-	if dbPost.Url.Valid {
-		url = &dbPost.Url.String
+func databasePostRowToPostSummary(p database.ListPostsRow) PostSummary {
+	return PostSummary{
+		ID:          p.ID,
+		FeedID:      p.FeedID,
+		Title:       p.Title,
+		Url:         stringPtr(p.Url),
+		Author:      p.Author,
+		Summary:     p.Summary,
+		ImageUrl:    p.ImageUrl,
+		Categories:  nonNil(p.Categories),
+		PublishedAt: timePtr(p.PublishedAt),
+		SortAt:      p.SortAt.Time,
+		ReadAt:      timePtr(p.ReadAt),
+		SavedAt:     timePtr(p.SavedAt),
 	}
-	categories := dbPost.Categories
-	if categories == nil {
-		categories = []string{}
-	}
+}
+
+func databasePostToPost(row database.GetPostForUserRow) Post {
+	p := row.Post
+	enclosures := []Enclosure{}
+	_ = json.Unmarshal(p.Enclosures, &enclosures)
 	return Post{
-		ID:          dbPost.ID,
-		FeedID:      dbPost.FeedID,
-		Title:       dbPost.Title,
-		Url:         url,
-		Author:      dbPost.Author,
-		Summary:     dbPost.Summary,
-		Content:     dbPost.Content,
-		ImageUrl:    dbPost.ImageUrl,
-		Categories:  categories,
-		Enclosures:  dbPost.Enclosures,
-		PublishedAt: timePtr(dbPost.PublishedAt),
-		SortAt:      dbPost.SortAt.Time,
+		PostSummary: PostSummary{
+			ID:          p.ID,
+			FeedID:      p.FeedID,
+			Title:       p.Title,
+			Url:         stringPtr(p.Url),
+			Author:      p.Author,
+			Summary:     p.Summary,
+			ImageUrl:    p.ImageUrl,
+			Categories:  nonNil(p.Categories),
+			PublishedAt: timePtr(p.PublishedAt),
+			SortAt:      p.SortAt.Time,
+			ReadAt:      timePtr(row.ReadAt),
+			SavedAt:     timePtr(row.SavedAt),
+		},
+		Content:     p.Content,
+		FullContent: stringPtr(p.FullContent),
+		Enclosures:  enclosures,
 	}
-}
-
-func databasePostsToPosts(dbPosts []database.Post) []Post {
-	posts := []Post{}
-
-	for _, dbPost := range dbPosts {
-		posts = append(posts, databasePostToPost(dbPost))
-	}
-
-	return posts
 }
 
 func timePtr(t sql.NullTime) *time.Time {
@@ -144,4 +189,25 @@ func timePtr(t sql.NullTime) *time.Time {
 		return nil
 	}
 	return &t.Time
+}
+
+func stringPtr(s sql.NullString) *string {
+	if !s.Valid {
+		return nil
+	}
+	return &s.String
+}
+
+func uuidPtr(u uuid.NullUUID) *uuid.UUID {
+	if !u.Valid {
+		return nil
+	}
+	return &u.UUID
+}
+
+func nonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
 }

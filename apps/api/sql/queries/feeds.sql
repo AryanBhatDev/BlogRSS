@@ -1,14 +1,11 @@
 -- name: CreateFeed :one
 INSERT INTO feeds (
-    id, created_at, updated_at, name, url, user_id,
+    id, created_at, updated_at, name, url,
     description, site_url, icon_url, etag, last_modified,
     fetch_interval_seconds, next_fetch_at, last_fetched_at, last_success_at
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 RETURNING *;
-
--- name: GetFeeds :many
-SELECT * FROM feeds ORDER BY name;
 
 -- name: GetFeedByURL :one
 SELECT * FROM feeds WHERE url = $1;
@@ -64,3 +61,11 @@ SET error_count = error_count + 1,
     last_fetched_at = NOW(),
     updated_at = NOW()
 WHERE id = sqlc.arg(id);
+
+-- name: CreatePendingFeed :one
+-- A feed known only by URL (from an OPML import). The scraper validates and
+-- fills it in on its first fetch, which is due straight away.
+INSERT INTO feeds (id, created_at, updated_at, name, url)
+VALUES ($1, NOW(), NOW(), $2, $3)
+ON CONFLICT (url) DO UPDATE SET url = EXCLUDED.url
+RETURNING *;

@@ -14,45 +14,135 @@ import (
 	"github.com/lib/pq"
 )
 
-const getPostsForUser = `-- name: GetPostsForUser :many
-SELECT posts.id, posts.created_at, posts.updated_at, posts.title, posts.summary, posts.published_at, posts.url, posts.feed_id, posts.guid, posts.author, posts.content, posts.image_url, posts.categories, posts.enclosures, posts.first_seen_at, posts.sort_at FROM posts
-JOIN feed_follows ON posts.feed_id = feed_follows.feed_id
-WHERE feed_follows.user_id = $1
-ORDER BY posts.sort_at DESC, posts.id DESC
-LIMIT $2
+const getPostForUser = `-- name: GetPostForUser :one
+SELECT p.id, p.created_at, p.updated_at, p.title, p.summary, p.published_at, p.url, p.feed_id, p.guid, p.author, p.content, p.image_url, p.categories, p.enclosures, p.first_seen_at, p.sort_at, p.full_content, p.full_content_fetched_at, p.search, ps.read_at, ps.saved_at
+FROM posts p
+LEFT JOIN subscriptions s ON s.feed_id = p.feed_id AND s.user_id = $1
+LEFT JOIN post_states ps ON ps.post_id = p.id AND ps.user_id = $1
+WHERE p.id = $2 AND (s.id IS NOT NULL OR ps.saved_at IS NOT NULL)
 `
 
-type GetPostsForUserParams struct {
+type GetPostForUserParams struct {
 	UserID uuid.UUID
-	Limit  int32
+	ID     uuid.UUID
 }
 
-func (q *Queries) GetPostsForUser(ctx context.Context, arg GetPostsForUserParams) ([]Post, error) {
-	rows, err := q.db.QueryContext(ctx, getPostsForUser, arg.UserID, arg.Limit)
+type GetPostForUserRow struct {
+	Post    Post
+	ReadAt  sql.NullTime
+	SavedAt sql.NullTime
+}
+
+func (q *Queries) GetPostForUser(ctx context.Context, arg GetPostForUserParams) (GetPostForUserRow, error) {
+	row := q.db.QueryRowContext(ctx, getPostForUser, arg.UserID, arg.ID)
+	var i GetPostForUserRow
+	err := row.Scan(
+		&i.Post.ID,
+		&i.Post.CreatedAt,
+		&i.Post.UpdatedAt,
+		&i.Post.Title,
+		&i.Post.Summary,
+		&i.Post.PublishedAt,
+		&i.Post.Url,
+		&i.Post.FeedID,
+		&i.Post.Guid,
+		&i.Post.Author,
+		&i.Post.Content,
+		&i.Post.ImageUrl,
+		pq.Array(&i.Post.Categories),
+		&i.Post.Enclosures,
+		&i.Post.FirstSeenAt,
+		&i.Post.SortAt,
+		&i.Post.FullContent,
+		&i.Post.FullContentFetchedAt,
+		&i.Post.Search,
+		&i.ReadAt,
+		&i.SavedAt,
+	)
+	return i, err
+}
+
+const listPosts = `-- name: ListPosts :many
+SELECT
+    p.id, p.feed_id, p.title, p.url, p.author, p.summary, p.image_url,
+    p.categories, p.published_at, p.sort_at,
+    ps.read_at, ps.saved_at
+FROM posts p
+LEFT JOIN subscriptions s ON s.feed_id = p.feed_id AND s.user_id = $1
+LEFT JOIN post_states ps ON ps.post_id = p.id AND ps.user_id = $1
+WHERE (s.id IS NOT NULL OR ps.saved_at IS NOT NULL)
+  AND ($2::uuid IS NULL OR p.feed_id = $2)
+  AND ($3::uuid IS NULL OR s.folder_id = $3)
+  AND (NOT $4::bool OR ps.read_at IS NULL)
+  AND (NOT $5::bool OR ps.saved_at IS NOT NULL)
+  AND ($6::text IS NULL OR p.search @@ websearch_to_tsquery('english', $6))
+  AND ($7::timestamptz IS NULL
+       OR (p.sort_at, p.id) < ($7, $8::uuid))
+ORDER BY p.sort_at DESC, p.id DESC
+LIMIT $9
+`
+
+type ListPostsParams struct {
+	UserID       uuid.UUID
+	FeedID       uuid.NullUUID
+	FolderID     uuid.NullUUID
+	UnreadOnly   bool
+	SavedOnly    bool
+	Query        sql.NullString
+	BeforeSortAt sql.NullTime
+	BeforeID     uuid.NullUUID
+	PageSize     int32
+}
+
+type ListPostsRow struct {
+	ID          uuid.UUID
+	FeedID      uuid.UUID
+	Title       string
+	Url         sql.NullString
+	Author      string
+	Summary     string
+	ImageUrl    string
+	Categories  []string
+	PublishedAt sql.NullTime
+	SortAt      sql.NullTime
+	ReadAt      sql.NullTime
+	SavedAt     sql.NullTime
+}
+
+// One page of the user's posts, newest first. Every filter is optional. Saved
+// posts stay listed after their feed is unsubscribed.
+func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]ListPostsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listPosts,
+		arg.UserID,
+		arg.FeedID,
+		arg.FolderID,
+		arg.UnreadOnly,
+		arg.SavedOnly,
+		arg.Query,
+		arg.BeforeSortAt,
+		arg.BeforeID,
+		arg.PageSize,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Post
+	var items []ListPostsRow
 	for rows.Next() {
-		var i Post
+		var i ListPostsRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.Title,
-			&i.Summary,
-			&i.PublishedAt,
-			&i.Url,
 			&i.FeedID,
-			&i.Guid,
+			&i.Title,
+			&i.Url,
 			&i.Author,
-			&i.Content,
+			&i.Summary,
 			&i.ImageUrl,
 			pq.Array(&i.Categories),
-			&i.Enclosures,
-			&i.FirstSeenAt,
+			&i.PublishedAt,
 			&i.SortAt,
+			&i.ReadAt,
+			&i.SavedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -65,6 +155,84 @@ func (q *Queries) GetPostsForUser(ctx context.Context, arg GetPostsForUserParams
 		return nil, err
 	}
 	return items, nil
+}
+
+const markPostsRead = `-- name: MarkPostsRead :execrows
+INSERT INTO post_states (user_id, post_id, read_at)
+SELECT $1, p.id, NOW()
+FROM posts p
+JOIN subscriptions s ON s.feed_id = p.feed_id AND s.user_id = $1
+WHERE ($2::uuid IS NULL OR p.feed_id = $2)
+  AND ($3::uuid IS NULL OR s.folder_id = $3)
+  AND p.sort_at <= NOW()
+ON CONFLICT (user_id, post_id) DO UPDATE
+SET read_at = NOW()
+WHERE post_states.read_at IS NULL
+`
+
+type MarkPostsReadParams struct {
+	UserID   uuid.UUID
+	FeedID   uuid.NullUUID
+	FolderID uuid.NullUUID
+}
+
+// Marks every unread post in scope as read: one feed, one folder, or all.
+func (q *Queries) MarkPostsRead(ctx context.Context, arg MarkPostsReadParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, markPostsRead, arg.UserID, arg.FeedID, arg.FolderID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const setPostFullContent = `-- name: SetPostFullContent :exec
+UPDATE posts SET full_content = $2, full_content_fetched_at = NOW() WHERE id = $1
+`
+
+type SetPostFullContentParams struct {
+	ID          uuid.UUID
+	FullContent sql.NullString
+}
+
+func (q *Queries) SetPostFullContent(ctx context.Context, arg SetPostFullContentParams) error {
+	_, err := q.db.ExecContext(ctx, setPostFullContent, arg.ID, arg.FullContent)
+	return err
+}
+
+const setPostRead = `-- name: SetPostRead :exec
+INSERT INTO post_states (user_id, post_id, read_at)
+VALUES ($1, $2, CASE WHEN $3::bool THEN NOW() END)
+ON CONFLICT (user_id, post_id) DO UPDATE
+SET read_at = CASE WHEN $3::bool THEN COALESCE(post_states.read_at, NOW()) END
+`
+
+type SetPostReadParams struct {
+	UserID uuid.UUID
+	PostID uuid.UUID
+	Read   bool
+}
+
+func (q *Queries) SetPostRead(ctx context.Context, arg SetPostReadParams) error {
+	_, err := q.db.ExecContext(ctx, setPostRead, arg.UserID, arg.PostID, arg.Read)
+	return err
+}
+
+const setPostSaved = `-- name: SetPostSaved :exec
+INSERT INTO post_states (user_id, post_id, saved_at)
+VALUES ($1, $2, CASE WHEN $3::bool THEN NOW() END)
+ON CONFLICT (user_id, post_id) DO UPDATE
+SET saved_at = CASE WHEN $3::bool THEN COALESCE(post_states.saved_at, NOW()) END
+`
+
+type SetPostSavedParams struct {
+	UserID uuid.UUID
+	PostID uuid.UUID
+	Saved  bool
+}
+
+func (q *Queries) SetPostSaved(ctx context.Context, arg SetPostSavedParams) error {
+	_, err := q.db.ExecContext(ctx, setPostSaved, arg.UserID, arg.PostID, arg.Saved)
+	return err
 }
 
 const upsertPost = `-- name: UpsertPost :execrows

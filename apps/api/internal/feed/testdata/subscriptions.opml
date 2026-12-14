@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="1.0">
+  <head><title>My feeds</title></head>
+  <body>
+    <outline text="Top Level" type="rss" xmlUrl="https://top.example.com/feed" htmlUrl="https://top.example.com/"/>
+    <outline text="Engineering">
+      <outline text="Go Blog" title="The Go Blog" type="rss" xmlUrl="https://go.dev/blog/feed.atom"/>
+      <outline text="Nested">
+        <outline text="Deep" type="rss" xmlUrl="https://deep.example.com/rss"/>
+      </outline>
+    </outline>
+    <outline text="Empty folder"></outline>
+  </body>
+</opml>
