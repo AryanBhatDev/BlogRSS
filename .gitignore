@@ -1,3 +1,17 @@
 .vscode/
 .env
 /blogrssbackend
+
+# Agentic / AI tooling
+.agents/
+.claude/
+skills-lock.json
+CLAUDE.local.md
+.cursor/
+.codex/
+.gemini/
+.windsurf/
+.mcp.json
+
+# macOS
+.DS_Store
