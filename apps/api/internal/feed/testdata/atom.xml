@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="html">Atom &amp;amp; Friends</title>
+  <subtitle>An Atom 1.0 feed.</subtitle>
+  <link href="https://atom.example.com/" rel="alternate"/>
+  <link href="https://atom.example.com/feed.atom" rel="self"/>
+  <icon>https://atom.example.com/icon.png</icon>
+  <id>urn:uuid:60a76c80-d399-11d9-b93C-0003939e0af6</id>
+  <updated>2026-12-10T18:30:02Z</updated>
+  <entry>
+    <title>Atom entry</title>
+    <link href="https://atom.example.com/2026/12/atom-entry" rel="alternate"/>
+    <id>urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a</id>
+    <updated>2026-12-10T18:30:02Z</updated>
+    <published>2026-12-09T08:00:00Z</published>
+    <author><name>Grace Hopper</name></author>
+    <category term="compilers"/>
+    <summary>Summary text.</summary>
+    <content type="html">&lt;p&gt;Full &lt;code&gt;content&lt;/code&gt; here.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>Updated only</title>
+    <link href="https://atom.example.com/2026/12/updated-only"/>
+    <id>tag:atom.example.com,2026:updated-only</id>
+    <updated>2026-12-08T08:00:00Z</updated>
+    <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>XHTML <b>content</b>.</p></div></content>
+  </entry>
+</feed>

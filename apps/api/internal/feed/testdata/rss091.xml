@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!DOCTYPE rss PUBLIC "-//Netscape Communications//DTD RSS 0.91//EN" "http://my.netscape.com/publish/formats/rss-0.91.dtd">
+<rss version="0.91">
+  <channel>
+    <title>Old School</title>
+    <link>http://old.example.org</link>
+    <description>An RSS 0.91 feed with no dates or GUIDs.</description>
+    <language>en-us</language>
+    <item>
+      <title>First</title>
+      <link>http://old.example.org/1.html</link>
+      <description>Number one.</description>
+    </item>
+    <item>
+      <title>No link at all</title>
+      <description>This item has neither a GUID nor a link.</description>
+    </item>
+  </channel>
+</rss>

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
+	"github.com/AryanBhatDev/blogrss/apps/api/internal/feed"
 	"github.com/go-chi/chi"
 	"github.com/go-chi/cors"
 	"github.com/joho/godotenv"
@@ -16,7 +17,8 @@ import (
 )
 
 type apiConfig struct {
-	DB *database.Queries
+	DB      *database.Queries
+	Fetcher *feed.Fetcher
 }
 
 func main() {
@@ -47,10 +49,11 @@ func main() {
 	queries := database.New(conn)
 
 	apiCfg := apiConfig{
-		DB: queries,
+		DB:      queries,
+		Fetcher: feed.NewFetcher(),
 	}
 
-	go scrapperForever(queries, 10, time.Minute)
+	go scrapeForever(queries, apiCfg.Fetcher, 10, 30*time.Second)
 
 	router := chi.NewRouter()
 

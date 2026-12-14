@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<rss version="2.0"><channel><title>Time Traveller</title><link>https://future.example.com/</link><description>x</description>
+<item><title>From the future</title><link>https://future.example.com/x</link><guid>x</guid><pubDate>Fri, 01 Jan 2100 00:00:00 GMT</pubDate></item>
+<item><title>Bad date</title><link>https://future.example.com/y</link><guid>y</guid><pubDate>sometime last week</pubDate></item>
+</channel></rss>

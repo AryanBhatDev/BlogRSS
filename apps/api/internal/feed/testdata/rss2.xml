@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+  xmlns:content="http://purl.org/rss/1.0/modules/content/"
+  xmlns:dc="http://purl.org/dc/elements/1.1/"
+  xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Example &amp; Co Blog</title>
+    <link>https://example.com/</link>
+    <description>Writing about &lt;b&gt;Go&lt;/b&gt; and the web.</description>
+    <language>en-gb</language>
+    <ttl>120</ttl>
+    <image><url>/logo.png</url><title>Example</title><link>https://example.com/</link></image>
+    <item>
+      <title>Hello &lt;em&gt;world&lt;/em&gt;</title>
+      <link>/posts/hello</link>
+      <guid isPermaLink="false">post-1</guid>
+      <pubDate>Mon, 07 Dec 2026 09:00:00 +0000</pubDate>
+      <dc:creator>Ada Lovelace</dc:creator>
+      <category>Go</category>
+      <category>go</category>
+      <category>Web</category>
+      <description>A short excerpt.</description>
+      <content:encoded><![CDATA[<p onclick="alert(1)">Full <a href="/about">post</a> body.</p><script>alert('x')</script><img src="images/a.png" alt="A"><iframe src="https://evil.example/"></iframe><style>body{display:none}</style>]]></content:encoded>
+      <media:thumbnail url="https://cdn.example.com/thumb.jpg"/>
+      <enclosure url="https://cdn.example.com/ep1.mp3" length="12345" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Second post</title>
+      <link>https://example.com/posts/second</link>
+      <pubDate>Tue, 01 Dec 2026 09:00:00 GMT</pubDate>
+      <description><![CDATA[<p>Only an <strong>excerpt</strong> here.</p>]]></description>
+    </item>
+  </channel>
+</rss>

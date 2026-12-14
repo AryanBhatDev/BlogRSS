@@ -3,121 +3,154 @@ package main
 import (
 	"context"
 	"database/sql"
-	"fmt"
+	"encoding/json"
+	"errors"
 	"log"
-	"strings"
 	"sync"
 	"time"
 
 	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
+	"github.com/AryanBhatDev/blogrss/apps/api/internal/feed"
 	"github.com/google/uuid"
 )
 
-func scrapperForever(
-	db *database.Queries,
-	concurrency int,
-	timeBetweenRequests time.Duration,
-) {
-	ticker := time.NewTicker(timeBetweenRequests)
+// scrapeForever checks for due feeds every tick and fetches up to concurrency
+// of them at once. Each feed decides its own next fetch time, so the tick only
+// controls how quickly a due feed is noticed.
+func scrapeForever(db *database.Queries, fetcher *feed.Fetcher, concurrency int, tick time.Duration) {
+	ticker := time.NewTicker(tick)
+	defer ticker.Stop()
 
 	for ; ; <-ticker.C {
-		feeds, err := db.GetNextFeedsToFetch(context.Background(),
-			int32(concurrency),
-		)
+		feeds, err := db.ClaimDueFeeds(context.Background(), int32(concurrency))
 		if err != nil {
-			log.Println("error fetching feeds:", err)
+			log.Println("error claiming due feeds:", err)
 			continue
 		}
+
 		wg := &sync.WaitGroup{}
-		for _, feed := range feeds {
+		for _, f := range feeds {
 			wg.Add(1)
-
-			go scrapeFeed(db, wg, feed)
-
+			go func(f database.Feed) {
+				defer wg.Done()
+				scrapeFeed(db, fetcher, f)
+			}(f)
 		}
 		wg.Wait()
 	}
 }
 
-func scrapeFeed(db *database.Queries, wg *sync.WaitGroup, feed database.Feed) {
-	defer wg.Done()
+func scrapeFeed(db *database.Queries, fetcher *feed.Fetcher, f database.Feed) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
 
-	_, err := db.MarkFeedAsFetched(context.Background(), feed.ID)
-
+	resp, err := fetcher.Fetch(ctx, f.Url, f.Etag, f.LastModified)
 	if err != nil {
-		log.Println("err marking feed as fetched:", err)
+		recordFeedError(ctx, db, f, err)
 		return
 	}
 
-	rssFeed, err := urlToFeed(feed.Url)
-
-	if err != nil {
-		log.Println("Error fetching feed:", err)
-		return
-	}
-
-	for _, item := range rssFeed.Channel.Item {
-		description := sql.NullString{}
-
-		if item.Description != "" {
-			description.String = item.Description
-			description.Valid = true
-		}
-
-		parsedTime, err := parseAnyTime(item.PubDate)
-
-		if err != nil {
-			log.Println("Error parsing time:", err)
-			continue
-		}
-
-		_, err = db.CreatePosts(context.Background(), database.CreatePostsParams{
-			ID:          uuid.New(),
-			CreatedAt:   time.Now(),
-			UpdatedAt:   time.Now(),
-			Title:       item.Title,
-			Description: description,
-			PublishedAt: parsedTime,
-			Url:         item.Link,
-			FeedID:      feed.ID,
+	if resp.NotModified {
+		interval := max(time.Duration(f.FetchIntervalSeconds)*time.Second, resp.MaxAge)
+		err = db.RecordFeedNotModified(ctx, database.RecordFeedNotModifiedParams{
+			ID:           f.ID,
+			Etag:         resp.ETag,
+			LastModified: resp.LastModified,
+			NextFetchAt:  time.Now().Add(interval),
 		})
 		if err != nil {
-			if strings.Contains(err.Error(), "duplicate key") {
-				continue
-			}
-			log.Println("failed to create post", err)
-			continue
+			log.Printf("error recording feed %s as not modified: %v", f.Url, err)
 		}
+		return
 	}
 
-	log.Printf("Feed %s collected, %v posts found", feed.Name, len(rssFeed.Channel.Item))
+	parsed, err := feed.Parse(resp.Body, resp.URL)
+	if err != nil {
+		recordFeedError(ctx, db, f, err)
+		return
+	}
+
+	saved := savePosts(ctx, db, f.ID, parsed.Items)
+
+	if err := recordFeedFetched(ctx, db, f.ID, parsed, resp); err != nil {
+		log.Printf("error recording fetch of %s: %v", f.Url, err)
+		return
+	}
+	log.Printf("Feed %s collected, %d of %d posts new or changed", f.Name, saved, len(parsed.Items))
 }
 
-func parseAnyTime(dateStr string) (time.Time, error) {
-
-	layouts := []string{
-		time.RFC1123Z,
-		time.RFC1123,
-		time.RFC822Z,
-		time.RFC822,
-		time.RFC3339,
-		time.RFC3339Nano,
-		time.ANSIC,
-		time.UnixDate,
-		time.RubyDate,
-		time.Kitchen,
-		"2006-01-02 15:04:05",
-		"02 Jan 2006 15:04:05 MST",
-		"Mon, 02 Jan 2006 15:04:05 MST",
-	}
-
-	var t time.Time
-	var err error
-	for _, layout := range layouts {
-		t, err = time.Parse(layout, dateStr)
-		if err == nil {
-			return t, nil
+// savePosts upserts every item and returns how many were new or changed.
+// One bad item is logged and skipped; it never stops the rest of the feed.
+func savePosts(ctx context.Context, db *database.Queries, feedID uuid.UUID, items []feed.Item) int {
+	saved := 0
+	for _, item := range items {
+		enclosures, err := json.Marshal(item.Enclosures)
+		if err != nil {
+			enclosures = []byte("[]")
 		}
+
+		rows, err := db.UpsertPost(ctx, database.UpsertPostParams{
+			ID:          uuid.New(),
+			FeedID:      feedID,
+			Guid:        item.GUID,
+			Title:       item.Title,
+			Url:         sql.NullString{String: item.URL, Valid: item.URL != ""},
+			Author:      item.Author,
+			Summary:     item.Summary,
+			Content:     item.Content,
+			ImageUrl:    item.ImageURL,
+			Categories:  item.Categories,
+			Enclosures:  enclosures,
+			PublishedAt: nullTime(item.PublishedAt),
+		})
+		if err != nil {
+			log.Printf("failed to save post %q: %v", item.GUID, err)
+			continue
+		}
+		saved += int(rows)
 	}
-	return time.Time{}, fmt.Errorf("unable to parse time: %v", dateStr)
+	return saved
+}
+
+func recordFeedFetched(ctx context.Context, db *database.Queries, feedID uuid.UUID, parsed feed.Feed, resp feed.Response) error {
+	interval := feed.NextInterval(parsed.PublishedTimes(), parsed.TTL, resp.MaxAge)
+	return db.RecordFeedFetched(ctx, database.RecordFeedFetchedParams{
+		ID:                   feedID,
+		Title:                parsed.Title,
+		Description:          parsed.Description,
+		SiteUrl:              parsed.SiteURL,
+		IconUrl:              parsed.IconURL,
+		Etag:                 resp.ETag,
+		LastModified:         resp.LastModified,
+		FetchIntervalSeconds: int32(interval / time.Second),
+		NextFetchAt:          time.Now().Add(interval),
+	})
+}
+
+func recordFeedError(ctx context.Context, db *database.Queries, f database.Feed, fetchErr error) {
+	var retryAfter time.Duration
+	var statusErr *feed.StatusError
+	if errors.As(fetchErr, &statusErr) {
+		retryAfter = statusErr.RetryAfter
+	}
+	wait := feed.Backoff(int(f.ErrorCount)+1, retryAfter)
+
+	log.Printf("Error fetching feed %s (attempt %d, retrying in %v): %v", f.Url, f.ErrorCount+1, wait, fetchErr)
+
+	// The feed's own context may have expired; recording must still happen.
+	err := db.RecordFeedError(context.WithoutCancel(ctx), database.RecordFeedErrorParams{
+		ID:          f.ID,
+		LastError:   fetchErr.Error(),
+		NextFetchAt: time.Now().Add(wait),
+	})
+	if err != nil {
+		log.Printf("error recording failure of %s: %v", f.Url, err)
+	}
+}
+
+func nullTime(t *time.Time) sql.NullTime {
+	if t == nil {
+		return sql.NullTime{}
+	}
+	return sql.NullTime{Time: *t, Valid: true}
 }
