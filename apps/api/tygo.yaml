@@ -1,0 +1,13 @@
+# Generates packages/api-types from the API's JSON response types (models.go).
+packages:
+  - path: "github.com/AryanBhatDev/blogrss/apps/api"
+    output_path: "../../packages/api-types/src/index.ts"
+    optional_type: "null"
+    include_files:
+      - "models.go"
+    type_mappings:
+      time.Time: "string /* RFC 3339 */"
+      uuid.UUID: "string /* uuid */"
+    frontmatter: |
+      // Generated from apps/api/models.go by tygo. Do not edit by hand:
+      // run `pnpm types:generate` from the repository root.

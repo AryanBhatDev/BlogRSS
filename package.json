@@ -10,7 +10,8 @@
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @repo/api db:migrate",
-    "db:generate": "pnpm --filter @repo/api db:generate"
+    "db:generate": "pnpm --filter @repo/api db:generate",
+    "types:generate": "cd apps/api && go run github.com/gzuidhof/tygo@v0.2.21 generate"
   },
   "devDependencies": {
     "turbo": "^2.11.14"
