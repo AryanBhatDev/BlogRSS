@@ -83,10 +83,10 @@ func scrapeFeed(db *database.Queries, wg *sync.WaitGroup, feed database.Feed) {
 		})
 		if err != nil {
 			if strings.Contains(err.Error(), "duplicate key") {
-				return
+				continue
 			}
 			log.Println("failed to create post", err)
-			return
+			continue
 		}
 	}
 

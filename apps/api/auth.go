@@ -6,21 +6,21 @@ import (
 	"strings"
 )
 
-func GetApiKey(headers http.Header)(string,error){
+func GetApiKey(headers http.Header) (string, error) {
 	val := headers.Get("Authorization")
 
-	if val == ""{
+	if val == "" {
 		return "", errors.New("no authentication info found")
 	}
 
-	vals := strings.Split(val," ")
+	vals := strings.Split(val, " ")
 
-	if len(vals) != 2{
-		return "",errors.New("incorrect auth header")
+	if len(vals) != 2 {
+		return "", errors.New("incorrect auth header")
 	}
 
-	if vals[0] != "ApiKey"{
-		return "",errors.New("incorrect auth header")
+	if vals[0] != "ApiKey" {
+		return "", errors.New("incorrect auth header")
 	}
-	return vals[1],nil
+	return vals[1], nil
 }

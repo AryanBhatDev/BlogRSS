@@ -10,11 +10,9 @@ import (
 	"github.com/google/uuid"
 )
 
-
-
-func (apiCfg *apiConfig) handlerCreateFeed(w http.ResponseWriter, r *http.Request,user database.User){
-	type parameters struct{
-		Url string `json:"url"`
+func (apiCfg *apiConfig) handlerCreateFeed(w http.ResponseWriter, r *http.Request, user database.User) {
+	type parameters struct {
+		Url  string `json:"url"`
 		Name string `json:"name"`
 	}
 	decoder := json.NewDecoder(r.Body)
@@ -22,9 +20,8 @@ func (apiCfg *apiConfig) handlerCreateFeed(w http.ResponseWriter, r *http.Reques
 
 	err := decoder.Decode(&params)
 
-
 	if err != nil {
-		respondWithError(w, 400, fmt.Sprintf("Error while decoding: %v",err))
+		respondWithError(w, 400, fmt.Sprintf("Error while decoding: %v", err))
 		return
 	}
 	feed, err := apiCfg.DB.CreateFeed(
@@ -34,24 +31,24 @@ func (apiCfg *apiConfig) handlerCreateFeed(w http.ResponseWriter, r *http.Reques
 			CreatedAt: time.Now(),
 			UpdatedAt: time.Now(),
 			Name:      params.Name,
-			Url:	params.Url,
-			UserID: user.ID,
-	})
+			Url:       params.Url,
+			UserID:    user.ID,
+		})
 
 	if err != nil {
-		respondWithError(w, 400, fmt.Sprintf("Error while creating user: %v",err))
+		respondWithError(w, 400, fmt.Sprintf("Error while creating user: %v", err))
 		return
 	}
 
-	respondWithJson(w,200,databaseFeedToFeed(feed))
+	respondWithJson(w, 200, databaseFeedToFeed(feed))
 }
 
-func (apiCfg *apiConfig) handlerGetFeeds(w http.ResponseWriter, r *http.Request){
-	feed , err := apiCfg.DB.GetFeeds(r.Context())
+func (apiCfg *apiConfig) handlerGetFeeds(w http.ResponseWriter, r *http.Request) {
+	feed, err := apiCfg.DB.GetFeeds(r.Context())
 
 	if err != nil {
-		respondWithError(w, 400, fmt.Sprintf("Couldn't get feeds:%v",err))
+		respondWithError(w, 400, fmt.Sprintf("Couldn't get feeds:%v", err))
 		return
 	}
-	respondWithJson(w,200,databaseFeedsToFeeds(feed))
+	respondWithJson(w, 200, databaseFeedsToFeeds(feed))
 }
