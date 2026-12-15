@@ -32,6 +32,10 @@
   background-color: var(--bg-active);
 }
 
+.attachment-name:active {
+  text-decoration-line: underline;
+}
+
 /* Grows the row to the 44px touch target (--hit). */
 @media (pointer: coarse) {
   .attachment-name {

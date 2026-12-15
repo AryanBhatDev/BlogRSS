@@ -97,6 +97,12 @@
   }
 }
 
+/* Pressed: the only feedback where there is no hover. */
+.crumb-link:active,
+.folder-toggle:active {
+  color: var(--text-1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .folder-chevron {
     transition: none;

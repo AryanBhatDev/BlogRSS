@@ -53,8 +53,21 @@
   }
 }
 
+/* A press darkens as well as shrinks: with reduced motion the colour is all there is. */
 .kit-button[data-state="idle"]:active {
   scale: var(--press-scale);
+}
+
+.kit-button[data-variant="primary"][data-state="idle"]:active {
+  background-color: var(--primary-hover);
+}
+
+.kit-button[data-variant="danger"][data-state="idle"]:active {
+  background-color: color-mix(in oklab, var(--danger-solid) 88%, black);
+}
+
+.kit-button[data-variant="secondary"][data-state="idle"]:active {
+  background-color: var(--bg-active);
 }
 
 .kit-button:disabled {

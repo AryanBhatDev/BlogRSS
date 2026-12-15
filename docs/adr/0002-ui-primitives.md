@@ -16,7 +16,7 @@ The web app needs accessible menus, dialogs, popovers, tooltips, tabs and select
 
 ## Consequences
 
-- Kit components animate on `[data-state]` with CSS transitions using the motion tokens, and popovers scale from `var(--radix-popover-content-transform-origin)`. The Cmd+K palette uses Radix Dialog with no animation.
+- Kit components animate on `[data-state]` with CSS transitions using the motion tokens (Radix only waits for animations, so a closing layer also runs `kit-hold`, which changes nothing), and popovers scale from `var(--radix-popover-content-transform-origin)`. The Cmd+K palette uses Radix Dialog with no animation.
 - No feature imports Radix directly; features import from `components/kit/`.
 
 ## Amendment: the phone drawer (2026-12-15, ticket #12)

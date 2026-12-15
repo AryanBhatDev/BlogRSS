@@ -92,6 +92,10 @@
   border-radius: var(--radius-xs);
 }
 
+.article a:active {
+  color: var(--text-1);
+}
+
 .article :where(ul, ol) {
   padding-inline-start: 1.5em;
 }

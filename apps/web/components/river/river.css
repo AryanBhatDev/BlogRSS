@@ -157,14 +157,15 @@
   inset: -8px 0;
 }
 
-.river-new-pill:active {
-  scale: var(--press-scale);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .river-new-pill:hover {
     background-image: linear-gradient(var(--bg-hover), var(--bg-hover));
   }
+}
+
+.river-new-pill:active {
+  scale: var(--press-scale);
+  background-image: linear-gradient(var(--bg-active), var(--bg-active));
 }
 
 @media (prefers-reduced-motion: reduce) {

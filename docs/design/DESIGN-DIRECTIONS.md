@@ -452,6 +452,7 @@ z-index tokens: `--z-raised 10`, `--z-sticky 20`, `--z-header 30`, `--z-overlay 
 | `--dur-exit`    | 140ms                             | popover, menu and tooltip exit                                           |
 | `--dur-pop`     | 180ms                             | popover, menu, select and tooltip enter                                  |
 | `--dur-enter`   | 220ms                             | dialog enter, inline reveals, row insert                                 |
+| `--dur-dialog-exit` | 160ms                         | dialog exit                                                              |
 | `--dur-sheet`   | 320ms (exit 220)                  | sheets and side panels                                                   |
 | `--dur-toast`   | 400ms `ease`                      | toasts                                                                   |
 | `--dur-success` | 1200ms                            | how long a button holds its success tick                                 |
@@ -478,7 +479,7 @@ Get behaviour (focus management, keyboard, ARIA) from a headless library; own ev
 | `lg`               | 40                  | 16        | 15/24 510 | 16   | 8   | 8 / full (marketing CTA) |
 | icon-only          | 28 / 32 / 40 square | 0         | —         | 16   | —   | 8 (6 at 28)              |
 
-Variants: **primary** (`--primary` fill, `--on-primary` text), **secondary** (dark: white 5% plus the secondary shadow; light: white plus a `--line-2` border), **ghost** (transparent, `--text-2` → `--bg-hover`), **danger** (`--danger-solid`), **accent** (`--accent-solid`, the single upgrade moment only), **link** (`--accent-text`, underline on hover). Press: scale 0.97. Disabled: opacity 0.5, `cursor: not-allowed`. Transition only `background-color, color, box-shadow` (120ms `ease`) and `scale` (140ms `--ease-out`). **Never `transition: all`.**
+Variants: **primary** (`--primary` fill, `--on-primary` text), **secondary** (dark: white 5% plus the secondary shadow; light: white plus a `--line-2` border), **ghost** (transparent, `--text-2` → `--bg-hover`), **danger** (`--danger-solid`), **accent** (`--accent-solid`, the single upgrade moment only), **link** (`--accent-text`, underline on hover). Press: scale 0.97 and a darker fill (with reduced motion, only the fill). Disabled: opacity 0.5, `cursor: not-allowed`. Transition only `background-color, color, box-shadow` (120ms `ease`) and `scale` (140ms `--ease-out`). **Never `transition: all`.**
 
 **One feedback language for every async action: idle → pending → success → idle.**
 
@@ -501,14 +502,14 @@ Variants: **primary** (`--primary` fill, `--on-primary` text), **secondary** (da
 
 - Menu: `--bg-3`, radius 12, `--elev-2`, padding 4, min-width 200. Items 32px (28 dense), radius 6, 13px, a 16px `--text-3` icon, shortcut hints right-aligned in `--text-3`. Highlighted items get `--bg-active`. Destructive items use `--danger-ink`. Separators are 1px `--line-1`.
 - Popover: padding 12 (16 for forms), max-width 360. Tooltip: radius 6, padding 4×8, 12px 510. 500ms delay on first hover, then instant within the group.
-- Motion: enter with opacity 0→1 and scale .96→1 over 180ms `--ease-out`, **from the trigger's transform-origin**. Exit over 140ms. Menus opened by keyboard fade only (100ms).
+- Motion: enter with opacity 0→1 and scale .96→1 over 180ms `--ease-out`, **from the trigger's transform-origin**. Exit over 140ms. Menus and popovers opened by keyboard fade only (100ms). These are transitions, not keyframes: one closed while opening turns round from where it is, and one reopened while closing carries on.
 
 ### 4.4 Dialogs and sheets
 
 - Dialog widths are 400 (confirm), 520 (form) and 720 (form with help). `--bg-3`, radius 16, `--elev-3`. It sits at **`top: 14vh`, not dead centre**.
 - Layout: title 20/28 590, description 14/20 `--text-3`, padding 20, actions right-aligned (secondary then primary). On phones, actions go full width and stack with primary on top.
 - A confirm dialog's title states the action, its description states the consequence, and the button is the verb ("Delete workflow").
-- Motion: enter from opacity 0, scale .97 and translateY 4px over 220ms. Exit over 160ms.
+- Motion: enter from opacity 0, scale .97 and translateY 4px over 220ms. Exit over 160ms, and the page behind can be clicked as soon as it starts. Opened by keyboard, it fades only (100ms).
 - Sheets dock on the right (400–480px) with a 48px header and a sticky 56px footer. They slide over 320ms on `--ease-drawer`. Panels used constantly don't animate when switching content, only on first open and on close.
 - Phone bottom sheet: radius 16 16 0 0, a 36×4 handle, max-height 88dvh.
 
@@ -562,7 +563,8 @@ Variants: **primary** (`--primary` fill, `--on-primary` text), **secondary** (da
 - The sidebar collapses to a 48px icon rail over 220ms (its `width` is the one layout property that transitions here; at once from the keyboard). Under 1024px the panel goes full bleed. Under 768px the sidebar becomes a left drawer opened from the header.
 - The rail shows search, All, Unread (with a dot when there is something new), Saved and Settings, each named by a tooltip. Feeds and folders wait in the full sidebar: in 48px a feed would be a colour with no name.
 - The drawer is the sidebar's own element moved by CSS, never a second copy, so opening it renders nothing. It is 288px, at least 56px short of the screen, follows the finger to the left, and closes on a flick or past 40%.
-- Page changes fade in over 150ms (opacity only), and the fade doesn't replay when navigating back.
+- Page changes don't animate. Readers change page far more than 100 times a day, often with j and k, and a fade would only delay the text (section 7, rule 1).
+- Unread carries the total of unread posts. All shows no number, because it would be the same one.
 - **Cmd+K**: 640 wide at `top: 16vh`, a 52px input row, 40px items, matched characters in 590, and a keyboard-hint footer. **No animation at all**, because it's opened by keyboard dozens of times a day.
 
 ---
