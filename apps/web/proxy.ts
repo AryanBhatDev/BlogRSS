@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { returnPath } from "@/lib/api/return-path";
+import { ACCESS_COOKIE, CSRF_COOKIE } from "@/lib/cookies";
 import { PATH_HEADER } from "@/lib/path-header";
 import { PREFERENCES_COOKIE, PREFERENCES_MAX_AGE } from "@/lib/preferences";
 
@@ -10,12 +11,14 @@ const RENEW_PAGE = "/renew";
 /**
  * Route protection, before any app page renders. The access cookie lives 15
  * minutes; the refresh cookie is scoped to the auth endpoints, so a page
- * request can't see it. Without an access cookie the reader goes to /renew,
- * which refreshes in the browser and comes back, or ends at login.
+ * request can't see it. Without an access cookie a reader who may still have
+ * a session goes to /renew, which refreshes in the browser and comes back, or
+ * ends at login. The CSRF cookie lives as long as the refresh token, so
+ * without it there is nothing to renew: straight to login.
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const signedIn = request.cookies.has("blogrss_access");
+  const signedIn = request.cookies.has(ACCESS_COOKIE);
 
   if (pathname === RENEW_PAGE) return NextResponse.next();
 
@@ -26,7 +29,8 @@ export function proxy(request: NextRequest) {
   }
 
   if (!signedIn) {
-    const url = new URL(RENEW_PAGE, request.url);
+    const renewable = request.cookies.has(CSRF_COOKIE);
+    const url = new URL(renewable ? RENEW_PAGE : "/login", request.url);
     url.searchParams.set("next", pathname + search);
     return NextResponse.redirect(url);
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { readCookie } from "./cookies";
 import { usedKeyboard } from "./input-modality";
 import {
   PREFERENCES_COOKIE,
@@ -15,8 +16,7 @@ let current: Preferences | undefined;
 const listeners = new Set<() => void>();
 
 function savedPreferences(): Preferences {
-  const cookie = document.cookie.split("; ").find((c) => c.startsWith(`${PREFERENCES_COOKIE}=`));
-  return parsePreferences(cookie?.slice(PREFERENCES_COOKIE.length + 1));
+  return parsePreferences(readCookie(PREFERENCES_COOKIE));
 }
 
 /** Runs a colour change with every transition off, so the page switches at once. */

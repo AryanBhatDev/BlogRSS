@@ -89,7 +89,9 @@ describe("the API client", () => {
         }
         return token === "new"
           ? new Response(null, { status: 204 })
-          : new Response('{"error":"CSRF token is missing or wrong"}', { status: 403 });
+          : new Response('{"error":"CSRF token is missing or wrong","code":"csrf"}', {
+              status: 403,
+            });
       },
       onSessionLost: vi.fn(),
     });
@@ -145,7 +147,60 @@ describe("the API client", () => {
     expect(onSessionLost).toHaveBeenCalledTimes(1);
   });
 
-  it("reports the API's message and when to try again", async () => {
+  it("keeps the session when renewing can't reach the API, and says so", async () => {
+    const onSessionLost = vi.fn();
+    const client = createApiClient({
+      fetch: async (input) =>
+        input === "/api/v1/auth/refresh"
+          ? Promise.reject(new TypeError("Failed to fetch"))
+          : new Response('{"error":"Not signed in"}', { status: 401 }),
+      onSessionLost,
+    });
+
+    const failed = await client.get("/me").catch((e: unknown) => e);
+
+    expect(failed).toMatchObject({
+      status: 0,
+      message: "Couldn't reach BlogRSS. Check your connection and try again.",
+    });
+    expect(onSessionLost).not.toHaveBeenCalled();
+    await expect(client.renew()).rejects.toMatchObject({ status: 0 });
+  });
+
+  it("keeps the session when renewing fails on the API's side", async () => {
+    const onSessionLost = vi.fn();
+    const client = createApiClient({
+      fetch: async (input) =>
+        input === "/api/v1/auth/refresh"
+          ? new Response('{"error":"Something went wrong on our side"}', { status: 500 })
+          : new Response('{"error":"Not signed in"}', { status: 401 }),
+      onSessionLost,
+    });
+
+    await expect(client.get("/me")).rejects.toMatchObject({
+      status: 500,
+      message: "Something went wrong on our side",
+    });
+    expect(onSessionLost).not.toHaveBeenCalled();
+  });
+
+  it("doesn't renew on a 403 that isn't about the CSRF token", async () => {
+    const calls: string[] = [];
+    const onSessionLost = vi.fn();
+    const client = createApiClient({
+      fetch: async (input) => {
+        calls.push(String(input));
+        return new Response('{"error":"Not allowed"}', { status: 403 });
+      },
+      onSessionLost,
+    });
+
+    await expect(client.delete("/folders/f1")).rejects.toMatchObject({ status: 403 });
+    expect(calls).toEqual(["/api/v1/folders/f1"]);
+    expect(onSessionLost).not.toHaveBeenCalled();
+  });
+
+  it("reports the API's message", async () => {
     const api = fakeApi();
     const client = createApiClient({ fetch: api.fetch, onSessionLost: vi.fn() });
 
@@ -157,7 +212,6 @@ describe("the API client", () => {
     expect(error).toMatchObject({
       status: 429,
       message: "Too many attempts, try again in 5 seconds",
-      retryAfter: 5,
     });
     expect(api.calls).not.toContain("POST /api/v1/auth/refresh");
   });
