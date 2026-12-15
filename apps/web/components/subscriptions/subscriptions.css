@@ -1,0 +1,143 @@
+/* Subscription settings rows (DESIGN-DIRECTIONS.md 4.6): full width, the
+   whole row opens the feed, actions sit above the link. The <li> collapses
+   on unsubscribe, so its padding lives on the inner box. */
+.sub-row {
+  overflow: hidden;
+  border-bottom: 1px solid var(--line-1);
+}
+
+.sub-row-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .sub-row-inner {
+    padding-inline: var(--space-6);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sub-row-inner:hover {
+    background-color: var(--bg-hover);
+    transition: background-color var(--dur-hover) var(--ease-hover);
+  }
+}
+
+.sub-title {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 510;
+  color: var(--text-1);
+}
+
+.sub-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* Row actions: 28px ghost icon buttons above the row link. */
+.sub-icon-button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--text-3);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    color var(--dur-hover) var(--ease-hover),
+    scale var(--dur-press) var(--ease-out);
+}
+
+.sub-icon-button[data-state="open"] {
+  background-color: var(--bg-active);
+  color: var(--text-1);
+}
+
+.sub-icon-button:active {
+  scale: var(--press-scale);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sub-icon-button:hover {
+    background-color: var(--bg-active);
+    color: var(--text-1);
+  }
+}
+
+.sub-row-inner :where(input) {
+  position: relative;
+  z-index: 1;
+}
+
+/* The 10 feed colours, two columns read downwards, each beside its name. */
+.sub-colours {
+  display: grid;
+  grid-template-rows: repeat(5, 32px);
+  grid-auto-flow: column;
+  grid-auto-columns: 112px;
+}
+
+.sub-colour {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text-1);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  cursor: pointer;
+  user-select: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sub-colour:hover {
+    background-color: var(--bg-hover);
+  }
+}
+
+.sub-colour:has(:checked) {
+  background-color: var(--bg-active);
+}
+
+.sub-colour:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.sub-colour-check {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  visibility: hidden;
+}
+
+.sub-colour:has(:checked) .sub-colour-check {
+  visibility: visible;
+}
+
+/* Fingers get a 44px target around the 28px button. */
+@media (pointer: coarse) {
+  .sub-icon-button::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}

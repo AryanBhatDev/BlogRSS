@@ -1,0 +1,111 @@
+/* DESIGN-DIRECTIONS.md 4.4. Radix keeps the dialog mounted until its exit animation ends. */
+.kit-confirm-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  background-color: var(--scrim);
+}
+
+.kit-confirm {
+  position: fixed;
+  top: 14vh;
+  left: 0;
+  right: 0;
+  z-index: var(--z-overlay);
+  width: min(400px, 100vw - 32px);
+  max-height: 80dvh;
+  margin-inline: auto;
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-3);
+  box-shadow: var(--elev-3);
+}
+
+.kit-confirm-title {
+  color: var(--text-1);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 590;
+  overflow-wrap: anywhere;
+}
+
+.kit-confirm-description {
+  margin-top: 4px;
+  color: var(--text-3);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.kit-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+/* Phones: full-width buttons, the action on top. */
+@media (max-width: 639px) {
+  .kit-confirm-actions {
+    flex-direction: column-reverse;
+  }
+
+  .kit-confirm-actions .kit-button {
+    height: 40px;
+  }
+}
+
+.kit-confirm-scrim[data-state="open"] {
+  animation: kit-confirm-fade-in var(--dur-enter) var(--ease-out);
+}
+
+.kit-confirm-scrim[data-state="closed"] {
+  animation: kit-confirm-fade-out 160ms var(--ease-out) forwards;
+}
+
+.kit-confirm[data-state="open"] {
+  animation: kit-confirm-in var(--dur-enter) var(--ease-out);
+}
+
+.kit-confirm[data-state="closed"] {
+  animation: kit-confirm-out 160ms var(--ease-out) forwards;
+}
+
+@keyframes kit-confirm-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 4px;
+  }
+}
+
+@keyframes kit-confirm-out {
+  to {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 4px;
+  }
+}
+
+@keyframes kit-confirm-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes kit-confirm-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-confirm[data-state="open"] {
+    animation-name: kit-confirm-fade-in;
+  }
+
+  .kit-confirm[data-state="closed"] {
+    animation-name: kit-confirm-fade-out;
+  }
+}
