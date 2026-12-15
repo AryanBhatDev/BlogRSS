@@ -1,0 +1,36 @@
+/* Links around the article: previous and next post, and attachments. */
+.post-nav-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-inline: calc(var(--space-2) * -1);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+  transition: background-color var(--dur-hover) var(--ease-hover);
+}
+
+.attachment-name {
+  border-radius: var(--radius-xs);
+  color: var(--accent-text);
+  overflow-wrap: anywhere;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .post-nav-link:hover {
+    background-color: var(--bg-hover);
+  }
+  .attachment-name:hover {
+    text-decoration-line: underline;
+  }
+}
+
+/* Grows the row to the 44px touch target (--hit). */
+@media (pointer: coarse) {
+  .attachment-name {
+    padding-block: var(--space-3);
+  }
+}
