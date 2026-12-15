@@ -38,10 +38,11 @@ test("the sidebar lists All and each subscription with its colour and unread cou
 
   await page.goto("/");
   const nav = sidebar(page);
-  await expect(nav.getByRole("link", { name: "All 5 unread" })).toHaveAttribute(
+  await expect(nav.getByRole("link", { name: "All", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
   );
+  await expect(nav.getByRole("link", { name: "Unread 5 unread" })).toBeVisible();
   const notesLink = nav.getByRole("link", { name: "Field Notes 3 unread" });
   await expect(notesLink).toBeVisible();
   await expect(notesLink.locator(`[data-feed-color="${notes.color}"]`)).toBeVisible();
@@ -176,7 +177,7 @@ test("a changed unread count re-renders only that count", async ({ page, feeds }
   await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
 
   await expect(nav.getByRole("link", { name: "Field Notes 1 unread" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "All 2 unread" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Unread 2 unread" })).toBeVisible();
   const after = await renders(page);
   const changed = Object.keys(after).filter((part) => after[part] !== before[part]);
   expect(changed.sort()).toEqual([`UnreadCount:${notes.id}`, "UnreadCount:all"].sort());

@@ -1,7 +1,7 @@
 "use client";
 
 import * as RadixMenu from "@radix-ui/react-dropdown-menu";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { useOpenings } from "./use-openings";
 import "./menu.css";
 
@@ -19,21 +19,16 @@ interface MenuProps {
  * from the trigger; opened by keyboard it only fades, quickly.
  */
 export function Menu({ trigger, children, align = "end", onCloseAutoFocus }: MenuProps) {
-  const [keyboard, setKeyboard] = useState(false);
-  const { openings, onOpenChange, onceClosed } = useOpenings();
+  const { openings, keyboard, from, contentRef, onOpenChange, onceClosed } = useOpenings();
   return (
     <RadixMenu.Root modal={false} onOpenChange={onOpenChange}>
-      <RadixMenu.Trigger
-        asChild
-        onPointerDown={() => setKeyboard(false)}
-        onKeyDown={() => setKeyboard(true)}
-      >
-        {trigger}
-      </RadixMenu.Trigger>
+      <RadixMenu.Trigger asChild>{trigger}</RadixMenu.Trigger>
       <RadixMenu.Portal>
         <RadixMenu.Content
           key={openings}
+          ref={contentRef}
           className="kit-menu"
+          style={from}
           align={align}
           sideOffset={4}
           collisionPadding={8}

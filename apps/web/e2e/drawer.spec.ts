@@ -67,7 +67,7 @@ test("the drawer reaches everything in the sidebar and closes when a link is cho
 
   await openDrawer(page);
   const menu = drawer(page);
-  for (const name of ["All 1 unread", "Unread 1 unread", "Saved", "Settings"]) {
+  for (const name of ["All", "Unread 1 unread", "Saved", "Settings"]) {
     await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
   }
   await expect(menu.getByRole("link", { name: "Manage subscriptions" })).toBeVisible();

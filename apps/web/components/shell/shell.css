@@ -21,7 +21,8 @@
   }
 }
 
-.nav-row:active {
+/* After the hover, and as specific, so a press shows under the mouse too. */
+.nav-row:not([aria-current="page"]):active {
   background-color: var(--bg-active);
 }
 
@@ -112,16 +113,16 @@
     scale var(--dur-press) var(--ease-out);
 }
 
-.icon-button:active {
-  background-color: var(--bg-active);
-  scale: var(--press-scale);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .icon-button:hover {
     background-color: var(--bg-hover);
     color: var(--text-1);
   }
+}
+
+.icon-button:active {
+  background-color: var(--bg-active);
+  scale: var(--press-scale);
 }
 
 /* ---------------------------------------------------------------- drawer */

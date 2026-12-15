@@ -140,7 +140,7 @@
   transition:
     opacity var(--dur-pop) var(--ease-out),
     translate var(--dur-pop) var(--ease-out),
-    transform var(--dur-press) var(--ease-out);
+    scale var(--dur-press) var(--ease-out);
 }
 
 @starting-style {
@@ -158,7 +158,7 @@
 }
 
 .river-new-pill:active {
-  transform: scale(0.97);
+  scale: var(--press-scale);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -170,9 +170,5 @@
 @media (prefers-reduced-motion: reduce) {
   .river-new-pill {
     transition: opacity var(--dur-pop) var(--ease-out);
-  }
-
-  .river-new-pill:active {
-    transform: none;
   }
 }

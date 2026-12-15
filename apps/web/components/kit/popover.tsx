@@ -19,14 +19,17 @@ interface PopoverProps {
  * focuses the checked radio if it holds a radio group, else its first control.
  */
 export function Popover({ trigger, children, label, align = "start" }: PopoverProps) {
-  const { openings, onOpenChange, onceClosed } = useOpenings();
+  const { openings, keyboard, from, contentRef, onOpenChange, onceClosed } = useOpenings();
   return (
     <RadixPopover.Root onOpenChange={onOpenChange}>
       <RadixPopover.Trigger asChild>{trigger}</RadixPopover.Trigger>
       <RadixPopover.Portal>
         <RadixPopover.Content
           key={openings}
+          ref={contentRef}
           className="kit-popover"
+          style={from}
+          data-keyboard={keyboard || undefined}
           aria-label={label}
           align={align}
           sideOffset={4}

@@ -1,4 +1,4 @@
-/* DESIGN-DIRECTIONS.md 4.3. Radix keeps menus and popovers mounted until their exit animation ends. */
+/* DESIGN-DIRECTIONS.md 4.3. Menus and popovers move the same way. */
 .kit-menu,
 .kit-popover {
   z-index: var(--z-overlay);
@@ -23,23 +23,36 @@
   transform-origin: var(--radix-popover-content-transform-origin);
 }
 
-.kit-menu[data-state="open"],
-.kit-popover[data-state="open"] {
-  animation: kit-pop-in var(--dur-pop) var(--ease-out);
+.kit-menu,
+.kit-popover {
+  transition:
+    opacity var(--dur-pop) var(--ease-out),
+    scale var(--dur-pop) var(--ease-out);
 }
 
 .kit-menu[data-state="closed"],
 .kit-popover[data-state="closed"] {
-  animation: kit-pop-out var(--dur-exit) var(--ease-out) forwards;
+  opacity: 0;
+  scale: 0.96;
+  pointer-events: none;
+  transition-duration: var(--dur-exit);
+  animation: kit-hold var(--dur-exit);
+}
+
+/* Reopened while closing, it starts from where it was (use-openings.ts). */
+@starting-style {
+  .kit-menu,
+  .kit-popover {
+    opacity: var(--kit-from-opacity, 0);
+    scale: var(--kit-from-scale, 0.96);
+  }
 }
 
 /* Opened from the keyboard: a short fade only. */
-.kit-menu[data-keyboard][data-state="open"] {
-  animation: kit-fade-in 100ms var(--ease-out);
-}
-
-.kit-menu[data-keyboard][data-state="closed"] {
-  animation: kit-fade-out 100ms var(--ease-out) forwards;
+.kit-menu[data-keyboard],
+.kit-popover[data-keyboard] {
+  transition: opacity 100ms var(--ease-out);
+  animation-duration: 100ms;
 }
 
 .kit-menu-item {
@@ -97,40 +110,9 @@
   background-color: var(--line-1);
 }
 
-@keyframes kit-pop-in {
-  from {
-    opacity: 0;
-    scale: 0.96;
-  }
-}
-
-@keyframes kit-pop-out {
-  to {
-    opacity: 0;
-    scale: 0.96;
-  }
-}
-
-@keyframes kit-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes kit-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .kit-menu[data-state="open"],
-  .kit-popover[data-state="open"] {
-    animation-name: kit-fade-in;
-  }
-
-  .kit-menu[data-state="closed"],
-  .kit-popover[data-state="closed"] {
-    animation-name: kit-fade-out;
+  .kit-menu,
+  .kit-popover {
+    transition-property: opacity;
   }
 }

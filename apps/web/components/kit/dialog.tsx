@@ -2,6 +2,7 @@
 
 import * as RadixDialog from "@radix-ui/react-dialog";
 import type { ReactNode } from "react";
+import { useOpeningsOf } from "./use-openings";
 import "./dialog.css";
 
 interface DialogProps {
@@ -33,19 +34,29 @@ export function Dialog({
   returnFocus,
   children,
 }: DialogProps) {
+  const { openings, keyboard, onceClosed } = useOpeningsOf(open);
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="kit-dialog-overlay" />
+        {/* Radix's inline style takes every click until it's gone; a closing one lets them through. */}
+        <RadixDialog.Overlay
+          className="kit-dialog-overlay"
+          data-keyboard={keyboard || undefined}
+          style={open ? undefined : { pointerEvents: "none" }}
+        />
         <RadixDialog.Content
+          key={openings}
           className="kit-dialog"
+          data-keyboard={keyboard || undefined}
           data-size={size}
           {...(description ? {} : { "aria-describedby": undefined })}
-          onCloseAutoFocus={(event) => {
-            if (!returnFocus) return;
-            event.preventDefault();
-            returnFocus()?.focus();
-          }}
+          onCloseAutoFocus={(event) =>
+            onceClosed(event, () => {
+              if (!returnFocus) return;
+              event.preventDefault();
+              returnFocus()?.focus();
+            })
+          }
         >
           <RadixDialog.Title className="text-title text-text-1 font-semibold">
             {title}

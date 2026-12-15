@@ -39,7 +39,6 @@ export async function Sidebar() {
           <NavLink href="/">
             <AllIcon />
             <span className="rail-fade min-w-0 flex-1 truncate">All</span>
-            <UnreadCount subscriptionId="all" />
           </NavLink>
         </RailTooltip>
         <RailTooltip label="Unread">

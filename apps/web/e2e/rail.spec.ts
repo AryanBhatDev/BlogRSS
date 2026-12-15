@@ -46,7 +46,7 @@ test("the sidebar collapses to a rail, stays so after a reload, and expands agai
   await collapse(page).click();
   await expect.poll(() => width(page)).toBe(48);
   // Every view is still one click away, under the same name.
-  for (const name of ["All 1 unread", "Unread 1 unread", "Saved"]) {
+  for (const name of ["All", "Unread 1 unread", "Saved"]) {
     await expect(nav(page).getByRole("link", { name, exact: true })).toBeInViewport();
   }
   await expect(page.locator("#sidebar").getByRole("link", { name: "Search" })).toBeVisible();

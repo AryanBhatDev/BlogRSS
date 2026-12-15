@@ -17,6 +17,7 @@ export const duration = {
   exit: 0.14,
   pop: 0.18,
   enter: 0.22,
+  dialogExit: 0.16,
   sheet: 0.32,
   sheetExit: 0.22,
   toast: 0.4,

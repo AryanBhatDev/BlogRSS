@@ -1,8 +1,9 @@
-/* DESIGN-DIRECTIONS.md 4.4. Radix keeps the dialog mounted until its exit animation ends. */
+/* DESIGN-DIRECTIONS.md 4.4. Shared by Dialog and ConfirmDialog. */
 .kit-dialog-overlay {
   position: fixed;
   inset: 0;
-  z-index: var(--z-overlay);
+  /* Under the dialog whichever of the two Radix mounts first. */
+  z-index: calc(var(--z-overlay) - 1);
   background-color: var(--scrim);
 }
 
@@ -26,11 +27,6 @@
   width: min(400px, 100vw - 2 * var(--space-4));
 }
 
-/* Focus lands on a control inside; the panel itself never shows a ring. */
-.kit-dialog:focus {
-  outline: none;
-}
-
 .kit-dialog-actions {
   display: flex;
   justify-content: flex-end;
@@ -47,53 +43,53 @@
   }
 }
 
-.kit-dialog-overlay[data-state="open"] {
-  animation: kit-dialog-fade-in var(--dur-enter) var(--ease-out);
+.kit-dialog-overlay,
+.kit-dialog {
+  transition:
+    opacity var(--dur-enter) var(--ease-out),
+    scale var(--dur-enter) var(--ease-out),
+    translate var(--dur-enter) var(--ease-out);
 }
 
-.kit-dialog-overlay[data-state="closed"] {
-  animation: kit-dialog-fade-out 160ms var(--ease-out) forwards;
+/* Focus lands on a control inside; the panel itself never shows a ring. */
+.kit-dialog:focus {
+  outline: none;
 }
 
-.kit-dialog[data-state="open"] {
-  animation: kit-dialog-in var(--dur-enter) var(--ease-out);
+.kit-dialog-overlay[data-state="closed"],
+.kit-dialog[data-state="closed"] {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: var(--dur-dialog-exit);
+  animation: kit-hold var(--dur-dialog-exit);
 }
 
 .kit-dialog[data-state="closed"] {
-  animation: kit-dialog-out 160ms var(--ease-out) forwards;
+  scale: 0.97;
+  translate: 0 4px;
 }
 
-@keyframes kit-dialog-fade-in {
-  from {
+@starting-style {
+  .kit-dialog-overlay,
+  .kit-dialog {
     opacity: 0;
+  }
+
+  .kit-dialog {
+    scale: 0.97;
+    translate: 0 4px;
   }
 }
 
-@keyframes kit-dialog-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes kit-dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.97);
-  }
-}
-
-@keyframes kit-dialog-out {
-  to {
-    opacity: 0;
-    transform: translateY(4px) scale(0.97);
-  }
+/* Opened from the keyboard: a short fade only. */
+.kit-dialog-overlay[data-keyboard],
+.kit-dialog[data-keyboard] {
+  transition: opacity 100ms var(--ease-out);
+  animation-duration: 100ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kit-dialog[data-state="open"] {
-    animation-name: kit-dialog-fade-in;
-  }
-  .kit-dialog[data-state="closed"] {
-    animation-name: kit-dialog-fade-out;
+  .kit-dialog {
+    transition-property: opacity;
   }
 }

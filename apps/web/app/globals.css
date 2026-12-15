@@ -243,6 +243,7 @@
   --dur-exit: 140ms;
   --dur-pop: 180ms;
   --dur-enter: 220ms;
+  --dur-dialog-exit: 160ms;
   --dur-sheet: 320ms;
   --dur-sheet-exit: 220ms;
   --dur-toast: 400ms;
@@ -507,6 +508,18 @@
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+}
+
+/*
+ * Menus, popovers, tooltips and dialogs move with transitions, so one that is
+ * closed while opening (or the reverse) turns round from where it is. Radix
+ * removes a closed layer at once unless an animation is running on it: this
+ * one changes nothing and lasts as long as the exit.
+ */
+@keyframes kit-hold {
+  to {
+    visibility: visible;
   }
 }
 

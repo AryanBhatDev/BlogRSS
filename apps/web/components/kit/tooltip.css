@@ -1,4 +1,4 @@
-/* DESIGN-DIRECTIONS.md 4.3. Radix keeps the tooltip mounted until its exit animation ends. */
+/* DESIGN-DIRECTIONS.md 4.3. */
 .kit-tooltip {
   z-index: var(--z-toast);
   max-width: 360px;
@@ -14,43 +14,33 @@
   transform-origin: var(--radix-tooltip-content-transform-origin);
 }
 
-.kit-tooltip[data-state="delayed-open"] {
-  animation: kit-tooltip-in var(--dur-pop) var(--ease-out);
-}
-
-/* Opened while another was just showing: no animation at all. */
-.kit-tooltip[data-state="instant-open"] {
-  animation: none;
+.kit-tooltip {
+  transition:
+    opacity var(--dur-pop) var(--ease-out),
+    scale var(--dur-pop) var(--ease-out);
 }
 
 .kit-tooltip[data-state="closed"] {
-  animation: kit-tooltip-out var(--dur-exit) var(--ease-out) forwards;
+  opacity: 0;
+  scale: 0.96;
+  transition-duration: var(--dur-exit);
+  animation: kit-hold var(--dur-exit);
 }
 
-@keyframes kit-tooltip-in {
-  from {
+@starting-style {
+  .kit-tooltip {
     opacity: 0;
     scale: 0.96;
   }
 }
 
-@keyframes kit-tooltip-out {
-  to {
-    opacity: 0;
-    scale: 0.96;
-  }
+/* Opened while another was just showing, or by focus: no animation at all. */
+.kit-tooltip[data-state="instant-open"] {
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  @keyframes kit-tooltip-in {
-    from {
-      opacity: 0;
-    }
-  }
-
-  @keyframes kit-tooltip-out {
-    to {
-      opacity: 0;
-    }
+  .kit-tooltip {
+    transition-property: opacity;
   }
 }

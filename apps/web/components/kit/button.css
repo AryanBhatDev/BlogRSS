@@ -95,18 +95,25 @@
   transition: opacity 120ms var(--ease-out);
 }
 
+/* Paused, not removed, so it fades out from the angle it had reached. */
+.kit-button-spinner {
+  animation: kit-spin 700ms linear infinite paused;
+}
+
 .kit-button-spinner circle {
   stroke-dasharray: 70 100;
 }
 
 .kit-button[data-state="pending"] .kit-button-spinner {
   opacity: 1;
-  animation: kit-spin 700ms linear infinite;
+  animation-play-state: running;
 }
 
 .kit-button-check path {
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
+  /* Stays drawn while the tick fades out. */
+  transition: stroke-dashoffset 0s 120ms;
 }
 
 .kit-button[data-state="success"] .kit-button-check {
@@ -135,11 +142,14 @@
   .kit-button:not([data-state="idle"]) .kit-button-label {
     filter: none;
   }
+  .kit-button-spinner {
+    animation: none;
+  }
   .kit-button[data-state="pending"] .kit-button-spinner {
     animation: kit-pulse 1200ms ease-in-out infinite;
   }
   .kit-button[data-state="success"] .kit-button-check path {
-    transition: none;
+    transition-duration: 0s;
   }
 }
 
