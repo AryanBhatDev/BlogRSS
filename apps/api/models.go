@@ -9,8 +9,9 @@ import (
 	"github.com/google/uuid"
 )
 
-// The types in this file are the API's JSON responses. tygo generates their
-// TypeScript twins in packages/api-types, so a change here reaches the frontend.
+// The types in this file are the API's JSON responses (requests.go has the
+// request bodies). tygo generates their TypeScript twins in
+// packages/api-types, so a change here reaches the frontend.
 
 type User struct {
 	ID        uuid.UUID `json:"id"`

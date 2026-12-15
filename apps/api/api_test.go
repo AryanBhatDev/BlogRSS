@@ -630,6 +630,37 @@ func TestReader(t *testing.T) {
 	}
 }
 
+// Posts that arrived after the reader last looked (held behind the "N new
+// posts" pill) stay unread when they mark everything read.
+func TestMarkReadStopsAtTheNewestPostSeen(t *testing.T) {
+	srv, _ := newTestAPI(t)
+	site := feedSite(t)
+	c := newClient(t, srv)
+	expectStatus(t, "register", c.do("POST", "/auth/register",
+		map[string]string{"name": "Ada", "email": "ada@example.com", "password": "correct horse"}, nil), 201)
+	var sub Subscription
+	expectStatus(t, "subscribe", c.do("POST", "/subscriptions", map[string]string{"url": site.URL}, &sub), 201)
+
+	var page PostPage
+	expectStatus(t, "posts", c.do("GET", "/posts", nil, &page), 200)
+	if len(page.Items) != 3 {
+		t.Fatalf("posts = %d, want 3", len(page.Items))
+	}
+	// The reader has seen the second and third; the newest is behind the pill.
+	seen := page.Items[1].SortAt
+
+	var marked MarkReadResult
+	expectStatus(t, "mark read up to the newest seen", c.do("POST", "/posts/mark-read",
+		map[string]any{"upTo": seen}, &marked), 200)
+	if marked.Marked != 2 {
+		t.Errorf("marked = %d, want 2", marked.Marked)
+	}
+	expectStatus(t, "unread", c.do("GET", "/posts?unread=true", nil, &page), 200)
+	if len(page.Items) != 1 || page.Items[0].Title != "Gardening with goroutines" {
+		t.Errorf("unread after marking = %+v, want only the newest", page.Items)
+	}
+}
+
 func TestCursorRoundTrip(t *testing.T) {
 	c := cursor{SortAt: time.Date(2026, 12, 7, 9, 0, 0, 123456789, time.UTC), ID: uuid.New()}
 	got, err := decodeCursor(c.encode())
