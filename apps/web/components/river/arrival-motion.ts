@@ -21,7 +21,7 @@ const rowsOf = (list: HTMLElement | null) =>
  */
 export function useArrivalMotion(ids: string[] | undefined) {
   const listRef = useRef<HTMLUListElement>(null);
-  const before = useRef<{ ids: Set<string>; tops: Map<string, number>; bottom: number } | null>(
+  const before = useRef<{ ids: Set<string>; tops: Map<string, number>; height: number } | null>(
     null,
   );
 
@@ -35,7 +35,7 @@ export function useArrivalMotion(ids: string[] | undefined) {
       if (top > bottom) break;
       tops.set(row.dataset.postId ?? "", top);
     }
-    before.current = { ids: new Set(ids), tops, bottom };
+    before.current = { ids: new Set(ids), tops, height: panel?.clientHeight ?? window.innerHeight };
   };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the list's ids change.
@@ -53,13 +53,12 @@ export function useArrivalMotion(ids: string[] | undefined) {
     // Measure every row before animating any.
     const moves = rows.flatMap((row) => {
       const was = from.tops.get(row.dataset.postId ?? "");
-      const { top } = row.getBoundingClientRect();
-      // A row pushed out of sight is simply gone: sliding there, it would
-      // streak across the new rows.
-      return was === undefined || was === top || top >= from.bottom
-        ? []
-        : [{ row, distance: was - top }];
+      const distance = was === undefined ? 0 : was - row.getBoundingClientRect().top;
+      return distance === 0 ? [] : [{ row, distance }];
     });
+    // The old rows move as one list, or not at all: pushed further than half
+    // the panel, they would streak across the new rows, so they're just there.
+    const slide = moves.every(({ distance }) => Math.abs(distance) <= from.height / 2);
 
     for (const row of rows.filter(isNew).slice(0, MAX_ANIMATED)) {
       row.animate(
@@ -76,7 +75,7 @@ export function useArrivalMotion(ids: string[] | undefined) {
       );
     }
 
-    if (still) return;
+    if (still || !slide) return;
     for (const { row, distance } of moves) {
       animate(
         row,

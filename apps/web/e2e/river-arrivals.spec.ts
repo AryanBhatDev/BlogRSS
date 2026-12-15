@@ -158,7 +158,7 @@ test("a post published while the river is open waits behind the pill, then arriv
   expect(below).toContainEqual(expect.objectContaining({ props: ["transform"] }));
 });
 
-test("rows pushed out of sight don't slide across the new ones", async ({ page, feeds }) => {
+test("the rows below slide for a few new posts, and not across many", async ({ page, feeds }) => {
   await page.setViewportSize({ width: 1440, height: 880 });
   await instrument(page);
   await signUp(page);
@@ -170,7 +170,7 @@ test("rows pushed out of sight don't slide across the new ones", async ({ page, 
   await page.goto("/");
   await expect(rows(page)).toHaveCount(20);
 
-  /** Publishes `count` posts, shows them, and returns which old rows slid and which are in view. */
+  /** Publishes and shows `count` posts; returns the rows already there that slid, and those still in view. */
   const arrive = async (count: number, total: number) => {
     await setHidden(page, true);
     for (let i = 0; i < count; i++) await feeds.publish(name, { title: `New ${total}-${i}` });
@@ -188,25 +188,31 @@ test("rows pushed out of sight don't slide across the new ones", async ({ page, 
     });
     await setHidden(page, false);
     await page.getByRole("button", { name: /new posts$/ }).click({ timeout: 15_000 });
-    await expect(page.getByRole("button", { name: /new posts$/ })).toHaveCount(0);
-    const slid = (await recorded(page)).filter((a) => !a.pseudo && a.row.includes("Old "));
-    const inView = await rows(page).evaluateAll(async (all) => {
+    await expect(rows(page).first()).toContainText(`New ${total}-`);
+    const inView = await rows(page).evaluateAll(async (all, arrived) => {
       await Promise.all(all.flatMap((li) => li.getAnimations().map((a) => a.finished)));
       const bottom = document.querySelector("main")?.getBoundingClientRect().bottom ?? 0;
       return all
-        .filter((li) => li.textContent?.includes("Old "))
+        .filter((li) => !li.textContent?.includes(arrived))
         .filter((li) => li.getBoundingClientRect().top < bottom)
         .map((li) => li.textContent);
-    });
+    }, `New ${total}-`);
+    const slid = (await recorded(page)).filter(
+      (a) => !a.pseudo && a.row && !a.row.includes(`New ${total}-`),
+    );
     return { slid: slid.map((a) => a.row), inView };
   };
 
+  // All 13 rows in view move as one, those on their way out too: no gap.
   const few = await arrive(3, 23);
-  expect(few.inView.length).toBeGreaterThan(3);
-  expect(few.slid).toEqual(few.inView);
+  expect(few.slid).toHaveLength(13);
+  expect(few.inView).toHaveLength(10);
+  // More than half the panel: what's left of the old rows is just there.
+  const many = await arrive(9, 32);
+  expect(many.slid).toEqual([]);
+  expect(many.inView).toHaveLength(4);
   // 30 would fill a page and start the river again, with no old rows in it.
-  const flood = await arrive(29, 52);
-  expect(flood).toEqual({ slid: [], inView: [] });
+  expect(await arrive(29, 61)).toEqual({ slid: [], inView: [] });
 });
 
 test("under reduced motion new posts only fade in", async ({ page, feeds }) => {

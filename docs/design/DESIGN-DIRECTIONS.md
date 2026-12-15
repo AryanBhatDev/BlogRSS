@@ -587,7 +587,7 @@ Every product needs one visual idea that belongs to it, and it shows the product
   - The same text is announced through a polite live region.
   - The river only changes when the reader chooses the pill: it scrolls to the top and inserts the new posts.
 - **The arrival motion** is the app's one moment of delight. Each new row:
-  - enters with opacity 0 → 1 and translateY(−8px) → 0 over 220ms `--ease-out`, while the rows below move down with `spring.layout` (bounce 0)
+  - enters with opacity 0 → 1 and translateY(−8px) → 0 over 220ms `--ease-out`, while the rows below move down with `spring.layout` (bounce 0). They move together, or not at all: if the new posts push them further than half the panel's height, they are in their new places at once, because sliding that far they would streak across the new rows
   - shows a 2px bar in its feed's dot colour on the leading edge, holds it for 1200ms (`--dur-success`), then fades it out over 400ms
   - enters at the same moment as the other new rows, with no stagger
   - Only the first 10 new rows animate; any more simply appear.
