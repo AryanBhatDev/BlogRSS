@@ -243,3 +243,50 @@ test("a missing post says so inside the shell, with a way back", async ({
   await view(page).getByRole("link", { name: "Go to all posts" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("a change made while the post is being refreshed keeps the post on screen", async ({
+  page,
+  feeds,
+}) => {
+  await signUp(page);
+  const name = await feeds.create("json", "Field Notes");
+  await feeds.publish(name, { title: "Pressing flowers", content: "<p>Slowly.</p>" });
+  await follow(page, feeds, name);
+  const res = await page.request.get("/api/v1/posts");
+  const { items } = (await res.json()) as { items: { id: string }[] };
+  // The breadcrumb can ask for the post before the page brings it: hold that answer.
+  await page.route(`**/api/v1/posts/${items[0]?.id}`, () => {});
+  for (let i = 0; i < 5; i++) {
+    await page.goto(`/posts/${items[0]?.id}`);
+    // Pressed again if the page wasn't listening yet.
+    await expect(async () => {
+      await page.keyboard.press("s");
+      await expect(announcer(page)).toHaveText(/aved/, { timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+    await expect(title(page, "Pressing flowers")).toBeVisible();
+  }
+});
+
+test("posts opened from Unread stay in Unread, even as they're read", async ({ page, feeds }) => {
+  await signUp(page);
+  const name = await feeds.create("json", "Field Notes");
+  for (const [i, t] of ["Oldest", "Already read", "Middle", "Newest"].entries()) {
+    await feeds.publish(name, { title: t, publishedAt: dec(i + 1) });
+  }
+  await follow(page, feeds, name);
+  const res = await page.request.get("/api/v1/posts");
+  const { items } = (await res.json()) as { items: { id: string; title: string }[] };
+  const read = items.find((p) => p.title === "Already read");
+  await page.request.put(`/api/v1/posts/${read?.id}/read`);
+
+  await page.goto("/unread");
+  await view(page).getByRole("link", { name: "Newest" }).click();
+  await expect(view(page).getByRole("link", { name: "Next post: Middle" })).toBeVisible();
+  await page.keyboard.press("j");
+  await expect(title(page, "Middle")).toBeVisible();
+  await expect(view(page).getByRole("link", { name: "Previous post: Newest" })).toBeVisible();
+  // Reloaded, Unread no longer has this post: its time still gives the place.
+  await expect(announcer(page)).toHaveText("Marked as read");
+  await page.reload();
+  await expect(view(page).getByRole("link", { name: "Next post: Oldest" })).toBeVisible();
+});

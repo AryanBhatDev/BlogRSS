@@ -86,11 +86,17 @@ function useFlag(path: "read" | "saved", field: "readAt" | "savedAt") {
     mutationFn: ({ post, on }: { post: PostFlags; on: boolean }) =>
       on ? api.put(`/posts/${post.id}/${path}`) : api.delete(`/posts/${post.id}/${path}`),
     onMutate: async ({ post, on }) => {
+      const shown = queryClient.getQueryData<Post>(postKey(post.id));
       // An answer from before this change must not overwrite it.
       await Promise.all([
         queryClient.cancelQueries({ queryKey: postKey(post.id) }),
         path === "read" && queryClient.cancelQueries({ queryKey: SUBSCRIPTIONS_KEY }),
       ]);
+      // Cancelling puts a query back as it was before the fetch. On a page
+      // load that can be before the server's post arrived: keep the post.
+      if (shown && !queryClient.getQueryData(postKey(post.id))) {
+        queryClient.setQueryData(postKey(post.id), shown);
+      }
       const before = queryClient.getQueryData<Post>(postKey(post.id)) ?? post;
       patchPost(queryClient, before, { [field]: on ? new Date().toISOString() : null });
       return { before };
