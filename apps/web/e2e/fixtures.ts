@@ -20,6 +20,9 @@ export interface FeedItem {
   author?: string;
   /** RFC 3339. Defaults to now. */
   publishedAt?: string;
+  /** HTML body of the item's article page. Defaults to its content. */
+  page?: string;
+  enclosures?: { url: string; type: string; length: number }[];
 }
 
 export interface Feeds {
