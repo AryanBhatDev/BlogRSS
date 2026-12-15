@@ -6,6 +6,7 @@
 //   GET  /posts/<name>/<id>                   an article page for an item
 //   POST /_control/feeds/<name>.<ext>         {title} creates an empty feed
 //   GET  /images/<anything>.svg               a small square image (thumbnails)
+//   GET  /slow/<anything>                     answers 503 after 20s: a feed that stays "not fetched yet"
 //   POST /_control/feeds/<name>.<ext>/items   {title, url?, content?, author?, publishedAt?} publishes an item
 //
 // It starts with one fixture feed per format. Feeds live in memory only.
@@ -159,6 +160,11 @@ const server = createServer(async (req, res) => {
         "image/svg+xml",
         '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#6a8caf"/></svg>',
       );
+    }
+
+    if (req.method === "GET" && area === "slow") {
+      setTimeout(() => send(res, 503, text, "too slow"), 20_000);
+      return;
     }
 
     if (req.method === "GET" && area === "sites" && feeds.has(name)) {

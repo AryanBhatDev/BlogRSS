@@ -2,7 +2,7 @@
 
 import { AnimatePresence } from "motion/react";
 import { useRef } from "react";
-import { useSubscriptions } from "@/lib/queries/subscriptions";
+import { useFetchingPoll, useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
 import { SubscriptionRow } from "./subscription-row";
 import "./subscriptions.css";
@@ -14,6 +14,7 @@ import "./subscriptions.css";
 export function SubscriptionManager() {
   useRenderCount("SubscriptionManager");
   const ids = useSubscriptions((subs) => subs.map((s) => s.id)) ?? [];
+  useFetchingPoll();
   // Takes the focus when the row that had it is unsubscribed.
   const ref = useRef<HTMLDivElement>(null);
   return (

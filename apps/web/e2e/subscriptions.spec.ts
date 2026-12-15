@@ -191,3 +191,33 @@ test("unsubscribing asks first, then removes the blog everywhere", async ({ page
   await page.reload();
   await expect(page.getByRole("main").getByText("You don't follow any blogs")).toBeVisible();
 });
+
+test("each feed shows when it last updated, why it failed, or that it's being fetched", async ({
+  page,
+  feeds,
+  expectAccessible,
+}) => {
+  // Waits for the API's scraper, which looks for due feeds every 30 seconds.
+  test.setTimeout(120_000);
+  await signUp(page);
+  await follow(page, feeds, "Field Notes");
+  const broken = `missing-${Date.now()}.rss`;
+  const opml = `<?xml version="1.0"?><opml version="2.0"><head/><body>
+    <outline type="rss" text="Gone Blog" xmlUrl="${feeds.url(broken)}"/>
+    <outline type="rss" text="Slow Blog" xmlUrl="${new URL(`/slow/${Date.now()}`, feeds.url("x"))}"/>
+  </body></opml>`;
+  const res = await page.request.post("/api/v1/opml", {
+    data: opml,
+    headers: { "Content-Type": "text/x-opml" },
+  });
+  expect(res.status(), await res.text()).toBe(200);
+
+  await page.goto("/subscriptions");
+  await expect(row(page, "Field Notes")).toContainText("Updated just now");
+  await expect(row(page, "Slow Blog")).toContainText("Fetching…");
+  // The page finds out by itself, without a reload.
+  await expect(row(page, "Gone Blog")).toContainText(/Last update failed .*404/, {
+    timeout: 80_000,
+  });
+  await expectAccessible(page);
+});

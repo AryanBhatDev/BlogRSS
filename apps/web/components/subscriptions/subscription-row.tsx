@@ -12,6 +12,7 @@ import { useUnsubscribe, useUpdateSubscription } from "@/lib/queries/subscriptio
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
 import { ColourPicker } from "./colour-picker";
+import { FeedStatus } from "./feed-status";
 import { RenameField } from "./rename-field";
 
 /** The API's own sentence, or ours when it couldn't be reached. */
@@ -94,6 +95,7 @@ export function SubscriptionRow({ id, onRemoved }: { id: string; onRemoved: () =
               </Link>
             </Tooltip>
           )}
+          <FeedStatus id={id} />
           {update.error && (
             <p role="alert" className="text-danger-ink text-xs">
               {errorMessage(update.error)}
