@@ -1,4 +1,5 @@
 import { NavLink } from "./nav-link";
+import { SettingsIcon } from "./settings-icon";
 import { SubscriptionList } from "./subscription-list";
 import { UnreadCount } from "./unread-count";
 import "./shell.css";
@@ -19,6 +20,15 @@ export function Sidebar() {
           <AllIcon />
           <span className="min-w-0 flex-1 truncate">All</span>
           <UnreadCount subscriptionId="all" />
+        </NavLink>
+        <NavLink href="/unread" className="mt-0.5">
+          <UnreadIcon />
+          <span className="min-w-0 flex-1 truncate">Unread</span>
+          <UnreadCount subscriptionId="all" />
+        </NavLink>
+        <NavLink href="/saved" className="mt-0.5">
+          <SavedIcon />
+          <span className="min-w-0 flex-1 truncate">Saved</span>
         </NavLink>
         <SubscriptionList />
       </nav>
@@ -46,18 +56,26 @@ function AllIcon() {
   );
 }
 
-/** Two sliders: the reader's adjustments. */
-function SettingsIcon() {
+/** A filled dot, like an unread row's. */
+function UnreadIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 16 16" className="text-text-3 size-4 shrink-0" fill="none">
+      <circle cx="8" cy="8" r="5.25" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="8" cy="8" r="2.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** A bookmark, like a saved row's. */
+function SavedIcon() {
   return (
     <svg aria-hidden viewBox="0 0 16 16" className="text-text-3 size-4 shrink-0" fill="none">
       <path
-        d="M2.5 5h5M11.5 5h2M2.5 11h2M8.5 11h5"
+        d="M4.5 2.75h7v10.5L8 10.75l-3.5 2.5z"
         stroke="currentColor"
         strokeWidth="1.5"
-        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <circle cx="9.5" cy="5" r="2" stroke="currentColor" strokeWidth="1.5" />
-      <circle cx="6.5" cy="11" r="2" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
 }
