@@ -35,6 +35,9 @@ export function postsQuery(filter: RiverFilter) {
     queryFn: ({ pageParam }) => api.get<PostPage>(`/posts?${search(filter, pageParam)}`),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
+    // Read and saved state can change in another tab: refresh when the
+    // reader comes back. (Refetching re-reads every loaded page.)
+    staleTime: 0,
     // One quick retry, then the river says what went wrong.
     retry: 1,
   });

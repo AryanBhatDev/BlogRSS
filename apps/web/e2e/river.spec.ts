@@ -169,3 +169,41 @@ test("an API error shows an inline message with a retry", async ({ page, feeds }
   await expect(rows(page).first()).toContainText("Back again");
   await expect(alert).toHaveCount(0);
 });
+
+test("a post that changes re-renders its own row only", async ({ page, feeds }) => {
+  await signUp(page);
+  await follow(page, feeds, "rss", "Field Notes", [
+    { title: "First", publishedAt: minutesAgo(3) },
+    { title: "Second", publishedAt: minutesAgo(2) },
+    { title: "Third", publishedAt: minutesAgo(1) },
+  ]);
+
+  await page.goto("/");
+  const second = rows(page).filter({ hasText: "Second" });
+  await expect(second.getByText("Unread", { exact: true })).toHaveCount(1);
+  const renders = () =>
+    page.evaluate(() => {
+      const all = (window as { __renders?: Record<string, number> }).__renders ?? {};
+      return Object.fromEntries(Object.entries(all).filter(([part]) => part.startsWith("River")));
+    });
+  // Let the first load settle before counting.
+  await expect
+    .poll(async () => {
+      const first = JSON.stringify(await renders());
+      await page.waitForTimeout(300);
+      return first === JSON.stringify(await renders());
+    })
+    .toBe(true);
+  const before = await renders();
+
+  const posts = (await (await page.request.get("/api/v1/posts")).json()) as PostPage;
+  const id = posts.items.find((p) => p.title === "Second")?.id;
+  expect((await page.request.put(`/api/v1/posts/${id}/read`)).status()).toBe(204);
+  // The reader comes back to the tab: the river refreshes.
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+
+  await expect(second.getByText("Unread", { exact: true })).toHaveCount(0);
+  const after = await renders();
+  const changed = Object.keys(after).filter((part) => after[part] !== before[part]);
+  expect(changed).toEqual([`RiverRow:${id}`]);
+});

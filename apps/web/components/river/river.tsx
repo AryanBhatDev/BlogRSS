@@ -13,34 +13,16 @@ import { RiverSkeleton } from "./river-skeleton";
  */
 export function River({ filter }: { filter: RiverFilter }) {
   useRenderCount("River");
-  const {
-    data: ids,
-    error,
-    isPending,
-    isFetching,
-    hasNextPage,
-    isFetchingNextPage,
-    fetchNextPage,
-    refetch,
-  } = useRiverPostIds(filter);
-  const nearEnd = useNearEnd();
-
-  useEffect(() => {
-    if (nearEnd.visible && hasNextPage && !isFetchingNextPage && !error) fetchNextPage();
-  }, [nearEnd.visible, hasNextPage, isFetchingNextPage, error, fetchNextPage]);
-
-  const sentinel = <div ref={nearEnd.ref} aria-hidden />;
-
+  const query = useRiverPostIds(filter);
+  const ids = query.data;
+  // Fields are read only where they're shown: TanStack Query re-renders for
+  // the fields read, so a background refresh that changes no ids doesn't
+  // re-render the river.
   if (!ids) {
-    return (
-      <>
-        {isPending || isFetching ? (
-          <RiverSkeleton label="Loading posts" />
-        ) : (
-          <RiverError error={error ?? new Error("")} onRetry={() => refetch()} />
-        )}
-        {sentinel}
-      </>
+    return query.isPending || query.isFetching ? (
+      <RiverSkeleton label="Loading posts" />
+    ) : (
+      <RiverError error={query.error ?? new Error("")} onRetry={() => query.refetch()} />
     );
   }
 
@@ -55,9 +37,29 @@ export function River({ filter }: { filter: RiverFilter }) {
           ))}
         </ul>
       )}
+      <RiverEnd filter={filter} />
+    </>
+  );
+}
+
+/**
+ * The end of the river: loads the next page as it nears the screen, with
+ * skeletons while it loads and an inline error if it fails. Its own leaf,
+ * so scrolling never re-renders the list.
+ */
+function RiverEnd({ filter }: { filter: RiverFilter }) {
+  const { error, hasNextPage, isFetchingNextPage, fetchNextPage } = useRiverPostIds(filter);
+  const nearEnd = useNearEnd();
+
+  useEffect(() => {
+    if (nearEnd.visible && hasNextPage && !isFetchingNextPage && !error) fetchNextPage();
+  }, [nearEnd.visible, hasNextPage, isFetchingNextPage, error, fetchNextPage]);
+
+  return (
+    <>
       {isFetchingNextPage && <RiverSkeleton label="Loading more posts" />}
       {error && !isFetchingNextPage && <RiverError error={error} onRetry={() => fetchNextPage()} />}
-      {sentinel}
+      <div ref={nearEnd.ref} aria-hidden />
     </>
   );
 }

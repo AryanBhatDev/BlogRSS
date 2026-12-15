@@ -98,9 +98,15 @@ test("the header breadcrumb follows the route", async ({ page, feeds }) => {
   await expect(breadcrumb(page)).toHaveText("All");
 });
 
-/** Render counts of the shell's parts, kept only in test builds. */
+/**
+ * Render counts of the shell's parts, kept only in test builds. Content-panel
+ * parts (the river's, named "River…") change with the page and are left out.
+ */
 const renders = (page: Page) =>
-  page.evaluate(() => ({ ...(window as { __renders?: Record<string, number> }).__renders }));
+  page.evaluate(() => {
+    const all = (window as { __renders?: Record<string, number> }).__renders ?? {};
+    return Object.fromEntries(Object.entries(all).filter(([part]) => !part.startsWith("River")));
+  });
 
 test("navigating between views neither remounts nor re-renders the sidebar", async ({
   page,
