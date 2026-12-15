@@ -2,6 +2,8 @@
 
 A portable design system and working method: Linear-grade app UI, Stripe-built marketing pages, and motion with design-engineer polish. It was extracted from Flowbit's redesign v2, which the owner approved. Drop this file into the root of any project and point the agent at it.
 
+**Adapted for BlogRSS (December 2026).** Colour (per-feed colours and five palettes), reading defaults, the rendering rules and the signature (the river) replace Flowbit's. Spacing, type, radii, elevation, motion tokens and component anatomy are unchanged. BlogRSS's own direction is `docs/design/direction.md`, and the decision is recorded in `docs/adr/0001-visual-system.md`.
+
 Sources it was distilled from (in the Flowbit repo): `docs/design/redesign-v2.md` (the full, measured direction), `docs/adr/0002-redesign-v2-visual-system.md`, `apps/webapp/app/globals.css` (the shipped tokens) and `apps/webapp/PRODUCT.md`.
 
 ---
@@ -23,8 +25,8 @@ You are building or changing UI in a project that uses this file. Before you des
    If you're allowed to run shell commands and the user has already approved installing skills, you may run the install commands yourself instead, and then confirm they loaded.
 
 3. **Read this whole file, then load the skills named for the task** (section 1.3 says which skill applies when). The skills supply the craft rules. This file supplies the direction, tokens and decisions, and **where the two disagree, this file wins**. The design skills sometimes ask for an interview, a hand-off or approval steps; skip those and use this file as the answers.
-4. **Write the project's own direction doc** (`docs/design/direction.md`) before building screens (section 12, step 1). Adapt the references, palette accent and copy to the new product, and keep everything else in this file as the default.
-5. **Finish with the polish sequence** (section 12, step 6), in order, fixing each pass's findings before starting the next.
+4. **Write the project's own direction doc** (`docs/design/direction.md`) before building screens (section 13, step 1). Adapt the references, palette accent and copy to the new product, and keep everything else in this file as the default.
+5. **Finish with the polish sequence** (section 13, step 6), in order, fixing each pass's findings before starting the next.
 
 ---
 
@@ -35,6 +37,7 @@ You are building or changing UI in a project that uses this file. Before you des
 | Skill                                  | What it's for                                                                                                                                                                         | Source                                                                                                                                                                                                                           | Install (run in the project root)                                                                                                                                                                                                                                 |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `emil-design-eng`                      | Emil Kowalski's design-engineering judgement. Guides **every** design and interaction decision: press/hover states, popover origins, tooltip timing, transitions vs keyframes, polish | `emilkowalski/skills`                                                                                                                                                                                                            | `npx skills add emilkowalski/skills`                                                                                                                                                                                                                              |
+| `taste`                                | Building judgement and the AI-slop check: subtract what earns nothing, spend colour only on meaning, copy that says what happens. **Core skill only**                                      | `keshav-exe/taste`                                                                                                                                                                                                               | `npx skills add keshav-exe/taste` (select only `taste`)                                                                                                                                                                                                           |
 | `impeccable`                           | Design, critique, audit and polish of whole screens. Also ships a design hook that lints UI files for AI-looking patterns                                                             | not recorded in Flowbit's `skills-lock.json` (it was installed separately). Copy `.claude/skills/impeccable/` from the Flowbit repo, or install it from its upstream (believed to be `pbakaus/impeccable`; check before running) | `npx skills add pbakaus/impeccable` _(verify the source first)_, then run `/impeccable init`, which writes `PRODUCT.md` (the product brief the skill reads). In Flowbit its design hook runs from `.claude/settings.local.json`; accept the hook if it offers one |
 | `design-taste-frontend` ("tasteskill") | Anti-slop frontend rules for marketing pages: one system, one section per screen, real product UI, honest copy, a finish gate                                                         | `Leonxlnx/taste-skill`                                                                                                                                                                                                           | `npx skills add Leonxlnx/taste-skill`                                                                                                                                                                                                                             |
 | `animate`                              | Motion decisions: whether to animate, easing, duration, springs                                                                                                                       | `emilkowalski/skills`                                                                                                                                                                                                            | (same as `emil-design-eng`)                                                                                                                                                                                                                                       |
@@ -44,6 +47,8 @@ You are building or changing UI in a project that uses this file. Before you des
 | `mobile-native`                        | Makes the web app feel native on a phone (tap flash, 100vh, input zoom, hover stickiness, safe areas)                                                                                 | `emilkowalski/skills`                                                                                                                                                                                                            | (same)                                                                                                                                                                                                                                                            |
 
 `npx skills add <owner/repo>` is the `skills` CLI from `vercel-labs/skills`. It writes `skills-lock.json` and installs into `.claude/skills/`. Installing a repo offers every skill in it; select at least the ones named here. Add `-g` to install for every project on the machine.
+
+The taste style skills (`ink-taste`, `dew-taste`, `toplight-taste`, `chamfer-taste`) are **not used**. This file is the visual system, so answer `taste`'s "whose design system" question with this file. Where `taste` and this file disagree, this file wins.
 
 ### 1.2 Recommended skills (load when the task needs them)
 
@@ -67,46 +72,48 @@ You are building or changing UI in a project that uses this file. Before you des
 | Moment                           | Skills                                                                                                                                                                             |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Writing the direction and tokens | `impeccable` (shape, document) + `design-taste-frontend` + this file                                                                                                               |
-| Building any component or screen | `emil-design-eng` (always) + `impeccable`                                                                                                                                          |
+| Building any component or screen | `emil-design-eng` (always) + `taste` + `impeccable`                                                                                                                                        |
 | Building the marketing page      | `design-taste-frontend` (kind: software) + `emil-design-eng` + `choreograph` / `scroll-animations`                                                                                 |
 | Any motion                       | `animate` + `motion-react` or `css-animations` + `animation-accessibility`                                                                                                         |
-| Final pass (in this order)       | `break-ui` → `fix-layout-shift` → `mobile-native` → `review-animations` → `emil-design-eng` → an `impeccable` critique of every primary screen, then a dedicated **spacing sweep** |
+| Final pass (in this order)       | `break-ui` → `fix-layout-shift` → `mobile-native` → `review-animations` → `emil-design-eng` → a `taste` slop check → an `impeccable` critique of every primary screen, then a dedicated **spacing sweep** |
 
 ---
 
 ## 2. Stance
 
-**The product is an instrument you watch work.** The app is Linear-grade dark software: a near-black ground, lifted grey surfaces, faint white hairlines, 13px type at weights 510/590, 28px nav rows, 32px controls, off-white primary buttons, and **no colour except where something is happening**. One accent colour means "live, focused, selected". Status colours mean outcomes. Real brand icons supply every other bit of colour.
+**The product is a calm, colourful place to read.** The app is Linear-grade software: tinted neutral surfaces in the reader's chosen palette, faint hairlines, 13px type at weights 510/590, 28px nav rows, 32px controls, and **colour that always means something**. Every feed has its own colour, shown beside its name. One accent means "focused, selected". Status colours mean outcomes. The article itself is neutral ink in the reader's own type settings.
 
 The marketing page is built the way Stripe builds pages: a visible grid (vertical rails at the content edges, hairlines between sections, small `+` ticks where they cross), two-tone headlines, and bento cells that each hold **a working fragment of the real product**. Like Linear, it puts the real app at full size in the first screen.
 
-The product's core object is the brand. Use its visual language (for Flowbit: the dot grid, orthogonal wires, node tiles) on the landing page, auth screen and empty states, so the product and its marketing read as one object.
+The product's core object is the brand. Use its visual language on the landing page, auth screen and empty states, so the product and its marketing read as one object. For BlogRSS that language is the feed dot and the river (section 5).
 
 **References, and what each one is for:**
 
 - **Linear** (linear.app, /features, /pricing): the app. Density, type weights, hairlines, rows, restraint.
 - **Stripe** (stripe.com, docs.stripe.com): marketing structure and storytelling. Rails, hairlines, two-tone headings, bento, product-shot shadows, the docs "try it" split.
-- **n8n** (only for node and canvas products): canvas grammar. Labels under the nodes, real brand icons, the `+` on open outputs.
+- **A domain reference.** For BlogRSS it's a feed reader (for example Reeder or NetNewsWire): river density, the unread treatment and the reading view. (Flowbit used n8n for canvas grammar.)
 
 For a new product, keep Linear and Stripe and swap in a domain reference for the third (e.g. Figma for a design tool, Vercel for a deploy tool). Screenshot each reference at 1440 and 390 wide and **measure** them (padding, row heights, font sizes, colours) before writing tokens. Taste comes from measured numbers, not adjectives.
 
 ### 2.1 Surface modes
 
-- **Operate** (app screens: shell, lists, editor, settings, auth): restrained colour, consistency over surprise, 120–250ms motion, no page-load choreography.
+- **Operate** (app screens: shell, river, settings, auth): colour only with meaning, consistency over surprise, 120–250ms motion, no page-load choreography.
+- **Read** (the reading view): neutral ink, the reader's own text size, line width and article font, and no motion beyond the page fade.
 - **Persuade** (marketing `/`): the real product leads, there's one hero entrance and one or two "dealt moments", and every section is one or two screens tall.
 
 ### 2.2 Anti-goals (what made the rejected v1 look generic)
 
 1. **The split-hero template** (copy left, a small product picture right). The hero stacks a headline over the **full-width live product**, at real size.
-2. **A serif display face on a dark tool.** Use one sans family for display and UI, plus its mono for data.
+2. **A serif in the chrome.** Use one sans family for display and UI, plus its mono for data. A serif is allowed only in the article body, and only when the reader picks it.
 3. **Dead air and cramped content at once.** Avoid `min-h-svh` heroes with little in them, huge section padding, and lists squeezed into a centred 1024px column. Lists span the full panel, and space goes _between_ groups, not around a narrow column.
-4. **A rainbow of tinted icon tiles.** No tinted squares behind icons. Use real brand icons in full colour, or a 16px glyph with no box.
-5. **Glow as the expressive tool.** No glows anywhere. Focus and selection are 2px solid rings. "Running" is motion (a sweeping arc, a travelling packet), not a halo.
+4. **Colour without meaning.** No tinted squares behind icons and no decorative rainbow. Colour on screen names a feed, marks focus or selection, or reports an outcome. Feed colour appears as a dot, ring, bar or small tint chip beside the feed's name, never as a wash. Icons are 16px glyphs with no box, or a feed's own favicon.
+5. **Glow as the expressive tool.** No glows anywhere. Focus and selection are 2px solid rings. Live activity is motion plus a text label (the river's arrivals), not a halo.
 6. **Gloss on everything.** No inset white highlights or drop shadows on resting controls. Dark-mode elevation is a lighter surface plus a hairline, and shadows are only for things that float.
-7. **A bootstrap-ish accent button.** Primary is off-white on dark (near-black on light). The accent never fills a button, except the single "upgrade" moment.
+7. **A bootstrap-ish accent button.** Primary is the palette's `--primary` (near-white on dark, near-black on light). The accent never fills a button. BlogRSS has no upgrade moment, so the accent variant isn't used.
 8. **A type scale without contrast.** Use a real ladder (13 → 15 → 17 → 20/24 → 32/48/72), and marketing body text is never under 15px.
 9. **Template sections:** boxed pricing cards with green checks, split-screen login with floating cards, every H2 over an equal grid. Vary the compositions.
 10. **Screenshots inside animations.** Explainer animations are drawn as vectors in the product's own visual language, large enough to read.
+11. **Monochrome with one accent.** The near-black-and-white look with a single accent read as a developer tool, not a reader, and the owner asked for more colour. Use a tinted palette and the feed colours (section 3.4), within the rules above.
 
 ---
 
@@ -164,7 +171,7 @@ Layout tokens:
 
 ### 3.3 Type
 
-**Families:** Geist (variable) for display and UI; Geist Mono for data, IDs, URLs, durations, code and eyebrows. No serif display face. Weights are variable values: **400 regular, 510 medium, 590 semibold; display 540–560; never 700.**
+**Families:** Geist (variable) for display and UI; Geist Mono for data, IDs, URLs, durations, code and eyebrows. No serif in the chrome. The only serif is the optional article face (Source Serif 4, variable), used only inside the article body (see Reading type below). Weights are variable values: **400 regular, 510 medium, 590 semibold; display 540–560; never 700.**
 
 Use `font-variant-numeric: tabular-nums` on every number that changes or lines up (durations, counts, credits, prices, times). `-webkit-font-smoothing: antialiased` on dark surfaces only. Use `dir="auto"` on user-entered text such as names and titles.
 
@@ -199,42 +206,208 @@ Marketing scale:
 
 In the app there are no separate in-page H1s on list screens; the breadcrumb is the title, as in Linear.
 
+**Reading type (the article body only).** The reader sets three preferences, which persist on the device. They style only the article container in the reading view. The post's title and metadata above the article stay in the app's sans scale (title `--text-page`).
+
+| Preference   | Options and tokens                                                                                     | Default |
+| ------------ | ------------------------------------------------------------------------------------------------------ | ------- |
+| Text size    | `--text-article-sm` 16/28, `--text-article-md` 18/30, `--text-article-lg` 20/32 (weight 400)           | md      |
+| Line width   | `--measure-narrow` 60ch, `--measure-default` 68ch, `--measure-wide` 76ch                               | default |
+| Article font | sans (Geist) or serif (Source Serif 4)                                                                 | sans    |
+
+Inside the article, headings are sized in `em` from the body size (h2 1.33em, h3 1.17em, weight 590 sans, or 600 in the serif), code is Geist Mono at 0.875em on `--bg-well`, images and video are at most 100% wide with their aspect ratio reserved, and tables and code blocks scroll sideways in their own container. Links use `--accent-text` with an underline.
+
 ### 3.4 Colour
 
-Strategy: **restrained** in the app (tinted neutrals plus one accent that only carries state), **committed** on the marketing page (the dark ground carries most of it, one light "lab" band, brand icons for the rest). Dark is the default; light is first-class.
+Strategy: **colour carries meaning, and there is a lot of meaning to carry.** BlogRSS is clearly colourful, but nothing is coloured for decoration:
 
-| Token                                            | Dark                                   | Light                                 | Role                                                           |
-| ------------------------------------------------ | -------------------------------------- | ------------------------------------- | -------------------------------------------------------------- |
-| `--bg-0`                                         | `#08090A`                              | `#FBFBFC`                             | window ground, sidebar, marketing page                         |
-| `--bg-1`                                         | `#0E0F11`                              | `#FFFFFF`                             | app content panel, marketing panels                            |
-| `--bg-2`                                         | `#141518`                              | `#FFFFFF`                             | cards, inputs, tiles, table header                             |
-| `--bg-3`                                         | `#1B1C20`                              | `#FFFFFF` (overlays get a shadow)     | popovers, menus, dialogs, toasts                               |
-| `--bg-well`                                      | `#1B1C20`                              | `#F3F4F6`                             | wells, code, table headers in light                            |
-| `--bg-hover` / `--bg-active`                     | white 4% / 7%                          | `rgb(11 13 18)` 4% / 7%               | row and menu hover / pressed, selected, active nav             |
-| `--line-1`                                       | white 7%                               | ink 7%                                | hairlines between rows and sections, panel edges               |
-| `--line-2`                                       | white 11%                              | ink 10%                               | card, menu and input outlines, wires at rest                   |
-| `--edge`                                         | `#686D77`                              | `#80868F`                             | 3:1 boundary of inputs, checkboxes, handles                    |
-| `--text-1`                                       | `#F7F8F8`                              | `#0B0D12`                             | primary text                                                   |
-| `--text-2`                                       | `#C9CDD4`                              | `#3C4250`                             | secondary text, active nav                                     |
-| `--text-3`                                       | `#8A8F98`                              | `#5F6673`                             | metadata, placeholders, the muted headline half                |
-| `--text-4`                                       | `#65696F`                              | `#858B96`                             | disabled text and decorative icons only, **never for reading** |
-| `--accent`                                       | `#5E9BFF`                              | `#2563EB`                             | focus ring, selection, running state, links, progress          |
-| `--accent-text`                                  | `#82B1FF`                              | `#1D57D6`                             | link and accent text on surfaces                               |
-| `--accent-tint`                                  | `#1E2838`                              | `#E9EFFD`                             | running badge fill, selected row                               |
-| `--accent-solid`                                 | `#2563EB` (white text)                 | same                                  | the single "Upgrade" button only                               |
-| `--primary` / `--on-primary` / `--primary-hover` | `#E6E7EA` / `#08090A` / `#FFFFFF`      | `#0B0D12` / `#FFFFFF` / `#262A33`     | primary button                                                 |
-| `--success` (+ `-tint`, `-ink`)                  | `#4CC38A` / `#1C2D28`                  | `#13804B` / `#E7F2ED` / ink `#0F6E40` | succeeded                                                      |
-| `--danger` (+ `-tint`, `-ink`, `-solid`)         | `#FF7369` / `#352223`, solid `#CE2F35` | `#D1302B` / `#FAEAEA` / ink `#B8271F` | failed, invalid, destructive                                   |
-| `--warning` (+ `-tint`, `-ink`)                  | `#F2B544` / `#332B1E`                  | `#A15C00` / `#F6EFE6` / ink `#8F5100` | low balance, rate limited                                      |
-| `--cat-*`                                        | e.g. `#F2A93B`, `#F27AB4`, neutral     | `#B86A00`, `#C2387E`, neutral         | category labels only, always beside a text label               |
-| `--scrim`                                        | black 60%                              | ink 32%                               | behind dialogs and sheets                                      |
+- **Feed colour carries most of it.** Every subscription has one of ten colours, shown beside its name in the sidebar, the river and the reading view.
+- **The palette sets the mood.** The reader picks one of five palettes. Each is a complete set of tinted neutrals plus one accent, and the default has a tinted base, not pure grey.
+- **The accent** means focused or selected. **Status colours** mean outcomes.
 
-Rules:
+The colour scheme follows the system (`prefers-color-scheme`) unless the reader overrides it. Light and dark are equals. Two attributes on the root element switch them: `data-palette="tide|graphite|paper|moss|dusk"` and `data-color-scheme="light|dark"` (absent means follow the system). Inside each `[data-palette]` block, write every colour as `light-dark(<light>, <dark>)`, so any subtree can still switch scheme with `data-color-scheme`.
 
-- **Colour belongs to the activity.** The accent means only live, focused or selected. Status colours mean only outcomes.
-- **Text on a tint always uses `*-ink`.** Light status colours fail AA on their own tints. In dark, ink equals the base colour, but define it in both schemes.
-- **Contrast is enforced by a test** against the token values: body text ≥ 4.5:1 on every surface, control boundaries and icons ≥ 3:1. Check every text tier on `bg-0…bg-3` in both schemes.
-- A product with a different personality may change the accent hue. Keep its role, and keep everything else neutral.
+#### 3.4.1 Palettes
+
+Each palette defines every token below in both schemes. Values were picked in OKLCH (neutrals at a low chroma on the palette's hue) and are given here as sRGB hex. **Tide** is the default: a cool blue-green tint in both schemes, replacing Flowbit's near-black and white. **Graphite** is the nearly neutral choice for readers who want the least tint.
+
+#### Tide (default)
+
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `--bg-0` | `#ECF5FA` | `#081013` | window ground, sidebar |
+| `--bg-1` | `#F9FCFE` | `#0D1519` | app content panel |
+| `--bg-2` | `#FFFFFF` | `#131B1F` | cards, inputs, table header |
+| `--bg-3` | `#FFFFFF` | `#1A2226` | popovers, menus, dialogs, toasts |
+| `--bg-well` | `#E6F0F6` | `#1A2226` | wells, code, skeleton ground |
+| `--edge` | `#7C888F` | `#6A777D` | 3:1 boundary of inputs, checkboxes, handles |
+| `--text-1` | `#0E181C` | `#F2F6F8` | primary text, unread titles |
+| `--text-2` | `#374247` | `#CED5D9` | secondary text, active nav |
+| `--text-3` | `#576268` | `#929DA3` | metadata, placeholders, read titles |
+| `--text-4` | `#7C868C` | `#6A757A` | disabled text and decorative icons only, never for reading |
+| `--accent` | `#0575A2` | `#3FB1EA` | focus ring, selection, links, progress |
+| `--accent-text` | `#03658E` | `#77C9F7` | link and accent text on surfaces |
+| `--accent-tint` | `#DEF2FE` | `#162E3C` | selected row, selected nav |
+| `--accent-solid` | `#046B96` | `#046B96` | the accent button variant (white text) |
+| `--primary` | `#0E181C` | `#E3E9EC` | primary button fill |
+| `--on-primary` | `#FFFFFF` | `#081013` | primary button text |
+| `--primary-hover` | `#283237` | `#FAFCFD` | primary button hover |
+
+#### Graphite
+
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `--bg-0` | `#F2F3F6` | `#0D0E10` | window ground, sidebar |
+| `--bg-1` | `#FBFCFD` | `#131416` | app content panel |
+| `--bg-2` | `#FFFFFF` | `#18191C` | cards, inputs, table header |
+| `--bg-3` | `#FFFFFF` | `#1F2023` | popovers, menus, dialogs, toasts |
+| `--bg-well` | `#EDEEF1` | `#1F2023` | wells, code, skeleton ground |
+| `--edge` | `#84868A` | `#737478` | 3:1 boundary of inputs, checkboxes, handles |
+| `--text-1` | `#151619` | `#F4F5F6` | primary text, unread titles |
+| `--text-2` | `#3E4043` | `#D3D4D6` | secondary text, active nav |
+| `--text-3` | `#5F6064` | `#9A9B9F` | metadata, placeholders, read titles |
+| `--text-4` | `#838588` | `#717376` | disabled text and decorative icons only, never for reading |
+| `--accent` | `#2963D6` | `#72A3FE` | focus ring, selection, links, progress |
+| `--accent-text` | `#1A53C5` | `#9BBEFF` | link and accent text on surfaces |
+| `--accent-tint` | `#E6EFFF` | `#1D2B45` | selected row, selected nav |
+| `--accent-solid` | `#2059CB` | `#2059CB` | the accent button variant (white text) |
+| `--primary` | `#151619` | `#E7E8E9` | primary button fill |
+| `--on-primary` | `#FFFFFF` | `#0D0E10` | primary button text |
+| `--primary-hover` | `#2F3033` | `#FBFCFC` | primary button hover |
+
+#### Paper
+
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `--bg-0` | `#F8F2EB` | `#120D08` | window ground, sidebar |
+| `--bg-1` | `#FDFBF9` | `#18130D` | app content panel |
+| `--bg-2` | `#FFFFFF` | `#1D1912` | cards, inputs, table header |
+| `--bg-3` | `#FFFFFF` | `#252019` | popovers, menus, dialogs, toasts |
+| `--bg-well` | `#F4EDE5` | `#252019` | wells, code, skeleton ground |
+| `--edge` | `#8D857A` | `#7B7369` | 3:1 boundary of inputs, checkboxes, handles |
+| `--text-1` | `#1B150D` | `#F7F5F2` | primary text, unread titles |
+| `--text-2` | `#453F36` | `#D8D3CD` | secondary text, active nav |
+| `--text-3` | `#665F56` | `#A19A91` | metadata, placeholders, read titles |
+| `--text-4` | `#8A847B` | `#797269` | disabled text and decorative icons only, never for reading |
+| `--accent` | `#AC4A11` | `#E7885D` | focus ring, selection, links, progress |
+| `--accent-text` | `#993D00` | `#F6A885` | link and accent text on surfaces |
+| `--accent-tint` | `#FFE9E0` | `#3C251B` | selected row, selected nav |
+| `--accent-solid` | `#A24100` | `#A24100` | the accent button variant (white text) |
+| `--primary` | `#1B150D` | `#EBE7E3` | primary button fill |
+| `--on-primary` | `#FFFFFF` | `#120D08` | primary button text |
+| `--primary-hover` | `#352F27` | `#FDFBFA` | primary button hover |
+
+#### Moss
+
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `--bg-0` | `#EEF6EF` | `#0A100B` | window ground, sidebar |
+| `--bg-1` | `#FAFDFA` | `#0F1610` | app content panel |
+| `--bg-2` | `#FFFFFF` | `#151B16` | cards, inputs, table header |
+| `--bg-3` | `#FFFFFF` | `#1C221D` | popovers, menus, dialogs, toasts |
+| `--bg-well` | `#E9F1EA` | `#1C221D` | wells, code, skeleton ground |
+| `--edge` | `#7F8980` | `#6D786F` | 3:1 boundary of inputs, checkboxes, handles |
+| `--text-1` | `#111812` | `#F3F6F3` | primary text, unread titles |
+| `--text-2` | `#3A423B` | `#D0D6D1` | secondary text, active nav |
+| `--text-3` | `#5A635B` | `#959E96` | metadata, placeholders, read titles |
+| `--text-4` | `#7F8780` | `#6D766E` | disabled text and decorative icons only, never for reading |
+| `--accent` | `#048149` | `#60BB83` | focus ring, selection, links, progress |
+| `--accent-text` | `#02703F` | `#8AD0A3` | link and accent text on surfaces |
+| `--accent-tint` | `#E1F4E7` | `#1C3123` | selected row, selected nav |
+| `--accent-solid` | `#057743` | `#057743` | the accent button variant (white text) |
+| `--primary` | `#111812` | `#E5E9E5` | primary button fill |
+| `--on-primary` | `#FFFFFF` | `#0A100B` | primary button text |
+| `--primary-hover` | `#2A332C` | `#FBFCFB` | primary button hover |
+
+#### Dusk
+
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `--bg-0` | `#F5F2FC` | `#0F0D15` | window ground, sidebar |
+| `--bg-1` | `#FCFBFF` | `#15121A` | app content panel |
+| `--bg-2` | `#FFFFFF` | `#1B1820` | cards, inputs, table header |
+| `--bg-3` | `#FFFFFF` | `#221F27` | popovers, menus, dialogs, toasts |
+| `--bg-well` | `#F0ECF8` | `#221F27` | wells, code, skeleton ground |
+| `--edge` | `#888491` | `#76727F` | 3:1 boundary of inputs, checkboxes, handles |
+| `--text-1` | `#17141E` | `#F5F4F8` | primary text, unread titles |
+| `--text-2` | `#413E49` | `#D5D3DB` | secondary text, active nav |
+| `--text-3` | `#625E6A` | `#9D99A5` | metadata, placeholders, read titles |
+| `--text-4` | `#86838E` | `#74717C` | disabled text and decorative icons only, never for reading |
+| `--accent` | `#7552BF` | `#AC8FF8` | focus ring, selection, links, progress |
+| `--accent-text` | `#6742AF` | `#C3AFFE` | link and accent text on surfaces |
+| `--accent-tint` | `#EFECFE` | `#2D273F` | selected row, selected nav |
+| `--accent-solid` | `#6D49B5` | `#6D49B5` | the accent button variant (white text) |
+| `--primary` | `#17141E` | `#E8E7ED` | primary button fill |
+| `--on-primary` | `#FFFFFF` | `#0F0D15` | primary button text |
+| `--primary-hover` | `#322E39` | `#FCFBFD` | primary button hover |
+
+
+#### 3.4.2 Tokens derived from the palette
+
+Defined once with `color-mix`, so they follow whichever palette is active:
+
+| Token                        | Light                                | Dark                                 | Role                                             |
+| ---------------------------- | ------------------------------------ | ------------------------------------ | ------------------------------------------------ |
+| `--bg-hover` / `--bg-active` | `--text-1` at 4% / 7%                | `--text-1` at 4% / 7%                | row and menu hover / pressed, active nav         |
+| `--line-1`                   | `--text-1` at 7%                     | `--text-1` at 7%                     | hairlines between rows and sections, panel edges |
+| `--line-2`                   | `--text-1` at 10%                    | `--text-1` at 11%                    | card, menu and input outlines                    |
+| `--scrim`                    | `--text-1` at 32%                    | black 60%                            | behind dialogs and sheets                        |
+
+For example: `--line-1: color-mix(in oklab, var(--text-1) 7%, transparent)`.
+
+#### 3.4.3 Status colours (shared by every palette)
+
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `--success` | `#048149` | `#59C886` |
+| `--success-tint` | `#E0F5E6` | `#182F20` |
+| `--success-ink` | `#036639` | `#59C886` |
+| `--danger` | `#C9302D` | `#F5746D` |
+| `--danger-tint` | `#FEE9E6` | `#3C201D` |
+| `--danger-ink` | `#A92321` | `#F5746D` |
+| `--danger-solid` | `#C9302D` | `#C9302D` |
+| `--warning` | `#AE6700` | `#EDB755` |
+| `--warning-tint` | `#FBECD9` | `#362913` |
+| `--warning-ink` | `#894C06` | `#EDB755` |
+
+
+#### 3.4.4 Feed colours
+
+The ten names are fixed by `FEED_COLORS` in the generated API types package (`packages/api-types`, mirroring `feedColors` in `apps/api/colors.go`). The API gives every new subscription a colour from a stable hash, and the reader can change it. The values below are the same in every palette, so a feed keeps its colour when the reader switches palettes. Each name has three values per scheme:
+
+- **dot:** the 8px dot or 2px ring beside the feed's name, the arrival bar in the river, and the colour swatch. It must reach **at least 3:1 against every surface (`--bg-0` to `--bg-well`) of every palette** in that scheme.
+- **tint:** a small fill behind feed-coloured text, such as the feed chip in the reading view or a selected swatch. It is never a row, panel or page wash.
+- **ink:** text on the tint. It must reach **at least 4.5:1 on its tint**.
+
+The last two columns are the measured minimums for the values in the table.
+
+
+| Name | Light dot | Light tint | Light ink | Dark dot | Dark tint | Dark ink | Lowest dot contrast (light / dark) | Ink on tint (light / dark) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `red` | `#D24C49` | `#FEE9E7` | `#823330` | `#F47B74` | `#41211E` | `#FEBFB9` | 3.71 / 6.10 | 7.31 / 9.15 |
+| `orange` | `#C85D02` | `#FEEADF` | `#7E3A06` | `#EE8545` | `#3F2313` | `#FFC2A0` | 3.60 / 6.21 | 7.23 / 9.22 |
+| `amber` | `#A87504` | `#FCECD5` | `#6A4903` | `#D79700` | `#39280A` | `#F2CA8D` | 3.47 / 6.39 | 7.05 / 9.18 |
+| `lime` | `#659003` | `#E8F3DB` | `#3E5A04` | `#89B645` | `#243014` | `#C0DD9D` | 3.26 / 6.80 | 6.85 / 9.33 |
+| `green` | `#059A46` | `#DFF6E2` | `#10602D` | `#53BE70` | `#17321E` | `#A7E2B2` | 3.16 / 6.89 | 6.74 / 9.37 |
+| `teal` | `#0B9488` | `#D6F7F1` | `#065D55` | `#08BEAF` | `#02332F` | `#89E5D9` | 3.22 / 6.92 | 6.82 / 9.41 |
+| `cyan` | `#0090A8` | `#D5F5FD` | `#005A6A` | `#0BB8D6` | `#02313B` | `#88E0F6` | 3.25 / 6.80 | 6.86 / 9.33 |
+| `blue` | `#377EE3` | `#E5EFFE` | `#264F8B` | `#68A5FF` | `#1B2C44` | `#B6D3FE` | 3.44 / 6.47 | 7.04 / 9.22 |
+| `violet` | `#8A66D9` | `#EFECFE` | `#554185` | `#AC8FF8` | `#2D2642` | `#D4C8FE` | 3.62 / 6.18 | 7.30 / 9.19 |
+| `pink` | `#C74C8E` | `#FFE7F1` | `#7A3258` | `#E97AB2` | `#3E202F` | `#FEBAD9` | 3.72 / 6.07 | 7.40 / 9.12 |
+
+
+#### 3.4.5 Rules
+
+- **Colour always means something.** Feed colour names a feed, the accent marks focus or selection, and status colours report outcomes. Article content and body text stay neutral ink.
+- **A feed's colour always sits beside its name or icon,** never on its own, so colour-blind readers lose nothing.
+- **Text on a tint always uses `*-ink`.** In dark mode the status ink equals the base colour, but it is defined in both schemes.
+- **Contrast is enforced by a test** against the token values, in every palette and both schemes:
+  - `--text-1`, `--text-2`, `--text-3` and `--accent-text` reach at least 4.5:1 on `--bg-0` to `--bg-well`.
+  - `--text-4`, `--edge`, `--accent`, the status base colours and every feed dot reach at least 3:1 on the same surfaces.
+  - Every `*-ink` reaches at least 4.5:1 on its tint, and `--on-primary` reaches at least 4.5:1 on `--primary` and `--primary-hover`.
+  - White reaches at least 4.5:1 on `--accent-solid` and `--danger-solid`.
+- **A new palette is complete or it doesn't ship:** every token in both schemes, passing the contrast test, with all ten feed dots still at 3:1 on its surfaces. Keep the neutrals' chroma low (OKLCH chroma around 0.02 at most), or the feed colours lose their surface.
+- No gradients, glows or tinted page washes beyond the palette's own neutrals.
 
 ### 3.5 Radii
 
@@ -392,29 +565,35 @@ Variants: **primary** (`--primary` fill, `--on-primary` text), **secondary** (da
 
 ---
 
-## 5. The signature: make the core activity visible
+## 5. The signature: the river
 
-Every product needs one visual idea that belongs to it. Flowbit's is **the run made visible**: an arc sweeps around the running node, a packet travels down the wire to the next node, and each finished wire keeps a small label ("1 item · 340 ms"). To transfer the idea, find the product's core activity (a deploy, a sync, a payment, a build) and show its live state with motion **and** a text label, never colour alone.
+Every product needs one visual idea that belongs to it, and it shows the product's core activity live, with motion **and** a text label, never colour alone. (Flowbit's was the run made visible on its canvas.) BlogRSS's is **the river**: every post from the reader's feeds in one list, newest first, each carrying its feed's colour, with new posts arriving live.
 
-How Flowbit's canvas does it (a worked example of the rules):
-
-- **Tiles are 64×64**, radius 16, `--bg-2` plus a hairline, with a real brand icon in full colour (28px). The **caption sits under the tile** (name 13/18 510, then a mono detail line such as "POST /api/deals"), so it stays readable at any zoom.
-- **The silhouette encodes the kind.** Triggers are a D-shape (left corners fully round) with a small amber entry chip. Actions are square. AI nodes are a wide 176×64 tile with the model shown inside.
-- **Live state uses three cues at once:**
-  - a 2px ring (dashed when queued, a 90° accent arc sweeping when running, a brief success flash, solid danger when failed)
-  - an 18px corner badge (spinner, check or "!")
-  - the caption's second line ("Running · 1.2s" ticking live, then "340 ms")
-
-  Badges enter from scale 0.9, never from 0, and there's no shake.
-
-- **Wires are orthogonal** (radius 16), 1.5px `--line-2` at rest, with no arrowheads. While running they turn accent at 40%, and a 20px packet travels along them (`stroke-dashoffset`, 900ms in-out).
-- **Composite-only animation:** a conic-gradient arc masked to a ring and rotated through `@property --angle`. No shadows on idle nodes, no filters, and `will-change` only while dragging. Pause loops when off-screen or when the tab is hidden.
-
----
+- **River rows** extend the row anatomy in section 4.6. They span the full panel width with a minimum height of 64px, padding 12 × 24 (16 on phones) and a 1px `--line-1` between rows.
+  - Line 1 is the title, 13/20.
+  - Line 2 is 12/16 `--text-3`: the feed's 8px dot and its name, then the author and a one-line summary.
+  - On the right, the time in `--text-mono-xs` with tabular numbers.
+  - A thumbnail sits at the trailing edge when there is one: 40×40, radius 6, with its box reserved so nothing shifts when the image loads.
+  - A post without a title (a micro post) shows its summary in place of the title, clamped to two lines.
+- **Unread is not colour alone.** An unread row has its title at weight 510 in `--text-1`, plus a 6px filled dot in `--text-2` at the leading edge. A read row has its title at 400 in `--text-3`, with no dot. Weight changes with read state only, never on hover or selection.
+- **New posts never move content under the reader's eyes.** Polling finds them but doesn't insert them. Instead, a "3 new posts" pill appears, sticky at the top of the river:
+  - 28px tall, radius full, `--bg-3` with `--elev-2`, label 12/16 510.
+  - Up to three feed dots of the arriving posts sit before the label.
+  - It enters with opacity and translateY(−4px) over 180ms `--ease-out`.
+  - The same text is announced through a polite live region.
+  - The river only changes when the reader chooses the pill: it scrolls to the top and inserts the new posts.
+- **The arrival motion** is the app's one moment of delight. Each new row:
+  - enters with opacity 0 → 1 and translateY(−8px) → 0 over 220ms `--ease-out`, while the rows below move down with `spring.layout` (bounce 0)
+  - shows a 2px bar in its feed's dot colour on the leading edge, holds it for 1200ms (`--dur-success`), then fades it out over 400ms
+  - enters at the same moment as the other new rows, with no stagger
+  - Only the first 10 new rows animate; any more simply appear.
+- **Reduced motion:** no translate and no layout spring. New rows fade in over 220ms, and the feed bar appears without motion and then fades.
+- **Composite-only:** the row moves only through `transform` and `opacity`. The feed bar is an inset shadow on a pseudo-element, and only its opacity animates.
+- **Use the feed dot language beyond the river:** in empty states and on the auth screen, draw illustrations as feed dots and lines in code, so the product and its first screens read as one object.
 
 ## 6. Marketing page blueprint
 
-Mode: Persuade (`design-taste-frontend`, kind _software_). Dark by default, following the system setting. One section per screen, each one or two screens tall at 1440×900. Equal left and right content edges on the rails.
+Mode: Persuade (`design-taste-frontend`, kind _software_). Follows the system colour scheme. One section per screen, each one or two screens tall at 1440×900. Equal left and right content edges on the rails.
 
 - **Header:** 64px (56 on phones), sticky, `color-mix(in oklab, var(--bg-0) 80%, transparent)` with `backdrop-filter: blur(20px)`. A bottom hairline appears only after 8px of scroll. Links are 13px `--text-3`, turning `--text-1` on hover. The CTAs are a ghost "Log in" pill and a primary "Start free" pill, both 32px. On phones, a full-screen menu with 56px rows.
 - **Section anatomy:** `padding: var(--section-y) 0`, then a mono eyebrow ("01 / Build"), 16px, the two-tone H2, 16px, an optional lead (`--text-3`, max 560px), then 64px (48 tablet, 40 phone) to the content.
@@ -484,9 +663,10 @@ Mode: Persuade (`design-taste-frontend`, kind _software_). Dark by default, foll
 - One component per file. Feature folders, with shared visual primitives in `components/kit/`. Features don't import each other's private `lib/` or `store/`.
 - Client state in **Zustand**, with selectors fine enough that a live item doesn't re-render the whole view. Server data in **TanStack Query**.
 - **Motion for React** (`motion/react`) for JS-driven motion, CSS for everything else.
-- Record the visual system and every significant deviation in an ADR (`docs/adr/NNNN-visual-system.md`).
+- Server Components by default, React Compiler on, react-scan in development, and the persistent shell: see section 10.
+- Record the visual system and every significant deviation in an ADR (`docs/adr/NNNN-visual-system.md`; BlogRSS's is `docs/adr/0001-visual-system.md`).
 - Tests that guard the design:
-  - a contrast test against the token values
+  - a contrast test against the token values (every palette, both schemes, every feed colour)
   - a CSS ↔ TS motion-token parity test
   - axe e2e at 1440 and 390 in both themes
   - a layout-shift check on the marketing page
@@ -494,27 +674,52 @@ Mode: Persuade (`design-taste-frontend`, kind _software_). Dark by default, foll
 
 ---
 
-## 10. Definition of done for any screen
+## 10. Rendering and performance (mandatory for every screen)
+
+The shell must feel instant and stable, so these rules apply to every screen, and a screen that breaks them isn't done.
+
+1. **A persistent shell.** The sidebar (views, folders and subscriptions with their unread counts and colour dots), the nav links and the header live in the App Router layout that wraps every app route. Navigating between views, feeds, folders and posts never remounts or re-renders that layout. Only the content panel's route segment changes.
+2. **Shell parts that change are small leaves that subscribe to their own value.**
+   - The active nav link is a leaf that selects `currentPath === href`, so only the two links whose state flipped re-render.
+   - Each unread count is a leaf that selects its own number.
+   - The breadcrumb is its own leaf.
+   - The sidebar component itself renders once.
+3. **Server Components by default.** Put `"use client"` on the smallest leaf that needs it: a button, a nav link, a count. Never put it on a layout or a list container just to attach a handler.
+4. **React Compiler is on** in every build. Don't hand-write `useMemo` or `useCallback` unless the profiler shows that the compiler couldn't help.
+5. **Fine-grained selectors everywhere.**
+   - Zustand reads use a selector for exactly the value shown (`useStore((s) => s.sidebarCollapsed)`), never the whole store.
+   - TanStack Query reads use `select`, so a component re-renders only for the fields it shows. A feed's unread count, for example, selects that one number from the subscriptions query.
+   - Lists render rows keyed by id, and each row reads its own data. Marking one post read re-renders that row and the counts it affects, not the list.
+6. **Context only for values that never change after mount** (the query client, the store instance). A changing value in context re-renders every consumer.
+7. **react-scan runs in development** (and is never shipped in production builds). Run it on every screen before calling the screen done. Any highlight on the shell during navigation is a bug.
+8. **It is checked twice:** with the React Profiler (navigate across at least three views and see no commit for the shell), and by an e2e test that navigates across several views and asserts that the sidebar's DOM node is the same one and that its test-build render counter didn't increase.
+
+---
+
+## 11. Definition of done for any screen
 
 - [ ] Uses only tokens, with spacing on the 4px scale and edges aligned to the gutter.
 - [ ] Type follows the ladder: 13px app base, weights 400/510/590, tabular numbers.
-- [ ] The accent only marks live, focused or selected things, and status is never colour alone.
+- [ ] Colour always means something: feed colour sits beside the feed's name, the accent marks only focus or selection, status colours mark only outcomes, and none of them is the only cue.
+- [ ] Checked in every palette, not only the default.
 - [ ] Every interactive part has hover (fine pointers only), focus-visible, active, disabled, pending and error states.
 - [ ] Async actions use pending → success, with errors inline.
 - [ ] Reduced-motion variant, with no layout shift and skeletons in the real shape.
 - [ ] Checked at 1440 and 390, dark and light, with axe clean.
+- [ ] Follows the rendering rules (section 10): Server Components by default, client leaves, fine-grained selectors, clean under react-scan.
+- [ ] Navigating between views does not re-render the shell, checked with the profiler and by the e2e test.
 - [ ] Survives `break-ui` worst-case data.
-- [ ] No glows, gloss, tinted icon tiles, `transition: all`, scale-from-0 or ease-in.
+- [ ] No glows, gloss, tinted icon tiles, decorative colour, `transition: all`, scale-from-0 or ease-in.
 
 ---
 
-## 11. Starter prompt for a new project
+## 12. Starter prompt for a new project
 
-> Read `design-directions.md` in the project root and follow section 0: run the skill preflight and ask me for any missing skills, then write `docs/design/direction.md` for this product (references measured at 1440 and 390, the accent, the core activity to make visible, the marketing section plan). Then build the tokens, the primitives with a `/gallery` page, the screens and the marketing page, and finish with the section 12 polish sequence. Use `emil-design-eng` for every design decision.
+> Read `design-directions.md` in the project root and follow section 0: run the skill preflight and ask me for any missing skills, then write `docs/design/direction.md` for this product (references measured at 1440 and 390, the accent, the core activity to make visible, the marketing section plan). Then build the tokens, the primitives with a `/gallery` page, the screens and the marketing page, and finish with the section 13 polish sequence. Use `emil-design-eng` for every design decision.
 
 ---
 
-## 12. The process that produced this design
+## 13. The process that produced this design
 
 1. **Research before taste.** Screenshot the references (Linear, Stripe and a domain reference) at 1440 and 390, both above the fold and full page. Measure padding, row heights, type and colours. Write `docs/design/direction.md` with the stance, anti-goals (what looks generic and why), tokens, component anatomy, every screen, the signature and the marketing plan. Record it in an ADR.
 2. **Tokens first,** with the contrast test and the motion parity test.
