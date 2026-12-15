@@ -1,5 +1,6 @@
 /* DESIGN-DIRECTIONS.md 4.2: ring at offset 0 plus an accent border on focus. */
 .kit-input {
+  background-color: light-dark(#ffffff, var(--bg-2));
   border-color: light-dark(var(--edge), var(--line-2));
   transition: border-color var(--dur-hover) var(--ease-hover);
 }
@@ -13,6 +14,10 @@
 .kit-input:focus-visible {
   border-color: var(--accent);
   outline-offset: 0;
+}
+
+.kit-input[aria-invalid="true"] {
+  border-color: var(--danger);
 }
 
 /* iOS zooms into inputs under 16px. */
