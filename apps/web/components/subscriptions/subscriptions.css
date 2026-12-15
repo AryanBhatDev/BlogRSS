@@ -132,3 +132,12 @@
 .sub-colour:has(:checked) .sub-colour-check {
   visibility: visible;
 }
+
+/* Fingers get a 44px target around the 28px button. */
+@media (pointer: coarse) {
+  .sub-icon-button::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}

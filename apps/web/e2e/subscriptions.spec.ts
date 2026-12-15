@@ -221,3 +221,44 @@ test("each feed shows when it last updated, why it failed, or that it's being fe
   });
   await expectAccessible(page);
 });
+
+test("the sidebar links to the page, and its menu, picker and dialog are accessible", async ({
+  page,
+  feeds,
+  expectAccessible,
+}) => {
+  await signUp(page);
+  await follow(page, feeds, "Field Notes");
+  const long =
+    "The Extraordinarily Long Name Of A Blog That Never Learned When To Stop Talking About Itself";
+  const sub = await follow(page, feeds, "Long");
+  await page.request.patch(`/api/v1/subscriptions/${sub.id}`, { data: { title: long } });
+
+  await page.goto("/");
+  await sidebar(page).getByRole("link", { name: "Manage subscriptions" }).click();
+  await expect(page).toHaveURL(/\/subscriptions$/);
+  await expect(
+    page.getByRole("navigation", { name: "Breadcrumb" }).getByText("Subscriptions"),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(row(page, long)).toBeVisible();
+
+  await page.getByRole("button", { name: `Actions for ${long}` }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.waitForTimeout(250);
+  await expectAccessible(page);
+  await page.keyboard.press("Escape");
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole("button", { name: "Colour of Field Notes" }).click();
+  await expect(page.getByRole("radiogroup", { name: "Colour" })).toBeVisible();
+  await page.waitForTimeout(250);
+  await expectAccessible(page);
+  await page.keyboard.press("Escape");
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole("button", { name: `Actions for ${long}` }).click();
+  await page.getByRole("menuitem", { name: "Unsubscribe" }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.waitForTimeout(300);
+  await expectAccessible(page);
+});
