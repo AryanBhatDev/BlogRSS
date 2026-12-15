@@ -106,7 +106,13 @@ test("adding a blog by its feed address, with a folder and a title of its own", 
 test("adding a blog already followed just shows it", async ({ page, feeds }) => {
   await signUp(page);
   const name = await feeds.create("json", "Weekly Digest");
-  const res = await page.request.post("/api/v1/subscriptions", { data: { url: feeds.url(name) } });
+  // In a folder, which starts collapsed in the sidebar.
+  const folder = (await (
+    await page.request.post("/api/v1/folders", { data: { name: "News" } })
+  ).json()) as Folder;
+  const res = await page.request.post("/api/v1/subscriptions", {
+    data: { url: feeds.url(name), folderId: folder.id },
+  });
   const sub = (await res.json()) as Subscription;
 
   await page.goto("/");
@@ -118,6 +124,7 @@ test("adding a blog already followed just shows it", async ({ page, feeds }) => 
   await expect(page).toHaveURL(`/feeds/${sub.feed.id}`);
   const links = sidebar(page).getByRole("link", { name: /^Weekly Digest/ });
   await expect(links).toHaveCount(1);
+  await expect(links).toBeVisible();
   await expect(links).toHaveAttribute("aria-current", "page");
 });
 

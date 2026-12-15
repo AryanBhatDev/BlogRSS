@@ -6,9 +6,9 @@ import { Button } from "@/components/kit/button";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 
 /** A river with no posts. Before the first blog, it teaches how to add one. */
-export function RiverEmpty() {
+export function RiverEmpty({ text }: { text: string }) {
   const firstRun = useSubscriptions((subs) => subs.length === 0);
-  if (!firstRun) return <p className="text-text-3 px-4 py-6 md:px-6">No posts here yet.</p>;
+  if (!firstRun) return <p className="text-text-3 px-4 py-6 md:px-6">{text}</p>;
   return (
     <div className="mx-auto flex max-w-100 flex-col items-center px-4 pt-24 pb-6 text-center">
       <RiverSketch />

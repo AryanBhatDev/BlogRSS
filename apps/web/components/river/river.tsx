@@ -12,7 +12,13 @@ import { RiverSkeleton } from "./river-skeleton";
  * A river of posts, newest first, loading the next page as the reader nears
  * the end. It renders the list of ids only; each row reads its own post.
  */
-export function River({ filter }: { filter: RiverFilter }) {
+export function River({
+  filter,
+  emptyText = "No posts here yet.",
+}: {
+  filter: RiverFilter;
+  emptyText?: string;
+}) {
   useRenderCount("River");
   const query = useRiverPostIds(filter);
   const ids = query.data;
@@ -30,7 +36,7 @@ export function River({ filter }: { filter: RiverFilter }) {
   return (
     <>
       {ids.length === 0 ? (
-        <RiverEmpty />
+        <RiverEmpty text={emptyText} />
       ) : (
         <ul aria-label="Posts">
           {ids.map((id) => (

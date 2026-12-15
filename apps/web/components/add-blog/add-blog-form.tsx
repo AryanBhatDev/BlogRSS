@@ -7,6 +7,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/kit/button";
 import { DialogActions } from "@/components/kit/dialog";
 import { Field, SelectField } from "@/components/kit/field";
+import { setFolderOpen } from "@/components/shell/open-folders";
 import { api } from "@/lib/api/browser";
 import { ApiError } from "@/lib/api/client";
 import { useFolders } from "@/lib/queries/folders";
@@ -56,6 +57,8 @@ export function AddBlogForm() {
         },
         controller.signal,
       );
+      // A collapsed folder would hide the blog the reader just added.
+      if (added.folderId) setFolderOpen(added.folderId, true);
       const known = queryClient.getQueryData<Subscription[]>(SUBSCRIPTIONS_KEY);
       if (known?.some((s) => s.id === added.id)) {
         // Already followed: nothing new would appear here, so go to it.

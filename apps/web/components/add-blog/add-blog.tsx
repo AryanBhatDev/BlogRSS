@@ -3,7 +3,6 @@
 import { useRef } from "react";
 import { Button } from "@/components/kit/button";
 import { Dialog } from "@/components/kit/dialog";
-import { useFolders } from "@/lib/queries/folders";
 import { AddBlogForm } from "./add-blog-form";
 import { closeAddBlog, openAddBlog, useAddBlogStore } from "./store";
 
@@ -11,17 +10,17 @@ import { closeAddBlog, openAddBlog, useAddBlogStore } from "./store";
 export function AddBlog() {
   const open = useAddBlogStore((s) => s.open);
   const button = useRef<HTMLButtonElement>(null);
-  // Loaded ahead, so the folder field is there when the dialog opens.
-  useFolders((folders) => folders.length);
 
   return (
     <>
       <Button
         ref={button}
         variant="secondary"
+        className="shrink-0"
         onClick={(event) => openAddBlog(event.currentTarget)}
       >
-        Add blog
+        <PlusIcon />
+        <span className="max-md:sr-only">Add blog</span>
       </Button>
       <Dialog
         open={open}
@@ -36,5 +35,14 @@ export function AddBlog() {
         <AddBlogForm />
       </Dialog>
     </>
+  );
+}
+
+/** The button's face on phones, where its label doesn't fit. */
+function PlusIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 16 16" className="size-4 md:hidden" fill="none">
+      <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
   );
 }
