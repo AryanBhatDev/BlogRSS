@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef } from "react";
 import { isTruncated, Tooltip } from "@/components/kit/tooltip";
 import { useFolders } from "@/lib/queries/folders";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
 import { NavLink } from "./nav-link";
+import { setFolderOpen, useFolderOpen } from "./open-folders";
 import { SubscriptionLink } from "./subscription-link";
 import { UnreadCount } from "./unread-count";
 
@@ -18,7 +19,7 @@ export function FolderGroup({ id }: { id: string }) {
   const name = useFolders((folders) => folders.find((f) => f.id === id)?.name);
   const subIds =
     useSubscriptions((subs) => subs.filter((s) => s.folderId === id).map((s) => s.id)) ?? [];
-  const [open, setOpen] = useState(false);
+  const open = useFolderOpen(id);
   const listId = useId();
   const nameRef = useRef<HTMLSpanElement>(null);
   if (name === undefined) return null;
@@ -30,7 +31,7 @@ export function FolderGroup({ id }: { id: string }) {
           aria-expanded={open}
           aria-controls={listId}
           aria-label={`Feeds in ${name}`}
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => setFolderOpen(id, !open)}
           className="folder-toggle h-nav-row text-text-3 grid w-6 shrink-0 place-items-center rounded-sm"
         >
           <Chevron />
