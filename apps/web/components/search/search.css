@@ -1,0 +1,5 @@
+/* The browser's clear button, in the text's neutral instead of its own blue. */
+.search-input::-webkit-search-cancel-button {
+  filter: grayscale(1);
+  cursor: pointer;
+}

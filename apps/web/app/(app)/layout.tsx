@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Providers } from "@/components/providers";
+import { SearchLink } from "@/components/search/search-link";
 import { Breadcrumb } from "@/components/shell/breadcrumb";
 import { CurrentPathProvider } from "@/components/shell/current-path";
 import { Sidebar } from "@/components/shell/sidebar";
@@ -46,6 +47,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
                 <Breadcrumb />
                 <div className="flex shrink-0 items-center gap-2 lg:min-w-0 lg:shrink">
                   <MarkAllRead />
+                  <SearchLink />
                   <div className="md:hidden">
                     <SignOutButton />
                   </div>

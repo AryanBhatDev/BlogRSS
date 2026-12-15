@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type RiverFilter, useRiverPostIds } from "@/lib/queries/posts";
 import { useRenderCount } from "@/lib/render-probe";
 import { RiverError } from "./river-error";
@@ -14,9 +14,12 @@ import { RiverSkeleton } from "./river-skeleton";
 export function River({
   filter,
   emptyText = "No posts here yet.",
+  empty,
 }: {
   filter: RiverFilter;
   emptyText?: string;
+  /** Shown instead of emptyText's line, for an empty state of its own. */
+  empty?: ReactNode;
 }) {
   useRenderCount("River");
   const query = useRiverPostIds(filter);
@@ -35,7 +38,7 @@ export function River({
   return (
     <>
       {ids.length === 0 ? (
-        <p className="text-text-3 px-4 py-6 md:px-6">{emptyText}</p>
+        (empty ?? <p className="text-text-3 px-4 py-6 md:px-6">{emptyText}</p>)
       ) : (
         <ul aria-label="Posts">
           {ids.map((id) => (
