@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { PaletteHint } from "@/components/palette/palette-hint";
 import { useCurrentPath } from "@/components/shell/current-path";
 import { useRenderCount } from "@/lib/render-probe";
 import { searchHref } from "@/lib/views";
@@ -71,6 +72,7 @@ export function SearchBox({ onPage = false }: { onPage?: boolean }) {
           dir="auto"
           className={`kit-input search-input bg-bg-2 text-md text-text-1 placeholder:text-text-3 w-full truncate rounded-md border pr-2 pl-8 ${onPage ? "h-row" : "h-control"}`}
         />
+        {!onPage && <PaletteHint />}
         {scope.feedId && <input type="hidden" name="feedId" value={scope.feedId} />}
         {scope.folderId && <input type="hidden" name="folderId" value={scope.folderId} />}
       </form>

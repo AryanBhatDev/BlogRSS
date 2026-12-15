@@ -3,3 +3,23 @@
   filter: grayscale(1);
   cursor: pointer;
 }
+
+/* Cmd+K, at the end of the empty box. Typing takes its place. */
+.search-hint {
+  position: absolute;
+  inset-block: 0;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.search-input:not(:placeholder-shown) ~ .search-hint {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .search-input:placeholder-shown:has(~ .search-hint) {
+    padding-right: 52px;
+  }
+}

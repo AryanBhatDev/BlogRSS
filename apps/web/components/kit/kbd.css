@@ -5,7 +5,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :root:not([data-shortcuts="off"]) .kit-kbd {
+  :root:not([data-shortcuts="off"]) .kit-kbd,
+  .kit-kbd[data-always] {
     display: inline-grid;
     place-items: center;
     min-width: 20px;
