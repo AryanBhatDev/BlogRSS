@@ -22,6 +22,15 @@ export function Sidebar({ user }: { user: User }) {
           <span className="min-w-0 flex-1 truncate">All</span>
           <UnreadCount subscriptionId="all" />
         </NavLink>
+        <NavLink href="/unread" className="mt-0.5">
+          <UnreadIcon />
+          <span className="min-w-0 flex-1 truncate">Unread</span>
+          <UnreadCount subscriptionId="all" />
+        </NavLink>
+        <NavLink href="/saved" className="mt-0.5">
+          <SavedIcon />
+          <span className="min-w-0 flex-1 truncate">Saved</span>
+        </NavLink>
         <SubscriptionList />
       </nav>
       <div className="border-line-1 flex h-14 shrink-0 items-center gap-2 border-t px-4">
@@ -43,6 +52,30 @@ function AllIcon() {
         stroke="currentColor"
         strokeWidth="1.5"
         strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** A filled dot, like an unread row's. */
+function UnreadIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 16 16" className="text-text-3 size-4 shrink-0" fill="none">
+      <circle cx="8" cy="8" r="5.25" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="8" cy="8" r="2.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** A bookmark, like a saved row's. */
+function SavedIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 16 16" className="text-text-3 size-4 shrink-0" fill="none">
+      <path
+        d="M4.5 2.75h7v10.5L8 10.75l-3.5 2.5z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
       />
     </svg>
   );
