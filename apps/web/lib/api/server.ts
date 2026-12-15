@@ -1,4 +1,4 @@
-import type { Subscription, User } from "@repo/api-types";
+import type { Folder, Subscription, User } from "@repo/api-types";
 import { cookies } from "next/headers";
 
 const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:8080";
@@ -25,4 +25,9 @@ export function getSignedInUser(): Promise<User | null> {
 /** The reader's subscriptions, or null when the session isn't valid. */
 export function getSubscriptions(): Promise<Subscription[] | null> {
   return serverGet<Subscription[]>("/subscriptions");
+}
+
+/** The reader's folders, or null when the session isn't valid. */
+export function getFolders(): Promise<Folder[] | null> {
+  return serverGet<Folder[]>("/folders");
 }

@@ -1,0 +1,11 @@
+/* The report beside "Mark all as read": fades in when the posts are marked,
+   holds, then fades out. Opacity only, so reduced motion keeps it as is. */
+.mark-all-report {
+  opacity: 0;
+  transition: opacity var(--dur-exit) var(--ease-out);
+}
+
+.mark-all-report[data-shown="true"] {
+  opacity: 1;
+  transition-duration: var(--dur-pop);
+}
