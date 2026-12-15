@@ -34,6 +34,12 @@ async function signOut(page: Page) {
   await page.getByRole("button", { name: "Sign out" }).click();
 }
 
+/**
+ * Opens an app page without a live session. It goes by way of /renew, which
+ * moves on before its load event, so waiting for that would be an error.
+ */
+const openSignedOut = (page: Page, path: string) => page.goto(path, { waitUntil: "commit" });
+
 test("a visitor registers, signs out and logs back in", async ({ page, expectAccessible }) => {
   const reader = newReader();
 
@@ -51,7 +57,7 @@ test("a visitor registers, signs out and logs back in", async ({ page, expectAcc
   await page.goBack();
   await expect(page).toHaveURL(/\/login\?next=%2F$/);
   await expect(settingsLink(page)).toHaveCount(0);
-  await page.goto("/");
+  await openSignedOut(page, "/");
   await expect(page).toHaveURL(/\/login\?next=%2F$/);
 
   await logIn(page, reader);
@@ -68,7 +74,7 @@ test("an app page opened without a session goes to login and comes back after it
   await signedIn(page, reader);
   await page.context().clearCookies();
 
-  await page.goto("/?from=bookmark");
+  await openSignedOut(page, "/?from=bookmark");
   await expect(page).toHaveURL(/\/login\?next=%2F%3Ffrom%3Dbookmark$/);
   await logIn(page, reader);
   await expect(page).toHaveURL("/?from=bookmark");
@@ -159,7 +165,7 @@ test("a reader idle for more than 15 minutes lands on the page without seeing lo
     if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname);
   });
 
-  await page.goto("/?from=bookmark");
+  await openSignedOut(page, "/?from=bookmark");
   await expect(page).toHaveURL("/?from=bookmark");
   await signedIn(page, reader);
   expect(visited).not.toContain("/login");
