@@ -92,6 +92,7 @@ func main() {
 	if feedRefresh > 0 {
 		tick = min(tick, feedRefresh)
 	}
+	go deleteExpiredSessionsForever(context.Background(), queries)
 	go scrapeForever(context.Background(), queries, apiCfg.Fetcher, 10, tick, feedRefresh)
 
 	srv := &http.Server{

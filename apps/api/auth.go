@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -28,6 +29,7 @@ const (
 	refreshCookiePath = "/api/v1/auth"
 	// The whole site, so the web app's server can tell a reader is signed in.
 	accessCookiePath   = "/"
+	csrfCookiePath     = "/"
 	bcryptCost         = 12
 	minPasswordLength  = 8
 	maxPasswordBytes   = 72 // bcrypt ignores anything longer
@@ -149,21 +151,22 @@ func (apiCfg *apiConfig) setSessionCookies(w http.ResponseWriter, userID uuid.UU
 	if err != nil {
 		return err
 	}
-	apiCfg.setCookie(w, accessCookieName, access, accessCookiePath, accessTokenTTL)
-	apiCfg.setCookie(w, refreshCookieName, refresh, refreshCookiePath, refreshTokenTTL)
-	apiCfg.setCookie(w, csrfCookieName, csrf, "/", refreshTokenTTL)
+	apiCfg.setCookie(w, accessCookieName, access, accessCookiePath, accessTokenTTL, true)
+	apiCfg.setCookie(w, refreshCookieName, refresh, refreshCookiePath, refreshTokenTTL, true)
+	apiCfg.setCookie(w, csrfCookieName, csrf, csrfCookiePath, refreshTokenTTL, false)
 	return nil
 }
 
 func (apiCfg *apiConfig) clearSession(w http.ResponseWriter) {
-	apiCfg.setCookie(w, accessCookieName, "", accessCookiePath, -1)
-	apiCfg.setCookie(w, refreshCookieName, "", refreshCookiePath, -1)
-	apiCfg.setCookie(w, csrfCookieName, "", "/", -1)
+	apiCfg.setCookie(w, accessCookieName, "", accessCookiePath, -1, true)
+	apiCfg.setCookie(w, refreshCookieName, "", refreshCookiePath, -1, true)
+	apiCfg.setCookie(w, csrfCookieName, "", csrfCookiePath, -1, false)
 }
 
-// setCookie sets a SameSite=Lax cookie, httpOnly except for the CSRF token,
-// which the web app reads. A negative maxAge deletes it.
-func (apiCfg *apiConfig) setCookie(w http.ResponseWriter, name, value, path string, maxAge time.Duration) {
+// setCookie sets a SameSite=Lax cookie. Only the CSRF token is readable by
+// scripts (httpOnly false): the web app repeats it in a header. A negative
+// maxAge deletes it.
+func (apiCfg *apiConfig) setCookie(w http.ResponseWriter, name, value, path string, maxAge time.Duration, httpOnly bool) {
 	seconds := int(maxAge / time.Second)
 	if maxAge < 0 {
 		seconds = -1
@@ -173,7 +176,7 @@ func (apiCfg *apiConfig) setCookie(w http.ResponseWriter, name, value, path stri
 		Value:    value,
 		Path:     path,
 		MaxAge:   seconds,
-		HttpOnly: name != csrfCookieName,
+		HttpOnly: httpOnly,
 		Secure:   apiCfg.SecureCookies,
 		SameSite: http.SameSiteLaxMode,
 	})
@@ -190,6 +193,21 @@ func accessTokenFromRequest(r *http.Request) (string, error) {
 		return token, nil
 	}
 	return "", errors.New("no session")
+}
+
+// deleteExpiredSessions removes refresh tokens that can no longer be used.
+func deleteExpiredSessions(ctx context.Context, db *database.Queries) error {
+	_, err := db.DeleteExpiredRefreshTokens(ctx)
+	return err
+}
+
+// deleteExpiredSessionsForever runs deleteExpiredSessions every hour.
+func deleteExpiredSessionsForever(ctx context.Context, db *database.Queries) {
+	for range time.Tick(time.Hour) {
+		if err := deleteExpiredSessions(ctx, db); err != nil {
+			log.Println("Deleting expired sessions:", err)
+		}
+	}
 }
 
 func truncateString(s string, n int) string {
