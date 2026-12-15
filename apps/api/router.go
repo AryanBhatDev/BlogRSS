@@ -15,7 +15,7 @@ func newRouter(apiCfg *apiConfig) http.Handler {
 	router.Use(middleware.Recoverer)
 	router.Use(middleware.Timeout(60 * time.Second))
 
-	authLimiter := newIPRateLimiter(6*time.Second, 10, apiCfg.TrustedProxies)
+	authLimiter := newIPRateLimiter(6*time.Second, 10, apiCfg.TrustedProxies, apiCfg.Now)
 
 	v1Router := chi.NewRouter()
 

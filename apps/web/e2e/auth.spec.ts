@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { spendLoginLimit } from "./login-limit";
 
 function newReader() {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -26,12 +27,19 @@ const formError = (page: Page) => page.getByRole("main").getByRole("alert");
 
 // Every signed-in page has the shell, with its way to the settings.
 const settingsLink = (page: Page) => page.getByRole("link", { name: "Settings" });
-const signedIn = (page: Page, _reader: Reader) => expect(settingsLink(page)).toBeVisible();
+// The first is the sidebar's: until the styles load, the phone's shows as well.
+const signedIn = (page: Page, _reader: Reader) => expect(settingsLink(page).first()).toBeVisible();
 
 async function signOut(page: Page) {
   await settingsLink(page).click();
   await page.getByRole("button", { name: "Sign out" }).click();
 }
+
+/**
+ * Opens an app page without a live session. It goes by way of /renew, which
+ * moves on before its load event, so waiting for that would be an error.
+ */
+const openSignedOut = (page: Page, path: string) => page.goto(path, { waitUntil: "commit" });
 
 test("a visitor registers, signs out and logs back in", async ({ page, expectAccessible }) => {
   const reader = newReader();
@@ -50,7 +58,7 @@ test("a visitor registers, signs out and logs back in", async ({ page, expectAcc
   await page.goBack();
   await expect(page).toHaveURL(/\/login\?next=%2F$/);
   await expect(settingsLink(page)).toHaveCount(0);
-  await page.goto("/");
+  await openSignedOut(page, "/");
   await expect(page).toHaveURL(/\/login\?next=%2F$/);
 
   await logIn(page, reader);
@@ -67,11 +75,80 @@ test("an app page opened without a session goes to login and comes back after it
   await signedIn(page, reader);
   await page.context().clearCookies();
 
-  await page.goto("/?from=bookmark");
+  await openSignedOut(page, "/?from=bookmark");
   await expect(page).toHaveURL(/\/login\?next=%2F%3Ffrom%3Dbookmark$/);
   await logIn(page, reader);
   await expect(page).toHaveURL("/?from=bookmark");
   await signedIn(page, reader);
+});
+
+/**
+ * Signs up, then ends the session behind the open page's back. The page asks
+ * for something, is turned down and tries to renew; the answer to that waits
+ * until the returned function is called.
+ */
+async function loseSession(page: Page) {
+  const reader = newReader();
+  await page.goto("/register");
+  await register(page, reader);
+  await signedIn(page, reader);
+
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("**/api/v1/auth/refresh", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const renewing = page.waitForRequest("**/api/v1/auth/refresh");
+  await page.context().clearCookies();
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await renewing;
+  return answer;
+}
+
+test("a page still open when the session is lost doesn't take over from the page being opened", async ({
+  page,
+}) => {
+  const answerRenewal = await loseSession(page);
+
+  // The reader opens a bookmark, and it's slow to answer. Meanwhile the old
+  // page finds out that the session is gone.
+  let answerBookmark = () => {};
+  const bookmark = new Promise<void>((resolve) => {
+    answerBookmark = resolve;
+  });
+  await page.route("/?from=bookmark", async (route) => {
+    await bookmark;
+    await route.continue();
+  });
+  const asked = page.waitForRequest("/?from=bookmark");
+  const opening = page.goto("/?from=bookmark").catch(() => null);
+  await asked;
+  const turnedDown = page.waitForResponse("**/api/v1/auth/refresh");
+  answerRenewal();
+  await turnedDown;
+  // Time for the old page to act on that, if it's going to.
+  await page.waitForTimeout(500);
+  answerBookmark();
+  await opening;
+  await expect(page).toHaveURL(/\/login\?next=%2F%3Ffrom%3Dbookmark$/);
+});
+
+test("a page still open when the session is lost goes to login if the page being opened never comes", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const answerRenewal = await loseSession(page);
+  // No content: the browser stays on the page it has.
+  await page.route("/?from=bookmark", (route) => route.fulfill({ status: 204 }));
+  await page.goto("/?from=bookmark").catch(() => null);
+  const turnedDown = page.waitForResponse("**/api/v1/auth/refresh");
+  answerRenewal();
+  await turnedDown;
+  await page.clock.runFor(10_000);
+  await expect(page).toHaveURL(/\/login\?next=%2F$/);
 });
 
 test("a reader idle for more than 15 minutes lands on the page without seeing login", async ({
@@ -89,7 +166,7 @@ test("a reader idle for more than 15 minutes lands on the page without seeing lo
     if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname);
   });
 
-  await page.goto("/?from=bookmark");
+  await openSignedOut(page, "/?from=bookmark");
   await expect(page).toHaveURL("/?from=bookmark");
   await signedIn(page, reader);
   expect(visited).not.toContain("/login");
@@ -117,13 +194,79 @@ test("register and login show the API's errors next to the form", async ({ page 
 });
 
 test("too many login attempts say when to try again", async ({ page }) => {
-  await page.goto("/login");
-  const wrong = { email: "nobody@example.com", password: "wrong password" };
-  // This test is its own reader to the limit (fixtures.ts): spend its 10 attempts.
-  for (let i = 0; i < 10; i++) {
-    expect((await page.request.post("/api/v1/auth/login", { data: wrong })).status()).toBe(401);
-  }
+  test.slow();
+  // The page's own login is sent again until the API turns it down, and the
+  // page gets that answer: waiting for a later click to be turned down would
+  // give the limit time to refill.
+  await page.route("**/api/v1/auth/login", async (route) => {
+    await route.fulfill({ response: await spendLoginLimit(() => route.fetch()) });
+  });
 
-  await logIn(page, wrong);
-  await expect(formError(page)).toHaveText(/^Too many attempts, try again in \d+ seconds?$/);
+  await page.goto("/login");
+  // As long as the passwords take to check, not the 5 seconds toHaveText gives.
+  const answered = page.waitForResponse("**/api/v1/auth/login");
+  await logIn(page, { email: "nobody@example.com", password: "wrong password" });
+  await answered;
+  await expect(formError(page)).toHaveText(/^Too many attempts, try again in [1-6] seconds?$/);
+});
+
+/** Holds the page's scripts back, as a slow network would, until released. */
+async function holdScripts(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  return release;
+}
+
+/** Every address the page asks for, the credentials' usual way into a log. */
+function requestedUrls(page: Page) {
+  const urls: string[] = [];
+  page.on("request", (request) => urls.push(request.url()));
+  return urls;
+}
+
+for (const path of ["/register", "/login"] as const) {
+  test(`${path} sent before the page's scripts load keeps the password out of the URL and still goes through`, async ({
+    page,
+    playwright,
+    baseURL,
+  }) => {
+    const reader = newReader();
+    if (path === "/login") {
+      // Registered elsewhere, so this page has no session yet.
+      const elsewhere = await playwright.request.newContext({ baseURL });
+      const res = await elsewhere.post("/api/v1/auth/register", { data: reader });
+      expect(res.status(), await res.text()).toBe(201);
+      await elsewhere.dispose();
+    }
+    const urls = requestedUrls(page);
+    const release = await holdScripts(page);
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    await (path === "/register" ? register : logIn)(page, reader);
+    // Time for a native submit to leave, if there is one.
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(path);
+    await expect(page.getByLabel("Email")).toHaveValue(reader.email);
+
+    release();
+    await signedIn(page, reader);
+    await expect(page).toHaveURL("/");
+    expect(urls.filter((url) => /password|correct|ada-/i.test(url))).toEqual([]);
+  });
+}
+
+test("a login sent before the page's scripts load still shows why it failed", async ({ page }) => {
+  const reader = newReader();
+  const release = await holdScripts(page);
+  await page.goto("/login?next=%2Fsaved", { waitUntil: "domcontentloaded" });
+  await logIn(page, reader);
+  release();
+  await expect(formError(page)).toHaveText("Email or password is incorrect");
+  await expect(page.getByLabel("Email")).toHaveValue(reader.email);
+  await expect(page).toHaveURL("/login?next=%2Fsaved");
 });
