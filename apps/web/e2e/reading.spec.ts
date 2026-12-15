@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { Subscription } from "@repo/api-types";
+import type { PostPage, Subscription } from "@repo/api-types";
 import { expect, type Feeds, test } from "./fixtures";
 
 /** A new reader, signed in through the API (the page shares its cookies). */
@@ -212,4 +212,25 @@ test("a post opened from far down the river starts at its top", async ({ page, f
   await page.getByRole("main").getByRole("link", { name: "Note 1", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Note 1" })).toBeInViewport();
   expect(await page.getByRole("main").evaluate((main) => main.scrollTop)).toBeLessThan(50);
+});
+
+test("saving while the post is still refreshing keeps the article on screen", async ({
+  page,
+  feeds,
+}) => {
+  await signUp(page);
+  const name = await feeds.create("json", "Field Notes");
+  await feeds.publish(name, { title: "Pressing flowers" });
+  await page.request.post("/api/v1/subscriptions", { data: { url: feeds.url(name) } });
+  const posts = (await (await page.request.get("/api/v1/posts")).json()) as PostPage;
+  const id = posts.items[0]?.id;
+
+  // The browser's own fetch of the post never answers.
+  await page.route(`**/api/v1/posts/${id}`, () => undefined);
+  await page.goto(`/posts/${id}`);
+  await expect(announcer(page)).toHaveText("Marked as read");
+  const view = page.getByRole("main");
+  await view.getByRole("button", { name: "Save" }).click();
+  await expect(announcer(page)).toHaveText("Saved");
+  await expect(view.getByRole("heading", { level: 1, name: "Pressing flowers" })).toBeVisible();
 });

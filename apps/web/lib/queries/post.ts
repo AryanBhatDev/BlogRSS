@@ -72,6 +72,10 @@ function useFlag(path: "read" | "saved", field: "readAt" | "savedAt") {
     mutationFn: ({ post, on }: { post: PostFlags; on: boolean }) =>
       on ? api.put(`/posts/${post.id}/${path}`) : api.delete(`/posts/${post.id}/${path}`),
     onMutate: async ({ post, on }) => {
+      // Cancelling puts back what the cache held when that fetch began: nothing,
+      // if the server's copy of the post arrived after it. Writing the post
+      // first makes it what is put back.
+      queryClient.setQueryData<Post>(postKey(post.id), (shown) => shown);
       // An answer from before this change must not overwrite it.
       await Promise.all([
         queryClient.cancelQueries({ queryKey: postKey(post.id) }),
