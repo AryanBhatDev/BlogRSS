@@ -3,9 +3,9 @@
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   height: 52px;
-  padding-inline: 16px;
+  padding-inline: var(--space-4);
   border-bottom: 1px solid var(--line-1);
 }
 
@@ -20,16 +20,16 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 8px;
-  scroll-padding-block: 8px;
+  padding: var(--space-2);
+  scroll-padding-block: var(--space-2);
 }
 
 .palette-option {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 40px;
-  padding-inline: 8px;
+  gap: var(--space-3);
+  height: var(--spacing-control-lg);
+  padding-inline: var(--space-2);
   border-radius: var(--radius-sm);
   cursor: pointer;
   user-select: none;
@@ -47,15 +47,15 @@
   .palette-footer {
     display: flex;
     flex-shrink: 0;
-    gap: 16px;
-    padding: 8px 16px;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
     border-top: 1px solid var(--line-1);
   }
 }
 
 @media (pointer: coarse) {
   .palette-option {
-    height: 44px;
+    height: var(--spacing-hit);
   }
   /* iOS zooms into inputs under 16px. */
   .palette-input {

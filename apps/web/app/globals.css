@@ -187,6 +187,9 @@
     color-mix(in oklab, var(--text-1) 10%, transparent),
     color-mix(in oklab, var(--text-1) 11%, transparent)
   );
+  /* Secondary buttons and inputs: white in light mode (4.1, 4.2). */
+  --bg-control: light-dark(#ffffff, color-mix(in oklab, #ffffff 5%, transparent));
+  --bg-input: light-dark(#ffffff, var(--bg-2));
   --scrim: light-dark(color-mix(in oklab, var(--text-1) 32%, transparent), rgb(0 0 0 / 0.6));
 
   /* Elevation: light uses outer rings and soft shadows, dark an inset ring and deeper shadows. */
@@ -238,6 +241,8 @@
 
   /* Motion (section 3.7). Mirrored in lib/design/motion.ts. */
   --dur-instant: 0ms;
+  /* Menus, popovers and dialogs opened from the keyboard: a short fade only. */
+  --dur-fade: 100ms;
   --dur-hover: 120ms;
   --dur-press: 140ms;
   --dur-exit: 140ms;
@@ -337,6 +342,10 @@
   --container-wide: 1344px;
   --container-text: 640px;
   --container-auth: 360px;
+  /* Menus and popovers (4.3). */
+  --container-menu-min: 200px;
+  --container-menu: 320px;
+  --container-popover: 360px;
   /* 60, 68 and 76 of Geist's "0". Not in ch, which is another width until Geist arrives. */
   --container-measure-narrow: 39.8em;
   --container-measure-default: 45.1em;
@@ -365,6 +374,9 @@
   --spacing-row-dense: 36px;
   --spacing-nav-row: 28px;
   --spacing-hit: 44px;
+  --spacing-icon-sm: 14px;
+  --spacing-icon: 16px;
+  --spacing-dot: 6px;
   --spacing-gutter: var(--gutter);
   --spacing-section-y: var(--section-y);
 
@@ -551,7 +563,7 @@
     &::before {
       content: "";
       position: absolute;
-      inset: min(0px, calc((100% - 44px) / 2));
+      inset: min(0px, calc((100% - var(--spacing-hit)) / 2));
     }
   }
 }

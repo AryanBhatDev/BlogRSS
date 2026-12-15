@@ -8,7 +8,7 @@
 .search-hint {
   position: absolute;
   inset-block: 0;
-  right: 6px;
+  right: var(--space-1-5);
   display: flex;
   align-items: center;
   pointer-events: none;
