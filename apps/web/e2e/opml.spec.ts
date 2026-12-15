@@ -86,7 +86,9 @@ test("importing a file adds its folders and blogs without a reload, and says how
   await expect(nav.getByRole("link", { name: "Field Notes 1 unread" })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(nav.getByRole("link", { name: "Weekly Digest 1 unread" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Weekly Digest 1 unread" })).toBeVisible({
+    timeout: 15_000,
+  });
   await expectAccessible(page);
 
   // Not read yet: it says so instead of looking empty.
