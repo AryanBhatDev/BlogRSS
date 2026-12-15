@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { Opml } from "@/components/settings/opml";
 import { PalettePicker } from "@/components/settings/palette-picker";
 import { PreferenceRow } from "@/components/settings/preference-row";
 import { getSignedInUser } from "@/lib/api/server";
@@ -79,6 +80,10 @@ export default async function SettingsPage() {
         </div>
       </Section>
       <ArticlePreview />
+
+      <Section id="opml" title="Import and export">
+        <Opml />
+      </Section>
 
       <Section id="account" title="Account">
         <div className="flex items-center justify-between gap-4">

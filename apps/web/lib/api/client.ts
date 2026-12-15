@@ -36,10 +36,12 @@ export function createApiClient({ fetch: fetchImpl = fetch, onSessionLost }: Api
   let lost = false;
 
   function send(method: string, path: string, body?: unknown, signal?: AbortSignal) {
+    // A file goes as it is, with its own type.
+    const json = body !== undefined && !(body instanceof Blob);
     return fetchImpl(BASE + path, {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: json ? { "Content-Type": "application/json" } : undefined,
+      body: json ? JSON.stringify(body) : (body as Blob | undefined),
       credentials: "same-origin",
       signal,
     });
@@ -58,12 +60,13 @@ export function createApiClient({ fetch: fetchImpl = fetch, onSessionLost }: Api
     return renewing;
   }
 
-  async function request<T>(
+  /** Sends a request, renewing the session if it has expired; throws on an error answer. */
+  async function answer(
     method: string,
     path: string,
     body?: unknown,
     signal?: AbortSignal,
-  ): Promise<T> {
+  ): Promise<Response> {
     let res = await send(method, path, body, signal);
     if (res.status === 401 && !NO_RENEW.includes(path)) {
       if (await renew()) {
@@ -77,7 +80,11 @@ export function createApiClient({ fetch: fetchImpl = fetch, onSessionLost }: Api
       }
     }
     if (!res.ok) throw await toError(res);
-    const text = await res.text();
+    return res;
+  }
+
+  async function request<T>(...args: Parameters<typeof answer>): Promise<T> {
+    const text = await (await answer(...args)).text();
     return (text ? JSON.parse(text) : undefined) as T;
   }
 
@@ -88,6 +95,8 @@ export function createApiClient({ fetch: fetchImpl = fetch, onSessionLost }: Api
     patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, body),
     put: <T>(path: string, body?: unknown) => request<T>("PUT", path, body),
     delete: <T>(path: string) => request<T>("DELETE", path),
+    /** Reads a file. A plain link would save the error as the file if the session had expired. */
+    download: async (path: string) => (await answer("GET", path)).blob(),
     /** Renews the session now; false if it can't be. */
     renew,
   };

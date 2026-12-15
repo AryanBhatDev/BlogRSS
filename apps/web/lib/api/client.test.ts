@@ -119,4 +119,26 @@ describe("the API client", () => {
     const client = createApiClient({ fetch: api.fetch, onSessionLost: vi.fn() });
     await expect(client.post("/auth/logout")).resolves.toBeUndefined();
   });
+
+  it("sends a file as it is, not as JSON", async () => {
+    const api = fakeApi();
+    const client = createApiClient({ fetch: api.fetch, onSessionLost: vi.fn() });
+    const file = new Blob(["<opml/>"], { type: "text/x-opml" });
+
+    await client.post("/opml", file);
+
+    const sent = vi.mocked(api.fetch).mock.lastCall?.[1];
+    expect(await new Response(sent?.body).text()).toBe("<opml/>");
+    expect(new Headers(sent?.headers).get("Content-Type")).not.toBe("application/json");
+  });
+
+  it("downloads a file, renewing the session first if it expired", async () => {
+    const api = fakeApi();
+    const client = createApiClient({ fetch: api.fetch, onSessionLost: vi.fn() });
+
+    const file = await client.download("/opml");
+
+    expect(await file.text()).toBe('{"path":"/api/v1/opml"}');
+    expect(api.calls).toContain("POST /api/v1/auth/refresh");
+  });
 });
