@@ -121,6 +121,38 @@ test("opening a post shows it, marks it read, and saves, unsaves and marks it un
   await expectAccessible(page);
 });
 
+test("a change to a post opened again keeps what changed in another tab", async ({
+  page,
+  feeds,
+}) => {
+  await page.clock.install();
+  await signUp(page);
+  const name = await feeds.create("json", "Field Notes");
+  await feeds.publish(name, { title: "Pressing flowers", content: "<p>Slowly.</p>" });
+  await page.request.post("/api/v1/subscriptions", { data: { url: feeds.url(name) } });
+  await page.goto("/");
+  const view = page.getByRole("main");
+  await view.getByRole("link", { name: "Pressing flowers" }).click();
+  const save = view.getByRole("button", { name: "Save" });
+  await expect(save).toHaveAttribute("aria-pressed", "false");
+  const postId = page.url().split("/").pop();
+
+  // Back in the river for over a minute, while another tab saves the post.
+  await sidebar(page).getByRole("link", { name: /^All/ }).click();
+  await expect(page).toHaveURL("/");
+  expect((await page.request.put(`/api/v1/posts/${postId}/saved`)).ok()).toBe(true);
+  await page.clock.fastForward(61_000);
+
+  // Opened again, the copy from before is old, so the page also asks for a
+  // new one. A change made before that answer must not bring the old one back.
+  await page.route(`**/api/v1/posts/${postId}`, () => {});
+  await view.getByRole("link", { name: "Pressing flowers" }).click();
+  await expect(save).toHaveAttribute("aria-pressed", "true");
+  await view.getByRole("button", { name: "Mark unread" }).click();
+  await expect(view.getByRole("button", { name: "Mark read" })).toBeVisible();
+  await expect(save).toHaveAttribute("aria-pressed", "true");
+});
+
 test("the article fits the panel at 1440 and 390: images shrink, code and tables scroll in their own box", async ({
   page,
   feeds,

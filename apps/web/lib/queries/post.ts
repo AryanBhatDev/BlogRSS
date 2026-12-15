@@ -92,9 +92,9 @@ function useFlag(path: "read" | "saved", field: "readAt" | "savedAt") {
         queryClient.cancelQueries({ queryKey: postKey(post.id) }),
         path === "read" && queryClient.cancelQueries({ queryKey: SUBSCRIPTIONS_KEY }),
       ]);
-      // Cancelling puts a query back as it was before the fetch. On a page
-      // load that can be before the server's post arrived: keep the post.
-      if (shown && !queryClient.getQueryData(postKey(post.id))) {
+      // Cancelling puts a query back as it was before the fetch. When the page
+      // brings the post after that, it would be lost for an older copy, or none.
+      if (shown && queryClient.getQueryData(postKey(post.id)) !== shown) {
         queryClient.setQueryData(postKey(post.id), shown);
       }
       const before = queryClient.getQueryData<Post>(postKey(post.id)) ?? post;
