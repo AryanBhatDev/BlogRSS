@@ -36,9 +36,17 @@
   box-shadow: var(--elev-1);
 }
 
+.kit-button[data-variant="danger"] {
+  background-color: var(--danger-solid);
+  color: #ffffff;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .kit-button[data-variant="primary"][data-state="idle"]:hover {
     background-color: var(--primary-hover);
+  }
+  .kit-button[data-variant="danger"][data-state="idle"]:hover {
+    background-color: color-mix(in oklab, var(--danger-solid) 88%, black);
   }
   .kit-button[data-variant="secondary"][data-state="idle"]:hover {
     background-color: var(--bg-hover);
