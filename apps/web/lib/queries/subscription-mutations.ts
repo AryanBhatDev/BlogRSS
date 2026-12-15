@@ -1,18 +1,31 @@
 import type { Subscription } from "@repo/api-types";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/browser";
 import { ApiError } from "@/lib/api/client";
-import { POSTS_KEY } from "./posts";
+import { POSTS_KEY, type RiverFilter } from "./posts";
 import { SUBSCRIPTIONS_KEY } from "./subscriptions";
+
+/**
+ * Refreshes every folder's river once its blogs change. Other rivers don't
+ * depend on folders, and keep their place.
+ */
+export function refreshFolderRivers(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({
+    queryKey: POSTS_KEY,
+    predicate: ({ queryKey }) => (queryKey[1] as RiverFilter | undefined)?.folderId !== undefined,
+  });
+}
 
 /** What PATCH /subscriptions/{id} takes: `""` resets a title or a colour to its default. */
 export interface SubscriptionChanges {
   title?: string;
   color?: string;
+  /** The folder to move it to, or null for the top level. */
+  folderId?: string | null;
 }
 
 /**
- * Renames or recolours a subscription. The answer replaces the subscription
+ * Renames, recolours or moves a subscription. The answer replaces the subscription
  * in the cache at once, so the sidebar, the river and this page all update
  * without waiting for the refetch that re-sorts the list.
  */
@@ -23,11 +36,12 @@ export function useUpdateSubscription(id: string) {
     scope: { id: `subscription-${id}` },
     mutationFn: (changes: SubscriptionChanges) =>
       api.patch<Subscription>(`/subscriptions/${id}`, changes),
-    onSuccess: (updated) => {
+    onSuccess: (updated, changes) => {
       queryClient.setQueryData<Subscription[]>(SUBSCRIPTIONS_KEY, (subs) =>
         subs?.map((s) => (s.id === id ? updated : s)),
       );
       void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
+      if (changes.folderId !== undefined) void refreshFolderRivers(queryClient);
     },
   });
 }

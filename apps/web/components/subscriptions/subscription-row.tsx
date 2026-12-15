@@ -6,21 +6,15 @@ import { useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/kit/confirm-dialog";
 import { Menu, MenuItem, MenuSeparator } from "@/components/kit/menu";
 import { isTruncated, Tooltip } from "@/components/kit/tooltip";
-import { ApiError } from "@/lib/api/client";
+import { errorMessage } from "@/lib/api/error-message";
 import { duration, spring } from "@/lib/design/motion";
 import { useUnsubscribe, useUpdateSubscription } from "@/lib/queries/subscription-mutations";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
 import { ColourPicker } from "./colour-picker";
 import { FeedStatus } from "./feed-status";
+import { MoreIcon } from "./more-icon";
 import { RenameField } from "./rename-field";
-
-/** The API's own sentence, or ours when it couldn't be reached. */
-function errorMessage(error: Error) {
-  return error instanceof ApiError
-    ? error.message
-    : "Couldn't reach BlogRSS. Check your connection and try again.";
-}
 
 /** The parts of a subscription a row shows. */
 function useRowSubscription(id: string) {
@@ -38,11 +32,18 @@ function useRowSubscription(id: string) {
   });
 }
 
+interface SubscriptionRowProps {
+  id: string;
+  /** The folder it's listed under; when it changes, the row glides there. */
+  folderId: string | null;
+  onRemoved: () => void;
+}
+
 /**
  * One subscription: its colour, its name (renamed in place), and a menu of
  * what can be done to it. When unsubscribed it collapses out of the list.
  */
-export function SubscriptionRow({ id, onRemoved }: { id: string; onRemoved: () => void }) {
+export function SubscriptionRow({ id, folderId, onRemoved }: SubscriptionRowProps) {
   useRenderCount(`SubscriptionRow:${id}`);
   const live = useRowSubscription(id);
   // Keep showing the last known values while the row animates out.
@@ -63,6 +64,8 @@ export function SubscriptionRow({ id, onRemoved }: { id: string; onRemoved: () =
 
   return (
     <motion.li
+      layout="position"
+      layoutDependency={folderId}
       className="sub-row"
       exit={{ height: 0, opacity: 0 }}
       transition={{ ...spring.layout, opacity: { duration: duration.exit } }}
@@ -156,16 +159,5 @@ export function SubscriptionRow({ id, onRemoved }: { id: string; onRemoved: () =
         />
       </div>
     </motion.li>
-  );
-}
-
-/** Three dots: more actions. */
-function MoreIcon() {
-  return (
-    <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="currentColor">
-      <circle cx="3.5" cy="8" r="1.25" />
-      <circle cx="8" cy="8" r="1.25" />
-      <circle cx="12.5" cy="8" r="1.25" />
-    </svg>
   );
 }

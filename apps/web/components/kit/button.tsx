@@ -1,9 +1,9 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 import "./button.css";
 
 export type ButtonState = "idle" | "pending" | "success";
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends ComponentProps<"button"> {
   variant?: "primary" | "secondary" | "danger";
   size?: "md" | "lg";
   /** Async feedback (DESIGN-DIRECTIONS.md 4.1): idle → pending → success. */

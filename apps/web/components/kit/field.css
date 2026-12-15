@@ -15,6 +15,10 @@
   outline-offset: 0;
 }
 
+.kit-input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
 /* iOS zooms into inputs under 16px. */
 @media (pointer: coarse) {
   .kit-input {
