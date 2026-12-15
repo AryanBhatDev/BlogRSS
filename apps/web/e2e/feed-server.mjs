@@ -5,7 +5,8 @@
 //   GET  /sites/<name>.<ext>                  an HTML page linking the feed (discovery)
 //   GET  /posts/<name>/<id>                   an article page for an item
 //   POST /_control/feeds/<name>.<ext>         {title} creates an empty feed
-//   POST /_control/feeds/<name>.<ext>/items   {title, url?, content?, publishedAt?} publishes an item
+//   GET  /images/<anything>.svg               a small square image (thumbnails)
+//   POST /_control/feeds/<name>.<ext>/items   {title, url?, content?, author?, publishedAt?} publishes an item
 //
 // It starts with one fixture feed per format. Feeds live in memory only.
 import { createServer } from "node:http";
@@ -35,7 +36,7 @@ function createFeed(name, title) {
   return feed;
 }
 
-function publish(name, { title, url, content, publishedAt }) {
+function publish(name, { title, url, content, author, publishedAt }) {
   const feed = feeds.get(name);
   const id = String(feed.items.length + 1);
   feed.items.unshift({
@@ -43,6 +44,7 @@ function publish(name, { title, url, content, publishedAt }) {
     title,
     url: url ?? `${origin}/posts/${name}/${id}`,
     content: content ?? `<p>${escapeXml(title)}</p>`,
+    author: author ?? "",
     publishedAt: publishedAt ?? new Date().toISOString(),
   });
 }
@@ -79,6 +81,7 @@ function render(name, feed) {
         url: i.url,
         title: i.title,
         content_html: i.content,
+        ...(i.author ? { authors: [{ name: i.author }] } : {}),
         date_published: i.publishedAt,
       })),
     });
@@ -97,7 +100,7 @@ ${items
     <title>${escapeXml(i.title)}</title>
     <id>${i.url}</id>
     <link href="${i.url}"/>
-    <updated>${i.publishedAt}</updated>
+    <updated>${i.publishedAt}</updated>${i.author ? `\n    <author><name>${escapeXml(i.author)}</name></author>` : ""}
     <content type="html">${escapeXml(i.content)}</content>
   </entry>`,
   )
@@ -147,6 +150,15 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && area === "feeds" && feeds.has(name) && !rest) {
       const feed = feeds.get(name);
       return send(res, 200, TYPES[feed.format], render(name, feed));
+    }
+
+    if (req.method === "GET" && area === "images" && name?.endsWith(".svg")) {
+      return send(
+        res,
+        200,
+        "image/svg+xml",
+        '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#6a8caf"/></svg>',
+      );
     }
 
     if (req.method === "GET" && area === "sites" && feeds.has(name)) {

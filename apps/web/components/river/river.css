@@ -1,0 +1,92 @@
+/* The river's rows (DESIGN-DIRECTIONS.md 4.6 and 5). Skeleton rows share
+   .river-row so the two are always the same height. */
+.river-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line-1);
+}
+
+@media (min-width: 768px) {
+  .river-row {
+    padding-inline: var(--space-6);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .river-row:not([data-skeleton-row]):hover {
+    background-color: var(--bg-hover);
+    transition: background-color var(--dur-hover) var(--ease-hover);
+  }
+}
+
+/* The leading 16px slot: a 6px dot on unread rows, empty on read ones. */
+.river-unread {
+  display: grid;
+  place-items: center;
+  align-self: flex-start;
+  width: 16px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.river-row[data-unread] .river-unread::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--text-2);
+}
+
+/* Weight follows read state only, never hover or focus. */
+.river-title {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 400;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+
+/* The whole row opens the post; the ring is drawn around the row. */
+.river-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.river-title:focus-visible {
+  outline: none;
+}
+
+.river-title:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.river-row[data-unread] .river-title {
+  font-weight: 510;
+  color: var(--text-1);
+}
+
+.river-bar {
+  display: block;
+  border-radius: var(--radius-xs);
+  background-color: var(--bg-active);
+  animation: river-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes river-shimmer {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .river-bar {
+    animation-play-state: paused;
+  }
+}

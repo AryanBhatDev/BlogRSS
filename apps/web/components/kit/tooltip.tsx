@@ -39,7 +39,10 @@ export function Tooltip({ label, children, side = "top", when }: TooltipProps) {
   );
 }
 
-/** True when the element's text is cut off, so a tooltip should show it whole. */
+/** True when the element's text is cut off (truncated or line-clamped), so a tooltip should show it whole. */
 export function isTruncated(element: HTMLElement | null): boolean {
-  return !!element && element.scrollWidth > element.clientWidth;
+  return (
+    !!element &&
+    (element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight)
+  );
 }

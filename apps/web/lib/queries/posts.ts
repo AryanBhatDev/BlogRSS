@@ -1,0 +1,73 @@
+import type { PostPage, PostSummary } from "@repo/api-types";
+import { type InfiniteData, infiniteQueryOptions, useInfiniteQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api/browser";
+
+/** Which posts a river shows: the filters of GET /posts. Empty means All. */
+export interface RiverFilter {
+  feedId?: string;
+  folderId?: string;
+  unread?: boolean;
+  saved?: boolean;
+  q?: string;
+}
+
+/** Every river's cache entry starts with this, so one invalidation refreshes them all. */
+export const POSTS_KEY = ["posts"] as const;
+
+const PAGE_SIZE = 30;
+
+function search(filter: RiverFilter, cursor: string | null): string {
+  const params = new URLSearchParams();
+  if (filter.feedId) params.set("feedId", filter.feedId);
+  if (filter.folderId) params.set("folderId", filter.folderId);
+  if (filter.unread) params.set("unread", "true");
+  if (filter.saved) params.set("saved", "true");
+  if (filter.q) params.set("q", filter.q);
+  if (cursor) params.set("cursor", cursor);
+  params.set("limit", String(PAGE_SIZE));
+  return params.toString();
+}
+
+/** A river's pages, newest first, fetched one `nextCursor` at a time. */
+export function postsQuery(filter: RiverFilter) {
+  return infiniteQueryOptions({
+    queryKey: [...POSTS_KEY, filter],
+    queryFn: ({ pageParam }) => api.get<PostPage>(`/posts?${search(filter, pageParam)}`),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
+    // One quick retry, then the river says what went wrong.
+    retry: 1,
+  });
+}
+
+type Pages = InfiniteData<PostPage, string | null>;
+
+/** The river's post ids in order. Re-renders only when the ids change. */
+export function useRiverPostIds(filter: RiverFilter) {
+  return useInfiniteQuery({
+    ...postsQuery(filter),
+    select: (data: Pages) => {
+      // A post that moved between pages while scrolling is shown once.
+      const seen = new Set<string>();
+      for (const page of data.pages) for (const post of page.items) seen.add(post.id);
+      return [...seen];
+    },
+  });
+}
+
+/**
+ * One post of a river. A row reads its own post, so a change to one post
+ * re-renders that row only (DESIGN-DIRECTIONS.md section 10, rule 5).
+ */
+export function useRiverPost(filter: RiverFilter, id: string): PostSummary | undefined {
+  return useInfiniteQuery({
+    ...postsQuery(filter),
+    select: (data: Pages) => {
+      for (const page of data.pages) {
+        const post = page.items.find((p) => p.id === id);
+        if (post) return post;
+      }
+      return undefined;
+    },
+  }).data;
+}

@@ -16,6 +16,8 @@ export interface FeedItem {
   url?: string;
   /** HTML. */
   content?: string;
+  /** The author's name (JSON Feed and Atom only). */
+  author?: string;
   /** RFC 3339. Defaults to now. */
   publishedAt?: string;
 }
@@ -23,6 +25,8 @@ export interface FeedItem {
 export interface Feeds {
   /** The URL the API should be given to follow a feed. */
   url(name: string): string;
+  /** A small square image on the feed server, for post thumbnails. */
+  imageUrl(name: string): string;
   /** A new, empty feed only this test uses; returns its name. */
   create(format: FeedFormat, title?: string): Promise<string>;
   /** Adds an item to the top of a feed while the test runs. */
@@ -80,6 +84,7 @@ export const test = base.extend<Fixtures>({
     let n = 0;
     await use({
       url: (name) => `${FEEDS_ORIGIN}/feeds/${name}`,
+      imageUrl: (name) => `${FEEDS_ORIGIN}/images/${name}.svg`,
       async create(format, title) {
         n += 1;
         const name = `t${testInfo.testId}-${testInfo.repeatEachIndex}-${testInfo.retry}-${n}.${format}`;

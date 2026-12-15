@@ -35,7 +35,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <div className="flex h-dvh overflow-hidden">
             <Sidebar user={user} />
             <div className="bg-bg-1 border-line-1 md:my-panel-inset md:mr-panel-inset flex min-w-0 flex-1 flex-col overflow-hidden md:rounded-lg md:border">
-              <header className="h-header border-line-1 flex shrink-0 items-center justify-between gap-4 border-b px-6">
+              <header className="h-header border-line-1 flex shrink-0 items-center justify-between gap-4 border-b px-4 md:px-6">
                 <Breadcrumb />
                 <div className="md:hidden">
                   <SignOutButton />
