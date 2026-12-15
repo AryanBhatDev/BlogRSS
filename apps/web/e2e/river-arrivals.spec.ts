@@ -42,6 +42,8 @@ interface Recorded {
   transforms: string[];
   duration: number;
   easing: string;
+  /** The easing from each keyframe to the next. */
+  easings: string[];
 }
 
 /**
@@ -73,6 +75,7 @@ async function instrument(page: Page) {
         transforms: frames.map((f) => String(f.transform ?? "")).filter(Boolean),
         duration: Number(timing?.duration ?? 0),
         easing: String(timing?.easing ?? ""),
+        easings: frames.map((f) => f.easing),
       });
       return animation;
     };
@@ -146,13 +149,72 @@ test("a post published while the river is open waits behind the pill, then arriv
       easing: "cubic-bezier(0.23, 1, 0.32, 1)",
     }),
   );
-  // The feed-colour bar holds, then fades: opacity only.
-  expect(arriving).toContainEqual(
-    expect.objectContaining({ pseudo: "::before", props: ["opacity"], duration: 1600 }),
-  );
+  // The feed-colour bar holds, then fades with ease: opacity only.
+  const bar = arriving.find((a) => a.pseudo === "::before");
+  expect(bar).toMatchObject({ props: ["opacity"], duration: 1600 });
+  expect(bar?.easings[1]).toBe("ease");
   // The rows below move down with the layout spring.
   const below = animations.filter((a) => a.row.includes("Drying seeds"));
   expect(below).toContainEqual(expect.objectContaining({ props: ["transform"] }));
+});
+
+test("the rows below slide for a few new posts, and not across many", async ({ page, feeds }) => {
+  await page.setViewportSize({ width: 1440, height: 880 });
+  await instrument(page);
+  await signUp(page);
+  const old = Array.from({ length: 20 }, (_, i) => ({
+    title: `Old ${i + 1}.`,
+    publishedAt: minutesAgo(300 - i),
+  }));
+  const { name } = await follow(page, feeds, "Field Notes", old);
+  await page.goto("/");
+  await expect(rows(page)).toHaveCount(20);
+
+  /** Publishes and shows `count` posts; returns the rows already there that slid, and those still in view. */
+  const arrive = async (count: number, total: number) => {
+    await setHidden(page, true);
+    for (let i = 0; i < count; i++) await feeds.publish(name, { title: `New ${total}-${i}` });
+    await expect
+      .poll(
+        async () => {
+          const res = await page.request.get("/api/v1/posts?limit=100");
+          return ((await res.json()) as PostPage).items.length;
+        },
+        { timeout: 15_000 },
+      )
+      .toBe(total);
+    await page.evaluate(() => {
+      (window as unknown as { __animations: unknown[] }).__animations = [];
+    });
+    await setHidden(page, false);
+    await page.getByRole("button", { name: /new posts$/ }).click({ timeout: 15_000 });
+    await expect(rows(page).first()).toContainText(`New ${total}-`);
+    const inView = await rows(page).evaluateAll(async (all, arrived) => {
+      // Motion may cancel an animation as it ends.
+      const ended = (a: Animation) => a.finished.catch(() => undefined);
+      await Promise.all(all.flatMap((li) => li.getAnimations().map(ended)));
+      const bottom = document.querySelector("main")?.getBoundingClientRect().bottom ?? 0;
+      return all
+        .filter((li) => !li.textContent?.includes(arrived))
+        .filter((li) => li.getBoundingClientRect().top < bottom)
+        .map((li) => li.textContent);
+    }, `New ${total}-`);
+    const slid = (await recorded(page)).filter(
+      (a) => !a.pseudo && a.row && !a.row.includes(`New ${total}-`),
+    );
+    return { slid: slid.map((a) => a.row), inView };
+  };
+
+  // All 13 rows in view move as one, those on their way out too: no gap.
+  const few = await arrive(3, 23);
+  expect(few.slid).toHaveLength(13);
+  expect(few.inView).toHaveLength(10);
+  // More than half the panel: what's left of the old rows is just there.
+  const many = await arrive(9, 32);
+  expect(many.slid).toEqual([]);
+  expect(many.inView).toHaveLength(4);
+  // 30 would fill a page and start the river again, with no old rows in it.
+  expect(await arrive(29, 61)).toEqual({ slid: [], inView: [] });
 });
 
 test("under reduced motion new posts only fade in", async ({ page, feeds }) => {

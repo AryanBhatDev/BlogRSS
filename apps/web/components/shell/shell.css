@@ -169,6 +169,8 @@
     z-index: var(--z-overlay);
     width: min(var(--spacing-drawer), 100vw - 56px);
     background-color: var(--bg-0);
+    /* Open or not, so it's still there on the way out; closed hides it all. */
+    box-shadow: var(--elev-3);
   }
 
   /* More of the same surface beyond its edge, for when it's pulled too far. */
@@ -206,7 +208,6 @@
   }
 
   .shell-sidebar[data-state="open"] {
-    box-shadow: var(--elev-3);
     transition: transform var(--dur-sheet) var(--ease-drawer);
   }
 
@@ -216,8 +217,12 @@
   }
 }
 
-/* Reduced motion: it fades in place and nothing travels. */
+/* Reduced motion: it fades in place, the scrim with it, and nothing travels. */
 @media (max-width: 767.98px) and (prefers-reduced-motion: reduce) {
+  .shell-scrim[data-state="closed"] {
+    transition: opacity 140ms var(--ease-out);
+  }
+
   .shell-sidebar[data-state="closed"] {
     opacity: 0;
     transform: none;
@@ -226,10 +231,12 @@
       visibility 0s linear 140ms;
   }
 
+  .shell-scrim[data-state="open"],
   .shell-sidebar[data-state="open"] {
     transition: opacity var(--dur-pop) var(--ease-out);
   }
 
+  .shell-scrim[data-instant],
   .shell-sidebar[data-instant] {
     transition: none;
   }

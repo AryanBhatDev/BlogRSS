@@ -88,8 +88,19 @@
   animation-duration: 100ms;
 }
 
+/* It only fades, so it closes in place: without a transition it would jump. */
+.kit-dialog[data-keyboard][data-state="closed"] {
+  scale: 1;
+  translate: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kit-dialog {
     transition-property: opacity;
+  }
+
+  .kit-dialog[data-state="closed"] {
+    scale: 1;
+    translate: none;
   }
 }
