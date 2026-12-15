@@ -484,7 +484,7 @@ Variants: **primary** (`--primary` fill, `--on-primary` text), **secondary** (da
 **One feedback language for every async action: idle → pending → success → idle.**
 
 1. Pending: the label stays in place to keep the width, at opacity 0 with `blur(2px)`. A 14px spinner fades in centred over 120ms. Further presses are ignored.
-2. Success: the spinner cross-fades to a check whose stroke draws in over 220ms. It holds for 1200ms, then cross-fades back to the label over 160ms.
+2. Success: the spinner cross-fades to a check whose stroke draws in over 220ms. It holds for 1200ms, then cross-fades back to the label over 160ms. When success leaves the page (log in, create account), the tick holds only until it has drawn (450ms) and the next page opens: holding a reader for 1200ms on a page they are leaving would only delay them.
 3. Error: back to the label at once, and the error shows **inline next to the control** (no shake, no toast).
 4. Reduced motion: opacity cross-fades only, and the spinner becomes a static ¾ arc that pulses.
 
@@ -527,7 +527,7 @@ Variants: **primary** (`--primary` fill, `--on-primary` text), **secondary** (da
 - Selected row: `--accent-tint` plus a 2px accent bar on the leading edge, drawn with an inset shadow.
 - The whole row is a link (`::after` overlay), and actions sit above it.
 - Column headers are 32px, sticky, 12px 510 `--text-3`. Day group headers are 32px and sticky.
-- Delete: the row collapses with a bounce-free spring and fades over 140ms. **Rows never animate in on page load.**
+- Delete: the row collapses with a bounce-free spring and fades over 140ms. The collapse animates `height` to 0: it is the one exit allowed to change a layout property (see 7.7), because the rows below must close the gap and only the row's own height can do that without moving them by hand. Under reduced motion the row only fades. **Rows never animate in on page load.**
 - Pagination: a 48px bar with "1–25 of 312" on the left and small prev/next buttons on the right.
 
 ### 4.7 Cards, badges, status
@@ -636,7 +636,7 @@ Mode: Persuade (`design-taste-frontend`, kind _software_). Follows the system co
 4. **Fast in, faster out:** popovers 180/140ms, dialogs 220/160ms, sheets 320/220ms.
 5. **Interruptible by default.** Use CSS transitions, not keyframes, for anything that can be retriggered. Springs always have `bounce: 0`.
 6. **Origin-aware.** Popovers scale from their trigger and dialogs from the centre. **Nothing animates from `scale(0)`**.
-7. **Composite only:** `transform`, `opacity`, `clip-path`, and `blur()` up to 2px. Layout properties change only through Motion's `layout` where the content needs it.
+7. **Composite only:** `transform`, `opacity`, `clip-path`, and `blur()` up to 2px. Layout properties change only through Motion's `layout` where the content needs it. The one exception is a deleted list row collapsing its height (4.6); it runs once per delete, never in a loop or on scroll.
 8. **Two variants of everything.** Under `prefers-reduced-motion`: no translate, scale, sweeps, packets or loops. Opacity and colour changes stay, and loops show their end state.
 9. **No page-load choreography in the app.** Only the marketing hero has an entrance.
 10. **Hover only where hover exists:** every hover effect sits inside `@media (hover:hover) and (pointer:fine)`.
@@ -687,6 +687,7 @@ The shell must feel instant and stable, so these rules apply to every screen, an
 2. **Shell parts that change are small leaves that subscribe to their own value.**
    - The active nav link is a leaf that selects `currentPath === href`, so only the two links whose state flipped re-render.
    - Each unread count is a leaf that selects its own number.
+   - The search box's placeholder names what a search would cover ("Search Field Notes"), so that one leaf re-renders when the view's feed or folder changes. It is the only shell part allowed to; the shell e2e test exempts it by name.
    - The breadcrumb is its own leaf.
    - The sidebar component itself renders once.
 3. **Server Components by default.** Put `"use client"` on the smallest leaf that needs it: a button, a nav link, a count. Never put it on a layout or a list container just to attach a handler.

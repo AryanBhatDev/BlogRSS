@@ -47,7 +47,9 @@ CI/CD and deployment come after the product is built.
   - exponential backoff for failing feeds
 - Schedule: adaptive per feed, from 15 minutes to 24 hours, based on how often it posts. It honours `ttl`, `sy:updatePeriod`, `Cache-Control` and `Retry-After`, and is stored as `next_fetch_at`.
 - HTML is sanitised once at ingest with `bluemonday`. Relative URLs become absolute, links get `rel="noopener noreferrer"` and images get `loading="lazy"`.
-- Full article text is fetched on request ("Load full article") with readability extraction, then cached.
+- Full article text is fetched on request ("Load full article") with readability extraction, then cached. The web app offers the button when the feed's text looks like an excerpt (short, trailing off, or ending in "Read more": `lib/reading/excerpt.ts`). The API has no excerpt flag: feeds don't say, and the heuristic is the same either side.
+- The scraper gives each fetch its own slot and keeps claiming feeds while any are due, so one slow site never holds up the rest.
+- Expired refresh tokens are deleted every hour.
 - Tests: saved sample feeds for every format and the tricky cases (non-UTF-8, missing dates and GUIDs, relative links, HTML in titles).
 
 ## Data model
@@ -65,7 +67,8 @@ CI/CD and deployment come after the product is built.
 - An access JWT that lasts 15 minutes and a refresh token that lasts 30 days. The server stores the refresh token's hash.
 - `/auth/refresh` issues a new access JWT and extends the same refresh token to 30 days from now. Signing out deletes it.
 - Both are sent as `httpOnly`, `Secure`, `SameSite=Lax` cookies.
-- CSRF: double submit. A random token in the `blogrss_csrf` cookie, which scripts can read, must be repeated in an `X-CSRF-Token` header on every POST, PUT, PATCH and DELETE except login, register and refresh. Otherwise the API answers 403.
+- CSRF: double submit. A random token in the `blogrss_csrf` cookie, which scripts can read, must be repeated in an `X-CSRF-Token` header on every POST, PUT, PATCH and DELETE except login, register and refresh. Otherwise the API answers 403 with `"code": "csrf"`, the only 403 on which the web app renews the session. The token is compared in constant time.
+- The web app ends a session only when `/auth/refresh` answers 401. A refresh that can't reach the API, or fails on its side, shows an error with a retry. A visitor with no CSRF cookie has no session to renew and goes straight to login. Signing out while the API is unreachable still deletes the session cookies on that device.
 - API keys are removed.
 - Deferred: OAuth, email verification and password reset. The schema leaves room for them.
 
@@ -78,6 +81,10 @@ CI/CD and deployment come after the product is built.
 - Follows the system colour scheme, with a manual toggle. Reader settings for text size, line width and article font; a serif is allowed only in the article body.
 - The signature is the **river**: new posts arrive live, each in its feed's colour.
 - WCAG 2.2 AA.
+- Additions made while building, kept on purpose:
+  - A setting to turn off single-letter keyboard shortcuts (WCAG 2.1.4, Character Key Shortcuts).
+  - The preferences cookie is sent back by the server on each page load, because Safari keeps a cookie set by a script for only 7 days.
+  - The reading settings show a preview of the article text.
 
 ## Development and hosting
 
