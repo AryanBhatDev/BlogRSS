@@ -190,7 +190,9 @@ test("the rows below slide for a few new posts, and not across many", async ({ p
     await page.getByRole("button", { name: /new posts$/ }).click({ timeout: 15_000 });
     await expect(rows(page).first()).toContainText(`New ${total}-`);
     const inView = await rows(page).evaluateAll(async (all, arrived) => {
-      await Promise.all(all.flatMap((li) => li.getAnimations().map((a) => a.finished)));
+      // Motion may cancel an animation as it ends.
+      const ended = (a: Animation) => a.finished.catch(() => undefined);
+      await Promise.all(all.flatMap((li) => li.getAnimations().map(ended)));
       const bottom = document.querySelector("main")?.getBoundingClientRect().bottom ?? 0;
       return all
         .filter((li) => !li.textContent?.includes(arrived))
