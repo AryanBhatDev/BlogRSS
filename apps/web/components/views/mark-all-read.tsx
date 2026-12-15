@@ -1,20 +1,17 @@
 "use client";
 
-import type { MarkReadResult, PostPage, Subscription } from "@repo/api-types";
-import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
+import type { MarkReadResult } from "@repo/api-types";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Button, type ButtonState } from "@/components/kit/button";
 import { useCurrentPath } from "@/components/shell/current-path";
-import { api } from "@/lib/api/browser";
 import { errorMessage } from "@/lib/api/error-message";
 import { duration } from "@/lib/design/motion";
-import { POSTS_KEY } from "@/lib/queries/posts";
-import { SUBSCRIPTIONS_KEY, useSubscriptions } from "@/lib/queries/subscriptions";
+import { markAllRead } from "@/lib/queries/post";
+import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
-import { markReadScope, viewAt } from "@/lib/views";
+import { markReadTarget, type View, viewAt } from "@/lib/views";
 import "./mark-all-read.css";
-
-type Scope = NonNullable<ReturnType<typeof markReadScope>>;
 
 /**
  * "Mark all as read" for the view on screen: the whole river, a feed or a
@@ -23,21 +20,20 @@ type Scope = NonNullable<ReturnType<typeof markReadScope>>;
  */
 export function MarkAllRead() {
   useRenderCount("MarkAllRead");
-  const scope = useCurrentPath((path) => {
-    const s = markReadScope(viewAt(path));
-    return s && JSON.stringify(s);
-  });
+  const view = useCurrentPath((path) => viewAt(path));
   const follows = useSubscriptions((subs) => subs.length > 0);
-  if (!scope || !follows) return null;
-  // A new scope starts clean: no leftover report from the last view.
-  return <MarkAllReadButton key={scope} scope={JSON.parse(scope) as Scope} />;
+  const target = markReadTarget(view);
+  if (!target || !follows) return null;
+  const { feedId, folderId } = target.scope;
+  // A new view starts clean: no leftover report from the last one.
+  return <MarkAllReadButton key={`${view?.kind}:${feedId ?? folderId ?? ""}`} view={view} />;
 }
 
 // As long as a toast (DESIGN-DIRECTIONS.md 4.8).
 const HOLD_REPORT_MS = 4000;
 const HOLD_ERROR_MS = 8000;
 
-function MarkAllReadButton({ scope }: { scope: Scope }) {
+function MarkAllReadButton({ view }: { view: View | null }) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<ButtonState>("idle");
   const [report, setReport] = useState<{ text: string; shown: boolean } | null>(null);
@@ -54,16 +50,17 @@ function MarkAllReadButton({ scope }: { scope: Scope }) {
     setState("pending");
     setReport(null);
     setError(null);
+    const target = markReadTarget(view);
+    if (!target) return;
     let result: MarkReadResult;
     try {
-      result = await api.post<MarkReadResult>("/posts/mark-read", scope);
+      result = await markAllRead(queryClient, target.scope, target.river);
     } catch (e) {
       setState("idle");
       setError(`Couldn't mark posts as read. ${errorMessage(e)}`);
       later(HOLD_ERROR_MS, () => setError(null));
       return;
     }
-    await showRead(queryClient, scope);
     setState("success");
     setReport({ text: reportText(result.marked), shown: true });
     later(duration.success * 1000, () => setState("idle"));
@@ -122,47 +119,4 @@ function CheckAllIcon() {
 function reportText(marked: number): string {
   if (marked === 0) return "No unread posts to mark";
   return `Marked ${marked} ${marked === 1 ? "post" : "posts"} as read`;
-}
-
-type Pages = InfiniteData<PostPage, string | null>;
-
-/**
- * Shows the marked posts as read straight away (counts and rows), then
- * refetches both so the server has the last word. Like the API, it covers only
- * blogs the reader follows.
- */
-async function showRead(queryClient: ReturnType<typeof useQueryClient>, scope: Scope) {
-  // A refetch already on its way would bring the old read state back.
-  await Promise.all([
-    queryClient.cancelQueries({ queryKey: SUBSCRIPTIONS_KEY }),
-    queryClient.cancelQueries({ queryKey: POSTS_KEY }),
-  ]);
-  const subs = queryClient.getQueryData<Subscription[]>(SUBSCRIPTIONS_KEY) ?? [];
-  const inScope = (s: Subscription) =>
-    "feedId" in scope
-      ? s.feed.id === scope.feedId
-      : "folderId" in scope
-        ? s.folderId === scope.folderId
-        : true;
-  const feedIds = new Set(subs.filter(inScope).map((s) => s.feed.id));
-  const now = new Date().toISOString();
-
-  queryClient.setQueryData<Subscription[]>(SUBSCRIPTIONS_KEY, (old) =>
-    old?.map((s) => (inScope(s) && s.unreadCount > 0 ? { ...s, unreadCount: 0 } : s)),
-  );
-  queryClient.setQueriesData<Pages>({ queryKey: POSTS_KEY }, (data) =>
-    data
-      ? {
-          ...data,
-          pages: data.pages.map((page) => ({
-            ...page,
-            items: page.items.map((p) =>
-              p.readAt || !feedIds.has(p.feedId) ? p : { ...p, readAt: now },
-            ),
-          })),
-        }
-      : data,
-  );
-  void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
-  void queryClient.invalidateQueries({ queryKey: POSTS_KEY });
 }

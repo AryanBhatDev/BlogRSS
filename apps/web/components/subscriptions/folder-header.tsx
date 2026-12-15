@@ -12,6 +12,7 @@ import { useDeleteFolder, useRenameFolder } from "@/lib/queries/folder-mutations
 import { useFolderName } from "@/lib/queries/folders";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
+import { folderHref } from "@/lib/views";
 import { FolderForm } from "./folder-form";
 import { MoreIcon } from "./more-icon";
 import { useRowMotion } from "./use-row-motion";
@@ -70,12 +71,7 @@ export function FolderHeader({ id, announce, onRemoved }: FolderHeaderProps) {
           <>
             <h2 className="min-w-0 flex-1">
               <Tooltip label={name} when={() => isTruncated(nameRef.current)}>
-                <Link
-                  ref={nameRef}
-                  href={`/folders/${id}`}
-                  dir="auto"
-                  className="sub-title truncate"
-                >
+                <Link ref={nameRef} href={folderHref(id)} dir="auto" className="sub-title truncate">
                   {name}
                 </Link>
               </Tooltip>

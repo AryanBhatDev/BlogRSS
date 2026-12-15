@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, type ReactNode, useContext, useLayoutEffect, useState } from "react";
 import { useStore } from "zustand";
+import { useShallow } from "zustand/react/shallow";
 import { createStore, type StoreApi } from "zustand/vanilla";
 
 type PathStore = StoreApi<{ path: string; query: string }>;
@@ -25,9 +26,16 @@ export function CurrentPathProvider({ children }: { children: ReactNode }) {
   return <PathContext value={store}>{children}</PathContext>;
 }
 
-/** One value derived from the current path (and its query string, without the "?"). */
+/**
+ * One value derived from the current path (and its query string, without the
+ * "?"). An object is compared key by key, so a selector may build a fresh one
+ * (a view, a scope) and still re-render only when its values change.
+ */
 export function useCurrentPath<T>(select: (path: string, query: string) => T): T {
   const store = useContext(PathContext);
   if (!store) throw new Error("useCurrentPath needs a CurrentPathProvider");
-  return useStore(store, (s) => select(s.path, s.query));
+  return useStore(
+    store,
+    useShallow((s) => select(s.path, s.query)),
+  );
 }

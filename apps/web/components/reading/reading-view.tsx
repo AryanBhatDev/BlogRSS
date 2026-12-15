@@ -12,7 +12,7 @@ import { FullArticle } from "./full-article";
 import { PostActions } from "./post-actions";
 import { PostNav } from "./post-nav";
 import { usePictureSizes } from "./use-picture-sizes";
-import "./article.css";
+import "@/components/kit/article.css";
 
 const longDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long" });
 

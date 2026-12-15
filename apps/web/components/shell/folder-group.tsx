@@ -2,11 +2,12 @@
 
 import { useId, useRef } from "react";
 import { isTruncated, Tooltip } from "@/components/kit/tooltip";
+import { setFolderOpen, useFolderOpen } from "@/lib/open-folders";
 import { useFolders } from "@/lib/queries/folders";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
+import { folderHref } from "@/lib/views";
 import { NavLink } from "./nav-link";
-import { setFolderOpen, useFolderOpen } from "./open-folders";
 import { SubscriptionLink } from "./subscription-link";
 import { UnreadCount } from "./unread-count";
 
@@ -37,7 +38,7 @@ export function FolderGroup({ id }: { id: string }) {
           <Chevron />
         </button>
         <Tooltip label={name} side="right" when={() => isTruncated(nameRef.current)}>
-          <NavLink href={`/folders/${id}`} className="min-w-0 flex-1">
+          <NavLink href={folderHref(id)} className="min-w-0 flex-1">
             <span ref={nameRef} dir="auto" className="min-w-0 flex-1 truncate text-left">
               {name}
             </span>

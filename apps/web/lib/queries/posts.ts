@@ -1,11 +1,10 @@
 import type { PostPage, PostSummary } from "@repo/api-types";
 import { type InfiniteData, infiniteQueryOptions, useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api/browser";
+import type { Scope } from "@/lib/views";
 
 /** Which posts a river shows: the filters of GET /posts. Empty means All. */
-export interface RiverFilter {
-  feedId?: string;
-  folderId?: string;
+export interface RiverFilter extends Scope {
   unread?: boolean;
   saved?: boolean;
   q?: string;
@@ -57,6 +56,27 @@ export function postsQuery(filter: RiverFilter) {
 }
 
 export type Pages = InfiniteData<PostPage, string | null>;
+
+/**
+ * A river with `change` applied to every post. A page none of whose posts
+ * changed, and a river none of whose pages did, stay the same objects, so
+ * only what shows a changed post re-renders.
+ */
+export function mapPosts(river: Pages, change: (post: PostSummary) => PostSummary): Pages {
+  let riverChanged = false;
+  const pages = river.pages.map((page) => {
+    let changed = false;
+    const items = page.items.map((post) => {
+      const next = change(post);
+      if (next !== post) changed = true;
+      return next;
+    });
+    if (!changed) return page;
+    riverChanged = true;
+    return { ...page, items };
+  });
+  return riverChanged ? { ...river, pages } : river;
+}
 
 /** The river's post ids in order. Re-renders only when the ids change. */
 export function useRiverPostIds(filter: RiverFilter) {

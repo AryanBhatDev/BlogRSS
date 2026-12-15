@@ -9,10 +9,8 @@ import { useFolderName } from "@/lib/queries/folders";
 import { postKey } from "@/lib/queries/post";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
-import { type View, viewAt } from "@/lib/views";
+import { feedHref, folderHref, postIdAt, type View, viewAt } from "@/lib/views";
 import { useCurrentPath } from "./current-path";
-
-const POST_PATH = /^\/posts\/([^/]+)$/;
 
 /** Pages that aren't a river or a post: just their name. */
 const PAGES: Record<string, string> = {
@@ -27,13 +25,9 @@ const PAGES: Record<string, string> = {
  */
 export function Breadcrumb() {
   useRenderCount("Breadcrumb");
-  const postId = useCurrentPath((path) => POST_PATH.exec(path)?.[1] ?? null);
+  const postId = useCurrentPath(postIdAt);
   const page = useCurrentPath((path) => PAGES[path] ?? null);
-  // A string, so the store hands back the same value until the view changes.
-  const key = useCurrentPath((path, query) =>
-    JSON.stringify(viewAt(path, query) ?? { kind: "all" }),
-  );
-  const view = JSON.parse(key) as View;
+  const view: View = useCurrentPath((path, query) => viewAt(path, query) ?? { kind: "all" });
   if (postId) return <PostBreadcrumb postId={postId} />;
   return (
     <nav aria-label="Breadcrumb" className="min-w-0">
@@ -59,14 +53,14 @@ export function Breadcrumb() {
               <>
                 <Parent href="/">All</Parent>
                 <FeedFolderCrumb feedId={view.feedId} />
-                <Parent href={`/feeds/${view.feedId}`}>
+                <Parent href={feedHref(view.feedId)}>
                   <FeedName feedId={view.feedId} />
                 </Parent>
               </>
             ) : view.folderId ? (
               <>
                 <Parent href="/">All</Parent>
-                <Parent href={`/folders/${view.folderId}`}>
+                <Parent href={folderHref(view.folderId)}>
                   <FolderName folderId={view.folderId} />
                 </Parent>
               </>
@@ -113,7 +107,7 @@ function FeedFolderCrumb({ feedId }: { feedId: string }) {
   const folderId = useSubscriptions((subs) => subs.find((s) => s.feed.id === feedId)?.folderId);
   const name = useFolderName(folderId ?? "");
   if (!folderId || !name) return null;
-  return <Parent href={`/folders/${folderId}`}>{name}</Parent>;
+  return <Parent href={folderHref(folderId)}>{name}</Parent>;
 }
 
 function FeedName({ feedId }: { feedId: string }) {
@@ -157,7 +151,7 @@ function PostBreadcrumb({ postId }: { postId: string }) {
             </li>
             <li className="min-w-0">
               <Link
-                href={`/feeds/${feedId}`}
+                href={feedHref(feedId)}
                 dir="auto"
                 className="crumb-link text-text-3 block truncate rounded-xs"
               >

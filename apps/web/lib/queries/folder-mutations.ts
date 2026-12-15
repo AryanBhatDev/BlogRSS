@@ -1,7 +1,8 @@
 import type { Folder, Subscription } from "@repo/api-types";
+import type { FolderRequest } from "@repo/api-types/requests";
 import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/browser";
-import { ApiError } from "@/lib/api/client";
+import { goneAlready } from "@/lib/api/client";
 import { FOLDERS_KEY } from "./folders";
 import { refreshFolderRivers } from "./subscription-mutations";
 import { SUBSCRIPTIONS_KEY } from "./subscriptions";
@@ -20,7 +21,7 @@ const byName = (a: Folder, b: Folder) => a.name.toLowerCase().localeCompare(b.na
 export function useCreateFolder() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (name: string) => api.post<Folder>("/folders", { name }),
+    mutationFn: (name: string) => api.post<Folder>("/folders", { name } satisfies FolderRequest),
     onSuccess: (folder) => putFolder(queryClient, folder),
   });
 }
@@ -28,7 +29,8 @@ export function useCreateFolder() {
 export function useRenameFolder(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (name: string) => api.patch<Folder>(`/folders/${id}`, { name }),
+    mutationFn: (name: string) =>
+      api.patch<Folder>(`/folders/${id}`, { name } satisfies FolderRequest),
     onSuccess: (folder) => putFolder(queryClient, folder),
   });
 }
@@ -37,11 +39,7 @@ export function useRenameFolder(id: string) {
 export function useDeleteFolder(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      api.delete<void>(`/folders/${id}`).catch((error) => {
-        // Already deleted, in another tab perhaps: what the reader asked for.
-        if (!(error instanceof ApiError && error.status === 404)) throw error;
-      }),
+    mutationFn: () => api.delete<void>(`/folders/${id}`).catch(goneAlready),
     onSuccess: () => {
       queryClient.setQueryData<Subscription[]>(SUBSCRIPTIONS_KEY, (subs) =>
         subs?.map((s) => (s.folderId === id ? { ...s, folderId: null } : s)),

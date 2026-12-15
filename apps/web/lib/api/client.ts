@@ -27,6 +27,14 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * For a delete: a 404 means it's already gone (in another tab, perhaps),
+ * which is what the reader asked for. Any other error is thrown on.
+ */
+export function goneAlready(error: unknown): void {
+  if (!(error instanceof ApiError && error.status === 404)) throw error;
+}
+
 export interface ApiClientOptions {
   fetch?: typeof fetch;
   /** The session is gone: send the reader to login. */

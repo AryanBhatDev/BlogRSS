@@ -8,6 +8,7 @@ import { useNeighbours } from "@/lib/queries/river-place";
 import { useRenderCount } from "@/lib/render-probe";
 import { useShortcutName, useShortcuts } from "@/lib/shortcuts";
 import "./reading-tools.css";
+import { postHref } from "@/lib/views";
 
 /**
  * The posts before and after this one in the river it was opened from, at
@@ -20,7 +21,7 @@ export function PostNav({ id }: { id: string }) {
   const [opening, startOpening] = useTransition();
   const open = (post: { id: string } | null) => {
     // One at a time: a second press would open the same post again.
-    if (post && !opening) startOpening(() => router.push(`/posts/${post.id}`));
+    if (post && !opening) startOpening(() => router.push(postHref(post.id)));
   };
   const previousKey = useShortcutName("k");
   const nextKey = useShortcutName("j");
@@ -34,7 +35,7 @@ export function PostNav({ id }: { id: string }) {
     >
       {previous && (
         <Link
-          href={`/posts/${previous.id}`}
+          href={postHref(previous.id)}
           aria-keyshortcuts={previousKey}
           className="post-nav-link"
         >
@@ -51,7 +52,7 @@ export function PostNav({ id }: { id: string }) {
       )}
       {next && (
         <Link
-          href={`/posts/${next.id}`}
+          href={postHref(next.id)}
           aria-keyshortcuts={nextKey}
           className="post-nav-link col-start-2 items-end text-end"
         >

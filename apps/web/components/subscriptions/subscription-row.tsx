@@ -6,13 +6,14 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/kit/confirm-dialog";
 import { Menu, MenuChoices, MenuItem, MenuSeparator } from "@/components/kit/menu";
 import { isTruncated, Tooltip } from "@/components/kit/tooltip";
-import { setFolderOpen } from "@/components/shell/open-folders";
 import { errorMessage } from "@/lib/api/error-message";
 import { usedKeyboard } from "@/lib/input-modality";
+import { setFolderOpen } from "@/lib/open-folders";
 import { useFolders } from "@/lib/queries/folders";
 import { useUnsubscribe, useUpdateSubscription } from "@/lib/queries/subscription-mutations";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
+import { feedHref } from "@/lib/views";
 import { ColourPicker } from "./colour-picker";
 import { FeedStatus } from "./feed-status";
 import { MoreIcon } from "./more-icon";
@@ -122,7 +123,7 @@ export function SubscriptionRow({ id, folderId, announce, onRemoved }: Subscript
             <Tooltip label={sub.title} when={() => isTruncated(titleRef.current)}>
               <Link
                 ref={titleRef}
-                href={`/feeds/${sub.feedId}`}
+                href={feedHref(sub.feedId)}
                 dir="auto"
                 className="sub-title truncate"
               >

@@ -5,13 +5,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { River } from "@/components/river/river";
 import { postsQuery, type RiverFilter } from "@/lib/queries/posts";
-import { type SearchScope, searchHref } from "@/lib/views";
+import { type Scope, searchHref } from "@/lib/views";
 import { ScopeSelect } from "./scope-select";
 import { SearchBox } from "./search-box";
 import { useScopeName } from "./use-search-scope";
 
 /** The search page: what the search covers, then its results as a river. */
-export function SearchView({ query, scope }: { query: string; scope: SearchScope }) {
+export function SearchView({ query, scope }: { query: string; scope: Scope }) {
   const filter = { ...scope, q: query };
   return (
     <>
@@ -58,7 +58,7 @@ function ResultStatus({ filter, query }: { filter: RiverFilter; query: string })
   );
 }
 
-function NoMatches({ query, scope }: { query: string; scope: SearchScope }) {
+function NoMatches({ query, scope }: { query: string; scope: Scope }) {
   const name = useScopeName(scope);
   return (
     <Teaching title={`No posts ${name ? `in ${name} ` : ""}match ${query}`}>

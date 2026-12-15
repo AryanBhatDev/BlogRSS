@@ -1,7 +1,10 @@
+import type { RiverFilter } from "@/lib/queries/posts";
+
 /**
  * The river's views, each one a URL (so it survives a reload and can be
  * shared): `/`, `/unread`, `/saved`, `/feeds/:feedId`, `/folders/:folderId`,
- * and `/search?q=…`, which `feedId` or `folderId` narrows.
+ * and `/search?q=…`, which `feedId` or `folderId` narrows. A post is
+ * `/posts/:postId`. Every one of these URLs is built and read here.
  */
 export type View =
   | { kind: "all" }
@@ -9,16 +12,29 @@ export type View =
   | { kind: "saved" }
   | { kind: "feed"; feedId: string }
   | { kind: "folder"; folderId: string }
-  | ({ kind: "search" } & SearchScope);
+  | ({ kind: "search" } & Scope);
 
-/** What a search covers: one feed, one folder, or (empty) every blog. */
-export interface SearchScope {
+/**
+ * Which blogs something covers (a search, a river, "Mark all as read"): one
+ * feed, one folder, or (empty) every blog.
+ */
+export interface Scope {
   feedId?: string;
   folderId?: string;
 }
 
 const FEED_PATH = /^\/feeds\/([^/]+)$/;
 const FOLDER_PATH = /^\/folders\/([^/]+)$/;
+const POST_PATH = /^\/posts\/([^/]+)$/;
+
+export const feedHref = (feedId: string) => `/feeds/${feedId}`;
+export const folderHref = (folderId: string) => `/folders/${folderId}`;
+export const postHref = (postId: string) => `/posts/${postId}`;
+
+/** The post open at this path, if any. */
+export function postIdAt(path: string): string | null {
+  return POST_PATH.exec(path)?.[1] ?? null;
+}
 
 /** The view at this path and query string, or null for pages that aren't a river. */
 export function viewAt(path: string, query = ""): View | null {
@@ -37,14 +53,14 @@ export function viewAt(path: string, query = ""): View | null {
 }
 
 /** A scope from a URL's values. A feed wins over a folder. */
-export function scopeOf(feedId?: string | null, folderId?: string | null): SearchScope {
+export function scopeOf(feedId?: string | null, folderId?: string | null): Scope {
   if (feedId) return { feedId };
   if (folderId) return { folderId };
   return {};
 }
 
 /** What a search started from this view covers: the feed or folder on screen, else everything. */
-export function searchScope(view: View | null): SearchScope {
+export function searchScope(view: View | null): Scope {
   switch (view?.kind) {
     case "feed":
       return { feedId: view.feedId };
@@ -58,7 +74,7 @@ export function searchScope(view: View | null): SearchScope {
 }
 
 /** The search view's URL. */
-export function searchHref(q: string, scope: SearchScope): string {
+export function searchHref(q: string, scope: Scope): string {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
   if (scope.feedId) params.set("feedId", scope.feedId);
@@ -68,20 +84,20 @@ export function searchHref(q: string, scope: SearchScope): string {
 }
 
 /**
- * What "Mark all as read" marks in a view, as the body of POST
- * /posts/mark-read, or null where it doesn't apply (Saved).
+ * What "Mark all as read" covers in a view, and the river on screen there
+ * (whose newest post is the last one the reader has seen); null where it
+ * doesn't apply (Saved, a search, a post).
  */
-export function markReadScope(
-  view: View | null,
-): Record<string, never> | { feedId: string } | { folderId: string } | null {
+export function markReadTarget(view: View | null): { scope: Scope; river: RiverFilter } | null {
   switch (view?.kind) {
     case "all":
+      return { scope: {}, river: {} };
     case "unread":
-      return {};
+      return { scope: {}, river: { unread: true } };
     case "feed":
-      return { feedId: view.feedId };
+      return { scope: { feedId: view.feedId }, river: { feedId: view.feedId } };
     case "folder":
-      return { folderId: view.folderId };
+      return { scope: { folderId: view.folderId }, river: { folderId: view.folderId } };
     default:
       return null;
   }
