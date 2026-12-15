@@ -16,6 +16,17 @@
   }
 }
 
+/* The bar a new post arrives with, in its feed's colour. Only its opacity
+   animates (arrival-motion.ts). */
+.river-row[data-post-id]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 2px 0 0 var(--river-feed);
+  opacity: 0;
+  pointer-events: none;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .river-row:not([data-skeleton-row]):hover {
     background-color: var(--bg-hover);
@@ -88,5 +99,74 @@
 @media (prefers-reduced-motion: reduce) {
   .river-bar {
     animation-play-state: paused;
+  }
+}
+
+/* "3 new posts": floats over the top of the river and takes no space in it,
+   so its arrival moves nothing. */
+.river-new {
+  position: sticky;
+  top: var(--space-3);
+  z-index: var(--z-raised);
+  display: flex;
+  justify-content: center;
+  height: 0;
+  /* Rests below the first row's title, so the title stays readable. */
+  margin-block: 36px -36px;
+}
+
+.river-new-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 28px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-full);
+  background-color: var(--bg-3);
+  box-shadow: var(--elev-2);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 510;
+  color: var(--text-1);
+  white-space: nowrap;
+  user-select: none;
+  transition:
+    opacity var(--dur-pop) var(--ease-out),
+    translate var(--dur-pop) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+@starting-style {
+  .river-new-pill {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+/* A 44px touch target around the 28px pill. */
+.river-new-pill::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+
+.river-new-pill:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .river-new-pill:hover {
+    background-image: linear-gradient(var(--bg-hover), var(--bg-hover));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .river-new-pill {
+    transition: opacity var(--dur-pop) var(--ease-out);
+  }
+
+  .river-new-pill:active {
+    transform: none;
   }
 }

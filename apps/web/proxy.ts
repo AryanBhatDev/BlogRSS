@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { returnPath } from "@/lib/api/return-path";
 import { PATH_HEADER } from "@/lib/path-header";
+import { PREFERENCES_COOKIE, PREFERENCES_MAX_AGE } from "@/lib/preferences";
 
 // Pages anyone can open. Every other page needs a session.
 const AUTH_PAGES = ["/login", "/register"];
@@ -36,6 +37,17 @@ export function proxy(request: NextRequest) {
   // Never keep a signed-in page where the back button could show it later.
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Cache-Control", "private, no-store");
+  // Safari keeps a cookie set by a script for only 7 days, so send it back as
+  // the server's own. Only when a page loads: a prefetch could answer late
+  // and undo what the reader has just changed.
+  const preferences = request.cookies.get(PREFERENCES_COOKIE);
+  if (preferences && request.headers.get("sec-fetch-dest") === "document") {
+    response.cookies.set(PREFERENCES_COOKIE, preferences.value, {
+      maxAge: PREFERENCES_MAX_AGE,
+      path: "/",
+      sameSite: "lax",
+    });
+  }
   return response;
 }
 

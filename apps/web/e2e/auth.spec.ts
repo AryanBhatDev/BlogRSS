@@ -24,9 +24,14 @@ async function logIn(page: Page, reader: Pick<Reader, "email" | "password">) {
 // Next.js also keeps a role="alert" route announcer, outside main.
 const formError = (page: Page) => page.getByRole("main").getByRole("alert");
 
-// Every signed-in page has the shell, with its way to sign out.
-const signedIn = (page: Page, _reader: Reader) =>
-  expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+// Every signed-in page has the shell, with its way to the settings.
+const settingsLink = (page: Page) => page.getByRole("link", { name: "Settings" });
+const signedIn = (page: Page, _reader: Reader) => expect(settingsLink(page)).toBeVisible();
+
+async function signOut(page: Page) {
+  await settingsLink(page).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+}
 
 test("a visitor registers, signs out and logs back in", async ({ page, expectAccessible }) => {
   const reader = newReader();
@@ -37,17 +42,14 @@ test("a visitor registers, signs out and logs back in", async ({ page, expectAcc
   await expect(page).toHaveURL("/");
   await signedIn(page, reader);
   await expectAccessible(page);
-  await page.goto("/?page=2");
-  await signedIn(page, reader);
-
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
   await expect(page).toHaveURL(/\/login/);
   await expectAccessible(page);
 
   // Back goes to an earlier signed-in page, which now asks for a login.
   await page.goBack();
   await expect(page).toHaveURL(/\/login\?next=%2F$/);
-  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+  await expect(settingsLink(page)).toHaveCount(0);
   await page.goto("/");
   await expect(page).toHaveURL(/\/login\?next=%2F$/);
 
@@ -103,7 +105,7 @@ test("register and login show the API's errors next to the form", async ({ page 
 
   await register(page, reader);
   await signedIn(page, reader);
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
 
   await page.getByRole("link", { name: "Create an account" }).click();
   await register(page, reader);

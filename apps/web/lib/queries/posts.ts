@@ -28,22 +28,32 @@ function search(filter: RiverFilter, cursor: string | null): string {
   return params.toString();
 }
 
+/** One page of a river; a null cursor is the newest. */
+export function fetchPosts(filter: RiverFilter, cursor: string | null) {
+  return api.get<PostPage>(`/posts?${search(filter, cursor)}`);
+}
+
 /** A river's pages, newest first, fetched one `nextCursor` at a time. */
 export function postsQuery(filter: RiverFilter) {
   return infiniteQueryOptions({
     queryKey: [...POSTS_KEY, filter],
-    queryFn: ({ pageParam }) => api.get<PostPage>(`/posts?${search(filter, pageParam)}`),
+    queryFn: ({ pageParam }) => fetchPosts(filter, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
-    // Read and saved state can change in another tab: refresh when the
-    // reader comes back. (Refetching re-reads every loaded page.)
+    // The list never moves under the reader, so nothing refetches it in the
+    // background: polling holds new posts back and refreshes listed ones
+    // (arrivals.ts). Only an explicit invalidation re-reads the pages, or
+    // coming back to Unread or Saved, whose posts change as the reader reads.
     staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMount: (query) => Boolean(filter.unread || filter.saved) || query.state.isInvalidated,
     // One quick retry, then the river says what went wrong.
     retry: 1,
   });
 }
 
-type Pages = InfiniteData<PostPage, string | null>;
+export type Pages = InfiniteData<PostPage, string | null>;
 
 /** The river's post ids in order. Re-renders only when the ids change. */
 export function useRiverPostIds(filter: RiverFilter) {

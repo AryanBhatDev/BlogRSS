@@ -1,10 +1,11 @@
-/* DESIGN-DIRECTIONS.md 4.7. Shown only where there is likely a keyboard. */
+/* DESIGN-DIRECTIONS.md 4.7. Shown only where there is likely a keyboard,
+   and not once the reader turns shortcuts off in Settings. */
 .kit-kbd {
   display: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .kit-kbd {
+  :root:not([data-shortcuts="off"]) .kit-kbd {
     display: inline-grid;
     place-items: center;
     min-width: 20px;
