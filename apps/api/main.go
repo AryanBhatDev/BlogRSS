@@ -29,7 +29,7 @@ type apiConfig struct {
 	// FeedRefresh, when set (development and e2e tests only), replaces every
 	// feed's own fetch schedule with this fixed interval.
 	FeedRefresh time.Duration
-	// Now is the login rate limit\'s clock. Nil means time.Now; tests set it.
+	// Now is the login rate limit's clock. Nil means time.Now; tests set it.
 	Now func() time.Time
 }
 

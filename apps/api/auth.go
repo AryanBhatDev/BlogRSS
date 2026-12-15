@@ -23,6 +23,8 @@ const (
 	refreshTokenTTL   = 30 * 24 * time.Hour
 	accessCookieName  = "blogrss_access"
 	refreshCookieName = "blogrss_refresh"
+	csrfCookieName    = "blogrss_csrf"
+	csrfHeaderName    = "X-CSRF-Token"
 	refreshCookiePath = "/api/v1/auth"
 	// The whole site, so the web app's server can tell a reader is signed in.
 	accessCookiePath   = "/"
@@ -104,14 +106,13 @@ func (apiCfg *apiConfig) parseAccessToken(raw string) (uuid.UUID, error) {
 	return id, nil
 }
 
-// newRefreshToken returns a random opaque token and the hash that is stored.
-func newRefreshToken() (raw, hash string, err error) {
+// randomToken returns 32 random bytes as text.
+func randomToken() (string, error) {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
-		return "", "", err
+		return "", err
 	}
-	raw = base64.RawURLEncoding.EncodeToString(b)
-	return raw, hashToken(raw), nil
+	return base64.RawURLEncoding.EncodeToString(b), nil
 }
 
 func hashToken(raw string) string {
@@ -119,40 +120,49 @@ func hashToken(raw string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// startSession issues an access token and a refresh token in the given
-// family (a new one at login) and sets both cookies.
-func (apiCfg *apiConfig) startSession(ctx context.Context, w http.ResponseWriter, r *http.Request, userID, familyID uuid.UUID) error {
-	access, err := apiCfg.issueAccessToken(userID)
+// startSession stores a new refresh token and sets the session cookies.
+func (apiCfg *apiConfig) startSession(ctx context.Context, w http.ResponseWriter, r *http.Request, userID uuid.UUID) error {
+	refresh, err := randomToken()
 	if err != nil {
 		return err
 	}
-	raw, hash, err := newRefreshToken()
-	if err != nil {
-		return err
-	}
-	expires := time.Now().Add(refreshTokenTTL)
 	err = apiCfg.DB.CreateRefreshToken(ctx, database.CreateRefreshTokenParams{
 		ID:        uuid.New(),
 		UserID:    userID,
-		FamilyID:  familyID,
-		TokenHash: hash,
-		ExpiresAt: expires,
+		TokenHash: hashToken(refresh),
+		ExpiresAt: time.Now().Add(refreshTokenTTL),
 		UserAgent: truncateString(r.UserAgent(), 255),
 	})
 	if err != nil {
 		return err
 	}
+	csrf, err := randomToken()
+	if err != nil {
+		return err
+	}
+	return apiCfg.setSessionCookies(w, userID, refresh, csrf)
+}
+
+// setSessionCookies sets a new access token and the given refresh and CSRF tokens.
+func (apiCfg *apiConfig) setSessionCookies(w http.ResponseWriter, userID uuid.UUID, refresh, csrf string) error {
+	access, err := apiCfg.issueAccessToken(userID)
+	if err != nil {
+		return err
+	}
 	apiCfg.setCookie(w, accessCookieName, access, accessCookiePath, accessTokenTTL)
-	apiCfg.setCookie(w, refreshCookieName, raw, refreshCookiePath, refreshTokenTTL)
+	apiCfg.setCookie(w, refreshCookieName, refresh, refreshCookiePath, refreshTokenTTL)
+	apiCfg.setCookie(w, csrfCookieName, csrf, "/", refreshTokenTTL)
 	return nil
 }
 
 func (apiCfg *apiConfig) clearSession(w http.ResponseWriter) {
 	apiCfg.setCookie(w, accessCookieName, "", accessCookiePath, -1)
 	apiCfg.setCookie(w, refreshCookieName, "", refreshCookiePath, -1)
+	apiCfg.setCookie(w, csrfCookieName, "", "/", -1)
 }
 
-// setCookie sets an httpOnly, SameSite=Lax cookie. A negative maxAge deletes it.
+// setCookie sets a SameSite=Lax cookie, httpOnly except for the CSRF token,
+// which the web app reads. A negative maxAge deletes it.
 func (apiCfg *apiConfig) setCookie(w http.ResponseWriter, name, value, path string, maxAge time.Duration) {
 	seconds := int(maxAge / time.Second)
 	if maxAge < 0 {
@@ -163,7 +173,7 @@ func (apiCfg *apiConfig) setCookie(w http.ResponseWriter, name, value, path stri
 		Value:    value,
 		Path:     path,
 		MaxAge:   seconds,
-		HttpOnly: true,
+		HttpOnly: name != csrfCookieName,
 		Secure:   apiCfg.SecureCookies,
 		SameSite: http.SameSiteLaxMode,
 	})

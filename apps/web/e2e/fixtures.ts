@@ -59,6 +59,19 @@ export const test = base.extend<Fixtures>({
     await use({ "X-Forwarded-For": ip, ...extraHTTPHeaders });
   },
 
+  // page.request writes to the API as the app does, repeating the CSRF cookie.
+  page: async ({ page, context }, use) => {
+    for (const method of ["post", "put", "patch", "delete"] as const) {
+      const send = page.request[method].bind(page.request);
+      page.request[method] = async (url, options) => {
+        const csrf = (await context.cookies()).find((c) => c.name === "blogrss_csrf");
+        const headers = { ...(csrf && { "X-CSRF-Token": csrf.value }), ...options?.headers };
+        return send(url, { ...options, headers });
+      };
+    }
+    await use(page);
+  },
+
   // biome-ignore lint/correctness/noEmptyPattern: Playwright reads fixture dependencies from this pattern.
   expectAccessible: async ({}, use) => {
     await use(async (page, widths = WIDTHS) => {

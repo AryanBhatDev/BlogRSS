@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, createApiClient } from "./client";
 
 // A stand-in for the Go API behind the /api proxy, answering the way
 // apps/api/handler_auth.go and middleware.go do: 401 with { error } when the
-// access token is missing or expired, and a refresh token that works once.
+// access token is missing or expired.
 function fakeApi() {
   let accessValid = false;
   let refreshValid = true;
@@ -20,12 +20,7 @@ function fakeApi() {
     await new Promise((r) => setTimeout(r, 1));
     if (path === "/api/v1/auth/refresh") {
       if (!refreshValid) return json(401, { error: "Session is invalid or has expired" });
-      // Each refresh token works once; a second use revokes the session.
-      refreshValid = false;
       accessValid = true;
-      queueMicrotask(() => {
-        refreshValid = true;
-      });
       return json(200, { id: "u1", name: "Ada", email: "ada@example.com" });
     }
     if (path === "/api/v1/auth/login") {
@@ -54,7 +49,60 @@ function fakeApi() {
   };
 }
 
+/** The page's cookies, as a script sees them. */
+const setCookies = (cookie: string) => vi.stubGlobal("document", { cookie });
+afterEach(() => vi.unstubAllGlobals());
+
 describe("the API client", () => {
+  it("sends the CSRF token with every write, and not with a read", async () => {
+    setCookies("blogrss_prefs=moss; blogrss_csrf=t0k-en_");
+    const api = fakeApi();
+    const client = createApiClient({ fetch: api.fetch, onSessionLost: vi.fn() });
+    const sentToken = () =>
+      new Headers(vi.mocked(api.fetch).mock.lastCall?.[1]?.headers).get("X-CSRF-Token");
+
+    await client.get("/folders");
+    expect(sentToken()).toBeNull();
+    for (const write of [
+      () => client.post("/folders", { name: "News" }),
+      () => client.post("/opml", new Blob(["<opml/>"])),
+      () => client.put("/posts/p1/read"),
+      () => client.patch("/folders/f1", { name: "Later" }),
+      () => client.delete("/folders/f1"),
+      () => client.post("/auth/logout"),
+    ]) {
+      await write();
+      expect(sentToken()).toBe("t0k-en_");
+    }
+  });
+
+  it("renews the session when the CSRF token is gone, then sends the new one", async () => {
+    setCookies("");
+    const sent: string[] = [];
+    const client = createApiClient({
+      fetch: async (input, init) => {
+        const token = new Headers(init?.headers).get("X-CSRF-Token");
+        sent.push(`${input} ${token}`);
+        if (input === "/api/v1/auth/refresh") {
+          setCookies("blogrss_csrf=new");
+          return new Response("{}");
+        }
+        return token === "new"
+          ? new Response(null, { status: 204 })
+          : new Response('{"error":"CSRF token is missing or wrong"}', { status: 403 });
+      },
+      onSessionLost: vi.fn(),
+    });
+
+    await client.put("/posts/p1/saved");
+
+    expect(sent).toEqual([
+      "/api/v1/posts/p1/saved null",
+      "/api/v1/auth/refresh null",
+      "/api/v1/posts/p1/saved new",
+    ]);
+  });
+
   it("renews an expired session once for every request in flight, then retries them", async () => {
     const api = fakeApi();
     const onSessionLost = vi.fn();

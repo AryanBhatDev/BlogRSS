@@ -1,12 +1,13 @@
 /**
  * The one way the browser talks to the API. Requests go to this site's own
  * /api/v1, which the web server proxies to the Go API, so the httpOnly
- * session cookies travel with them; the app never sees a token.
+ * session cookies travel with them; the app never sees those tokens. A write
+ * repeats the CSRF cookie in a header, which another site couldn't do.
  *
- * A 401 means the 15-minute access token has expired. The client renews the
- * session once (every request in flight waits on the same renewal, because a
- * refresh token used twice revokes the whole session) and retries. If the
- * session can't be renewed, it calls onSessionLost once.
+ * A 401 means the 15-minute access token has expired, a 403 that the CSRF
+ * cookie is gone. The client renews the session once (every request in flight
+ * waits on the same renewal) and retries. If the session can't be renewed, it
+ * calls onSessionLost once.
  */
 
 export class ApiError extends Error {
@@ -29,7 +30,7 @@ export interface ApiClientOptions {
 
 const BASE = "/api/v1";
 // Endpoints whose 401 means "wrong credentials" or "no session", not "renew".
-const NO_RENEW = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"];
+const NO_RENEW = ["/auth/login", "/auth/register", "/auth/refresh"];
 
 export function createApiClient({ fetch: fetchImpl = fetch, onSessionLost }: ApiClientOptions) {
   let renewing: Promise<boolean> | null = null;
@@ -38,9 +39,13 @@ export function createApiClient({ fetch: fetchImpl = fetch, onSessionLost }: Api
   function send(method: string, path: string, body?: unknown, signal?: AbortSignal) {
     // A file goes as it is, with its own type.
     const json = body !== undefined && !(body instanceof Blob);
+    const headers: Record<string, string> = {};
+    if (json) headers["Content-Type"] = "application/json";
+    const csrf = csrfToken();
+    if (method !== "GET" && csrf) headers["X-CSRF-Token"] = csrf;
     return fetchImpl(BASE + path, {
       method,
-      headers: json ? { "Content-Type": "application/json" } : undefined,
+      headers,
       body: json ? JSON.stringify(body) : (body as Blob | undefined),
       credentials: "same-origin",
       signal,
@@ -54,7 +59,7 @@ export function createApiClient({ fetch: fetchImpl = fetch, onSessionLost }: Api
 
   /** Renews the session; concurrent callers share one refresh. */
   function renew(): Promise<boolean> {
-    renewing ??= withTabLock(refresh).finally(() => {
+    renewing ??= refresh().finally(() => {
       renewing = null;
     });
     return renewing;
@@ -68,7 +73,7 @@ export function createApiClient({ fetch: fetchImpl = fetch, onSessionLost }: Api
     signal?: AbortSignal,
   ): Promise<Response> {
     let res = await send(method, path, body, signal);
-    if (res.status === 401 && !NO_RENEW.includes(path)) {
+    if ((res.status === 401 || res.status === 403) && !NO_RENEW.includes(path)) {
       if (await renew()) {
         res = await send(method, path, body, signal);
       } else {
@@ -116,10 +121,7 @@ async function toError(res: Response): Promise<ApiError> {
   return new ApiError(message, res.status, retryAfter);
 }
 
-// Tabs share the session cookies, so two tabs refreshing at once would use
-// one refresh token twice. Run refreshes one at a time across tabs: the
-// second reads the cookie the first one rotated.
-function withTabLock<T>(fn: () => Promise<T>): Promise<T> {
-  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
-  return locks ? (locks.request("blogrss-session-refresh", fn) as Promise<T>) : fn();
+function csrfToken(): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  return document.cookie.match(/(?:^|; )blogrss_csrf=([^;]+)/)?.[1];
 }

@@ -70,11 +70,9 @@ type PostState struct {
 type RefreshToken struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID
-	FamilyID  uuid.UUID
 	TokenHash string
 	CreatedAt time.Time
 	ExpiresAt time.Time
-	RevokedAt sql.NullTime
 	UserAgent string
 }
 

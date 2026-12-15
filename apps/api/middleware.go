@@ -43,6 +43,23 @@ func (apiCfg *apiConfig) middleware(handler authedHandler) http.HandlerFunc {
 	}
 }
 
+// requireCSRFToken turns down a write unless its X-CSRF-Token header repeats
+// the CSRF cookie: another site can make the browser send our cookies, but it
+// can't read them.
+func requireCSRFToken(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case "POST", "PUT", "PATCH", "DELETE":
+			cookie, err := r.Cookie(csrfCookieName)
+			if err != nil || cookie.Value == "" || r.Header.Get(csrfHeaderName) != cookie.Value {
+				respondWithError(w, 403, "CSRF token is missing or wrong")
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // ipRateLimiter allows each client IP a steady rate of requests with a burst.
 // It guards the auth endpoints against password guessing.
 type ipRateLimiter struct {
