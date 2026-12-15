@@ -15,6 +15,7 @@ export function Breadcrumb() {
   useRenderCount("Breadcrumb");
   const feedId = useCurrentPath((path) => FEED_PATH.exec(path)?.[1] ?? null);
   const postId = useCurrentPath((path) => POST_PATH.exec(path)?.[1] ?? null);
+  const settings = useCurrentPath((path) => path === "/settings");
   if (postId) return <PostBreadcrumb postId={postId} />;
   return (
     <nav aria-label="Breadcrumb" className="min-w-0">
@@ -36,7 +37,7 @@ export function Breadcrumb() {
         ) : (
           <li>
             <span aria-current="page" className="text-text-1 font-medium">
-              All
+              {settings ? "Settings" : "All"}
             </span>
           </li>
         )}
