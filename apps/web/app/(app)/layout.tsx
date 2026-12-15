@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AddBlog } from "@/components/add-blog/add-blog";
 import { Providers } from "@/components/providers";
+import { SearchLink } from "@/components/search/search-link";
 import { Breadcrumb } from "@/components/shell/breadcrumb";
 import { CurrentPathProvider } from "@/components/shell/current-path";
 import { SettingsIcon } from "@/components/shell/settings-icon";
@@ -50,6 +51,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
                   <MarkAllRead />
                   <AddBlog />
                   {/* Phones have no sidebar until the drawer (#12). */}
+                  <SearchLink />
                   <Link
                     href="/settings"
                     aria-label="Settings"

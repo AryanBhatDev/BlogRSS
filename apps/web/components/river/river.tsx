@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type RiverFilter, useRiverPostIds } from "@/lib/queries/posts";
 import { useRememberRiver } from "@/lib/queries/river-place";
 import { useRenderCount } from "@/lib/render-probe";
@@ -19,9 +19,12 @@ import { scrollParent } from "./scroll-parent";
 export function River({
   filter,
   emptyText = "No posts here yet.",
+  empty,
 }: {
   filter: RiverFilter;
   emptyText?: string;
+  /** Shown instead of emptyText's line, for an empty state of its own. */
+  empty?: ReactNode;
 }) {
   useRenderCount("River");
   useRememberRiver(filter);
@@ -43,7 +46,7 @@ export function River({
     <>
       <NewPosts filter={filter} onShow={arrival.prepare} />
       {ids.length === 0 ? (
-        <RiverEmpty text={emptyText} />
+        (empty ?? <RiverEmpty text={emptyText} />)
       ) : (
         // Focusable by script only: focus lands here when the pill goes away.
         <ul ref={arrival.listRef} aria-label="Posts" tabIndex={-1} className="outline-none">

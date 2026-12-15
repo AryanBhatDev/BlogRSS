@@ -1,11 +1,11 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, type ReactNode, useContext, useLayoutEffect, useState } from "react";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
 
-type PathStore = StoreApi<{ path: string }>;
+type PathStore = StoreApi<{ path: string; query: string }>;
 
 // The store instance never changes, so this context never re-renders anyone.
 const PathContext = createContext<PathStore | null>(null);
@@ -17,16 +17,17 @@ const PathContext = createContext<PathStore | null>(null);
  */
 export function CurrentPathProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const [store] = useState(() => createStore(() => ({ path: pathname })));
+  const query = useSearchParams().toString();
+  const [store] = useState(() => createStore(() => ({ path: pathname, query })));
   useLayoutEffect(() => {
-    store.setState({ path: pathname });
-  }, [store, pathname]);
+    store.setState({ path: pathname, query });
+  }, [store, pathname, query]);
   return <PathContext value={store}>{children}</PathContext>;
 }
 
-/** One value derived from the current path. */
-export function useCurrentPath<T>(select: (path: string) => T): T {
+/** One value derived from the current path (and its query string, without the "?"). */
+export function useCurrentPath<T>(select: (path: string, query: string) => T): T {
   const store = useContext(PathContext);
   if (!store) throw new Error("useCurrentPath needs a CurrentPathProvider");
-  return useStore(store, (s) => select(s.path));
+  return useStore(store, (s) => select(s.path, s.query));
 }
