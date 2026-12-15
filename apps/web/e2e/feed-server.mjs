@@ -148,9 +148,6 @@ const server = createServer(async (req, res) => {
 
     if (req.method === "GET" && path === "/health") return send(res, 200, text, "ok");
 
-    // A site that accepts the connection and never answers.
-    if (path === "/slow") return;
-
     if (req.method === "GET" && area === "feeds" && feeds.has(name) && !rest) {
       const feed = feeds.get(name);
       return send(res, 200, TYPES[feed.format], render(name, feed));

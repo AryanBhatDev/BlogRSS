@@ -178,7 +178,7 @@ test("a site that can't be reached, isn't public or is too slow says which", asy
   await page.unroute("**/api/v1/subscriptions");
 
   // The API gives a silent site 15 seconds; the dialog explains the wait.
-  await address.fill(`${FEEDS_ORIGIN}/slow`);
+  await address.fill(`${FEEDS_ORIGIN}/slow/site`);
   await submit.click();
   await expect(dialog(page).getByRole("status")).toContainText("Still waiting for the site");
   await expect(alert).toHaveText("The site took too long to respond", { timeout: 30_000 });
@@ -188,7 +188,7 @@ test("cancelling while a blog is being looked up leaves nothing behind", async (
   await signUp(page);
   await page.goto("/");
   await page.getByRole("main").getByRole("button", { name: "Add blog" }).click();
-  await dialog(page).getByLabel("Website or feed address").fill(`${FEEDS_ORIGIN}/slow`);
+  await dialog(page).getByLabel("Website or feed address").fill(`${FEEDS_ORIGIN}/slow/site`);
   await dialog(page).getByRole("button", { name: "Add blog" }).click();
   await dialog(page).getByRole("button", { name: "Cancel" }).click();
   await expect(dialog(page)).toBeHidden();
