@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import { type RiverFilter, useRiverPostIds } from "@/lib/queries/posts";
+import { useRememberRiver } from "@/lib/queries/river-place";
 import { useRenderCount } from "@/lib/render-probe";
 import { useArrivalMotion } from "./arrival-motion";
 import { NewPosts } from "./new-posts";
@@ -25,6 +26,7 @@ export function River({
   empty?: ReactNode;
 }) {
   useRenderCount("River");
+  useRememberRiver(filter);
   const query = useRiverPostIds(filter);
   const ids = query.data;
   const arrival = useArrivalMotion(ids);

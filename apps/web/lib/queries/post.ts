@@ -26,6 +26,20 @@ export function usePost<T>(id: string, select: (post: Post) => T): T | undefined
   return useQuery({ ...postQuery(id), select }).data;
 }
 
+/**
+ * Fetches the article from the post's own page. The post keeps its read and
+ * saved state, which may have changed while this was on its way.
+ */
+export function useLoadFullArticle(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<Post>(`/posts/${id}/full-content`),
+    onSuccess: ({ fullContent }) => {
+      queryClient.setQueryData<Post>(postKey(id), (old) => old && { ...old, fullContent });
+    },
+  });
+}
+
 type Patch = Partial<Pick<PostSummary, "readAt" | "savedAt">>;
 /** What a read or saved change needs to know about the post. */
 export type PostFlags = Pick<PostSummary, "id" | "feedId" | "readAt" | "savedAt">;
@@ -72,9 +86,9 @@ function useFlag(path: "read" | "saved", field: "readAt" | "savedAt") {
     mutationFn: ({ post, on }: { post: PostFlags; on: boolean }) =>
       on ? api.put(`/posts/${post.id}/${path}`) : api.delete(`/posts/${post.id}/${path}`),
     onMutate: async ({ post, on }) => {
-      // Cancelling puts back what the cache held when that fetch began: nothing,
-      // if the server's copy of the post arrived after it. Writing the post
-      // first makes it what is put back.
+      // Cancelling puts a query back as it was before the fetch. On a page
+      // load that can be before the server's post arrived. Writing the post
+      // first makes it what is put back, so the view never blinks out.
       queryClient.setQueryData<Post>(postKey(post.id), (shown) => shown);
       // An answer from before this change must not overwrite it.
       await Promise.all([
