@@ -13,6 +13,9 @@ import { useCurrentPath } from "./current-path";
 
 const POST_PATH = /^\/posts\/([^/]+)$/;
 
+/** Pages that aren't a river or a post: just their name. */
+const PAGES: Record<string, string> = { "/subscriptions": "Subscriptions" };
+
 /**
  * Where the reader is. Parents link back; the current page is last: All,
  * Unread, Saved, All / folder, All / feed, or All / folder / feed.
@@ -20,6 +23,7 @@ const POST_PATH = /^\/posts\/([^/]+)$/;
 export function Breadcrumb() {
   useRenderCount("Breadcrumb");
   const postId = useCurrentPath((path) => POST_PATH.exec(path)?.[1] ?? null);
+  const page = useCurrentPath((path) => PAGES[path] ?? null);
   // A string, so the store hands back the same value until the view changes.
   const key = useCurrentPath((path) => JSON.stringify(viewAt(path) ?? { kind: "all" }));
   const view = JSON.parse(key) as View;
@@ -44,7 +48,7 @@ export function Breadcrumb() {
           </>
         ) : (
           <Current>
-            {view.kind === "unread" ? "Unread" : view.kind === "saved" ? "Saved" : "All"}
+            {page ?? (view.kind === "unread" ? "Unread" : view.kind === "saved" ? "Saved" : "All")}
           </Current>
         )}
       </ol>
