@@ -1,0 +1,79 @@
+import AxeBuilder from "@axe-core/playwright";
+import { test as base, expect, type Page } from "@playwright/test";
+import { FEEDS_ORIGIN } from "./ports";
+
+export { expect };
+
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const WIDTHS = [1440, 390] as const;
+const SCHEMES = ["light", "dark"] as const;
+
+export type FeedFormat = "rss" | "atom" | "json";
+
+export interface FeedItem {
+  title: string;
+  /** Defaults to a page on the feed server. */
+  url?: string;
+  /** HTML. */
+  content?: string;
+  /** RFC 3339. Defaults to now. */
+  publishedAt?: string;
+}
+
+export interface Feeds {
+  /** The URL the API should be given to follow a feed. */
+  url(name: string): string;
+  /** A new, empty feed only this test uses; returns its name. */
+  create(format: FeedFormat, title?: string): Promise<string>;
+  /** Adds an item to the top of a feed while the test runs. */
+  publish(name: string, item: FeedItem): Promise<void>;
+}
+
+interface Fixtures {
+  /** Runs axe at 1440 and 390 wide, in light and dark, and expects no violations. */
+  expectAccessible: (page: Page) => Promise<void>;
+  feeds: Feeds;
+}
+
+export const test = base.extend<Fixtures>({
+  expectAccessible: async ({}, use) => {
+    await use(async (page) => {
+      const height = page.viewportSize()?.height ?? 900;
+      const found: string[] = [];
+      for (const width of WIDTHS) {
+        for (const colorScheme of SCHEMES) {
+          await page.setViewportSize({ width, height });
+          await page.emulateMedia({ colorScheme });
+          const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+          for (const v of violations) {
+            const targets = v.nodes.map((n) => n.target.join(" ")).join(", ");
+            found.push(`${width}px ${colorScheme}: ${v.id} (${v.impact}) ${v.help} at ${targets}`);
+          }
+        }
+      }
+      expect(found, "axe violations").toEqual([]);
+    });
+  },
+
+  feeds: async ({ request }, use, testInfo) => {
+    let n = 0;
+    await use({
+      url: (name) => `${FEEDS_ORIGIN}/feeds/${name}`,
+      async create(format, title) {
+        n += 1;
+        const name = `t${testInfo.testId}-${testInfo.repeatEachIndex}-${testInfo.retry}-${n}.${format}`;
+        const res = await request.post(`${FEEDS_ORIGIN}/_control/feeds/${name}`, {
+          data: { title: title ?? `Test feed ${n}` },
+        });
+        expect(res.status(), await res.text()).toBe(201);
+        return name;
+      },
+      async publish(name, item) {
+        const res = await request.post(`${FEEDS_ORIGIN}/_control/feeds/${name}/items`, {
+          data: item,
+        });
+        expect(res.status(), await res.text()).toBe(201);
+      },
+    });
+  },
+});
