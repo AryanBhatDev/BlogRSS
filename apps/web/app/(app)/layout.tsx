@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AddBlog } from "@/components/add-blog/add-blog";
+import { CommandPalette } from "@/components/palette/command-palette";
 import { Providers } from "@/components/providers";
 import { SearchLink } from "@/components/search/search-link";
 import { Breadcrumb } from "@/components/shell/breadcrumb";
@@ -64,6 +65,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               <main className="scrollbar-stable min-h-0 flex-1 overflow-y-auto">{children}</main>
             </div>
           </div>
+          <CommandPalette />
         </CurrentPathProvider>
       </HydrationBoundary>
     </Providers>
