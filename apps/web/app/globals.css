@@ -337,9 +337,10 @@
   --container-wide: 1344px;
   --container-text: 640px;
   --container-auth: 360px;
-  --container-measure-narrow: 60ch;
-  --container-measure-default: 68ch;
-  --container-measure-wide: 76ch;
+  /* 60, 68 and 76 of Geist's "0". Not in ch, which is another width until Geist arrives. */
+  --container-measure-narrow: 39.8em;
+  --container-measure-default: 45.1em;
+  --container-measure-wide: 50.4em;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);

@@ -211,7 +211,7 @@ In the app there are no separate in-page H1s on list screens; the breadcrumb is 
 | Preference   | Options and tokens                                                                                     | Default |
 | ------------ | ------------------------------------------------------------------------------------------------------ | ------- |
 | Text size    | `--text-article-sm` 16/28, `--text-article-md` 18/30, `--text-article-lg` 20/32 (weight 400)           | md      |
-| Line width   | `--measure-narrow` 60ch, `--measure-default` 68ch, `--measure-wide` 76ch                               | default |
+| Line width   | `--measure-narrow` 39.8em, `--measure-default` 45.1em, `--measure-wide` 50.4em (60, 68 and 76 characters of Geist; `ch` would widen the column when the font arrives)                               | default |
 | Article font | sans (Geist) or serif (Source Serif 4)                                                                 | sans    |
 
 Inside the article, headings are sized in `em` from the body size (h2 1.33em, h3 1.17em, weight 590 sans, or 600 in the serif), code is Geist Mono at 0.875em on `--bg-well`, images and video are at most 100% wide with their aspect ratio reserved, and tables and code blocks scroll sideways in their own container. Links use `--accent-text` with an underline.

@@ -34,7 +34,8 @@
 }
 
 /* The column an article and its title share. The reader's line width is
-   counted in the app's sans, so switching the font doesn't move the edges. */
+   counted in the app's sans, in em, so neither switching the font nor loading
+   it moves the edges. */
 .reading-column {
   font-size: var(--article-size);
   max-width: var(--article-measure);

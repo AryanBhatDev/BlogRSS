@@ -29,7 +29,7 @@ All values are in `DESIGN-DIRECTIONS.md` section 3.4.
 - The chrome uses Geist and Geist Mono on the unchanged app scale (`DESIGN-DIRECTIONS.md` section 3.3).
 - Reader preferences, which persist on the device:
   - text size 16, 18 (default) or 20px
-  - line width 60, 68 (default) or 76ch
+  - line width 60, 68 (default) or 76 characters, set in `em` so the column keeps its width while the font loads
   - article font sans (default) or serif (Source Serif 4)
 - The serif appears only inside the article body.
 - The reading view shows `fullContent` when present, else `content`, in a typographic container: images fit the width, and code blocks and tables scroll sideways in their own box.
