@@ -37,18 +37,18 @@ export function ConfirmDialog({
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="kit-scrim" />
+        <RadixDialog.Overlay className="kit-confirm-scrim" />
         <RadixDialog.Content
-          className="kit-dialog"
+          className="kit-confirm"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             onClosed();
           }}
         >
-          <RadixDialog.Title dir="auto" className="kit-dialog-title">
+          <RadixDialog.Title dir="auto" className="kit-confirm-title">
             {title}
           </RadixDialog.Title>
-          <RadixDialog.Description className="kit-dialog-description">
+          <RadixDialog.Description className="kit-confirm-description">
             {description}
           </RadixDialog.Description>
           {error && (
@@ -56,7 +56,7 @@ export function ConfirmDialog({
               {error}
             </p>
           )}
-          <div className="kit-dialog-actions">
+          <div className="kit-confirm-actions">
             <RadixDialog.Cancel asChild>
               <Button variant="secondary">Cancel</Button>
             </RadixDialog.Cancel>

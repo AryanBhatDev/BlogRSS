@@ -20,3 +20,29 @@
     color: var(--text-1);
   }
 }
+
+/* A folder's chevron turns to show the folder is open. */
+.folder-toggle {
+  user-select: none;
+  transition: color var(--dur-hover) var(--ease-hover);
+}
+
+.folder-chevron {
+  transition: rotate var(--dur-hover) var(--ease-out);
+}
+
+.folder-toggle[aria-expanded="true"] .folder-chevron {
+  rotate: 90deg;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .folder-toggle:hover {
+    color: var(--text-1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folder-chevron {
+    transition: none;
+  }
+}

@@ -1,12 +1,12 @@
 /* DESIGN-DIRECTIONS.md 4.4. Radix keeps the dialog mounted until its exit animation ends. */
-.kit-scrim {
+.kit-confirm-scrim {
   position: fixed;
   inset: 0;
   z-index: var(--z-overlay);
   background-color: var(--scrim);
 }
 
-.kit-dialog {
+.kit-confirm {
   position: fixed;
   top: 14vh;
   left: 0;
@@ -23,7 +23,7 @@
   box-shadow: var(--elev-3);
 }
 
-.kit-dialog-title {
+.kit-confirm-title {
   color: var(--text-1);
   font-size: 20px;
   line-height: 28px;
@@ -31,14 +31,14 @@
   overflow-wrap: anywhere;
 }
 
-.kit-dialog-description {
+.kit-confirm-description {
   margin-top: 4px;
   color: var(--text-3);
   font-size: 14px;
   line-height: 20px;
 }
 
-.kit-dialog-actions {
+.kit-confirm-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
@@ -47,32 +47,32 @@
 
 /* Phones: full-width buttons, the action on top. */
 @media (max-width: 639px) {
-  .kit-dialog-actions {
+  .kit-confirm-actions {
     flex-direction: column-reverse;
   }
 
-  .kit-dialog-actions .kit-button {
+  .kit-confirm-actions .kit-button {
     height: 40px;
   }
 }
 
-.kit-scrim[data-state="open"] {
-  animation: kit-dialog-fade-in var(--dur-enter) var(--ease-out);
+.kit-confirm-scrim[data-state="open"] {
+  animation: kit-confirm-fade-in var(--dur-enter) var(--ease-out);
 }
 
-.kit-scrim[data-state="closed"] {
-  animation: kit-dialog-fade-out 160ms var(--ease-out) forwards;
+.kit-confirm-scrim[data-state="closed"] {
+  animation: kit-confirm-fade-out 160ms var(--ease-out) forwards;
 }
 
-.kit-dialog[data-state="open"] {
-  animation: kit-dialog-in var(--dur-enter) var(--ease-out);
+.kit-confirm[data-state="open"] {
+  animation: kit-confirm-in var(--dur-enter) var(--ease-out);
 }
 
-.kit-dialog[data-state="closed"] {
-  animation: kit-dialog-out 160ms var(--ease-out) forwards;
+.kit-confirm[data-state="closed"] {
+  animation: kit-confirm-out 160ms var(--ease-out) forwards;
 }
 
-@keyframes kit-dialog-in {
+@keyframes kit-confirm-in {
   from {
     opacity: 0;
     scale: 0.97;
@@ -80,7 +80,7 @@
   }
 }
 
-@keyframes kit-dialog-out {
+@keyframes kit-confirm-out {
   to {
     opacity: 0;
     scale: 0.97;
@@ -88,24 +88,24 @@
   }
 }
 
-@keyframes kit-dialog-fade-in {
+@keyframes kit-confirm-fade-in {
   from {
     opacity: 0;
   }
 }
 
-@keyframes kit-dialog-fade-out {
+@keyframes kit-confirm-fade-out {
   to {
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kit-dialog[data-state="open"] {
-    animation-name: kit-dialog-fade-in;
+  .kit-confirm[data-state="open"] {
+    animation-name: kit-confirm-fade-in;
   }
 
-  .kit-dialog[data-state="closed"] {
-    animation-name: kit-dialog-fade-out;
+  .kit-confirm[data-state="closed"] {
+    animation-name: kit-confirm-fade-out;
   }
 }

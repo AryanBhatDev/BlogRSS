@@ -115,6 +115,7 @@ test("navigating between views neither remounts nor re-renders the sidebar", asy
   await signUp(page);
   await follow(page, feeds, "Field Notes", 2);
   await follow(page, feeds, "Weekly Digest", 1);
+  await page.request.post("/api/v1/folders", { data: { name: "Design" } });
 
   await page.goto("/");
   const nav = sidebar(page);
@@ -125,7 +126,15 @@ test("navigating between views neither remounts nor re-renders the sidebar", asy
   const before = await renders(page);
   expect(before.SubscriptionList).toBe(1);
 
-  for (const name of [/^Field Notes/, /^Weekly Digest/, /^All/, /^Field Notes/]) {
+  for (const name of [
+    /^Field Notes/,
+    /^Weekly Digest/,
+    /^All/,
+    /^Unread/,
+    /^Saved/,
+    /^Design/,
+    /^Field Notes/,
+  ]) {
     await nav.getByRole("link", { name }).click();
     await expect(nav.getByRole("link", { name })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -135,11 +144,12 @@ test("navigating between views neither remounts nor re-renders the sidebar", asy
   expect(await nav.evaluate((el) => (el as HTMLElement & { __marked?: boolean }).__marked)).toBe(
     true,
   );
-  // Only the links whose active state flipped (and the header breadcrumb)
-  // re-rendered: never the list, its rows or the counts.
+  // Only the links whose active state flipped (and the header's breadcrumb
+  // and "Mark all as read", which follow the view) re-rendered: never the
+  // list, its rows or the counts.
   const after = await renders(page);
   for (const [part, count] of Object.entries(after)) {
-    if (part.startsWith("NavLink:") || part === "Breadcrumb") continue;
+    if (part.startsWith("NavLink:") || part === "Breadcrumb" || part === "MarkAllRead") continue;
     expect(count, `${part} re-rendered`).toBe(before[part]);
   }
 });
