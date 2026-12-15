@@ -1,6 +1,6 @@
 /**
- * The reader's preferences on this device: how the app looks and how
- * articles are set. One cookie holds them, so the server can render the
+ * The reader's preferences on this device: how the app looks, how articles
+ * are set and whether single letters are shortcuts. One cookie holds them, so the server can render the
  * right palette, scheme and type into the first HTML and nothing flashes.
  * Safe to import anywhere; changing them is lib/preferences-browser.ts.
  */
@@ -10,6 +10,7 @@ const OPTIONS = {
   size: ["md", "sm", "lg"],
   width: ["default", "narrow", "wide"],
   font: ["sans", "serif"],
+  shortcuts: ["on", "off"],
 } as const;
 
 export type Preferences = { [K in keyof typeof OPTIONS]: (typeof OPTIONS)[K][number] };
@@ -26,23 +27,24 @@ function known<T extends string>(options: readonly T[], value: string | undefine
   return options.find((option) => option === value) ?? (options[0] as T);
 }
 
-/** Reads "moss.dark.lg.wide.serif". New preferences go at the end. */
+/** Reads "moss.dark.lg.wide.serif.off". New preferences go at the end. */
 export function parsePreferences(saved: string | undefined): Preferences {
-  const [palette, scheme, size, width, font] = (saved ?? "").split(".");
+  const [palette, scheme, size, width, font, shortcuts] = (saved ?? "").split(".");
   return {
     palette: known(OPTIONS.palette, palette),
     scheme: known(OPTIONS.scheme, scheme),
     size: known(OPTIONS.size, size),
     width: known(OPTIONS.width, width),
     font: known(OPTIONS.font, font),
+    shortcuts: known(OPTIONS.shortcuts, shortcuts),
   };
 }
 
 export function serializePreferences(p: Preferences): string {
-  return [p.palette, p.scheme, p.size, p.width, p.font].join(".");
+  return [p.palette, p.scheme, p.size, p.width, p.font, p.shortcuts].join(".");
 }
 
-/** The attributes on <html> that globals.css and article.css style from. */
+/** The attributes on <html> that the CSS (and useShortcuts) read. */
 export function preferenceAttributes(p: Preferences) {
   return {
     "data-palette": p.palette,
@@ -51,5 +53,6 @@ export function preferenceAttributes(p: Preferences) {
     "data-article-size": p.size,
     "data-article-width": p.width,
     "data-article-font": p.font,
+    "data-shortcuts": p.shortcuts,
   };
 }

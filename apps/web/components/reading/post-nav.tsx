@@ -6,7 +6,7 @@ import { useTransition } from "react";
 import { Kbd } from "@/components/kit/kbd";
 import { useNeighbours } from "@/lib/queries/river-place";
 import { useRenderCount } from "@/lib/render-probe";
-import { useShortcuts } from "@/lib/shortcuts";
+import { useShortcutName, useShortcuts } from "@/lib/shortcuts";
 import "./reading-tools.css";
 
 /**
@@ -22,6 +22,8 @@ export function PostNav({ id }: { id: string }) {
     // One at a time: a second press would open the same post again.
     if (post && !opening) startOpening(() => router.push(`/posts/${post.id}`));
   };
+  const previousKey = useShortcutName("k");
+  const nextKey = useShortcutName("j");
   useShortcuts({ k: () => open(previous), j: () => open(next) });
 
   if (!previous && !next) return null;
@@ -31,7 +33,11 @@ export function PostNav({ id }: { id: string }) {
       className="border-line-1 mt-12 grid grid-cols-2 gap-4 border-t pt-4 text-sm"
     >
       {previous && (
-        <Link href={`/posts/${previous.id}`} aria-keyshortcuts="k" className="post-nav-link">
+        <Link
+          href={`/posts/${previous.id}`}
+          aria-keyshortcuts={previousKey}
+          className="post-nav-link"
+        >
           <span className="text-text-3 flex items-center gap-1.5">
             <Kbd>K</Kbd>
             <span>
@@ -46,7 +52,7 @@ export function PostNav({ id }: { id: string }) {
       {next && (
         <Link
           href={`/posts/${next.id}`}
-          aria-keyshortcuts="j"
+          aria-keyshortcuts={nextKey}
           className="post-nav-link col-start-2 items-end text-end"
         >
           <span className="text-text-3 flex items-center gap-1.5">

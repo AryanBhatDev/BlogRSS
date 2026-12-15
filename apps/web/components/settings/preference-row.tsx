@@ -8,6 +8,8 @@ import { setPreference, usePreference } from "@/lib/preferences-browser";
 interface PreferenceRowProps<K extends keyof Preferences> {
   preference: K;
   label: string;
+  /** Only for what the label and choices can't say. */
+  description?: string;
   options: readonly { value: Preferences[K]; label: string }[];
   /** What the server read for this device. */
   initial: Preferences[K];
@@ -17,6 +19,7 @@ interface PreferenceRowProps<K extends keyof Preferences> {
 export function PreferenceRow<K extends keyof Preferences>({
   preference,
   label,
+  description,
   options,
   initial,
 }: PreferenceRowProps<K>) {
@@ -24,9 +27,12 @@ export function PreferenceRow<K extends keyof Preferences>({
   const value = usePreference(preference, initial);
   return (
     <div className="min-h-row flex items-center justify-between gap-4">
-      <span id={id} className="text-text-2 font-medium">
-        {label}
-      </span>
+      <div className="min-w-0">
+        <span id={id} className="text-text-2 font-medium">
+          {label}
+        </span>
+        {description && <p className="text-text-3 text-xs">{description}</p>}
+      </div>
       <Segmented
         labelledBy={id}
         value={value}

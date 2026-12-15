@@ -9,21 +9,23 @@ describe("preferences cookie", () => {
       size: "md",
       width: "default",
       font: "sans",
+      shortcuts: "on",
     });
   });
 
   it("reads a saved value", () => {
-    expect(parsePreferences("moss.dark.lg.wide.serif")).toEqual({
+    expect(parsePreferences("moss.dark.lg.wide.serif.off")).toEqual({
       palette: "moss",
       scheme: "dark",
       size: "lg",
       width: "wide",
       font: "serif",
+      shortcuts: "off",
     });
   });
 
   it("writes what it reads", () => {
-    const saved = "dusk.light.sm.narrow.serif";
+    const saved = "dusk.light.sm.narrow.serif.off";
     expect(serializePreferences(parsePreferences(saved))).toBe(saved);
   });
 

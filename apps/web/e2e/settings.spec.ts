@@ -160,7 +160,7 @@ test("the saved palette, mode and article type are in the first paint", async ({
   // The server sends the cookie back, or Safari would drop it after 7 days.
   const reloaded = await page.reload();
   expect((await reloaded?.allHeaders())?.["set-cookie"]).toMatch(
-    /blogrss_prefs=moss\.dark\.lg\.narrow\.serif;.*Max-Age=34560000/i,
+    /blogrss_prefs=moss\.dark\.lg\.narrow\.serif\.on;.*Max-Age=34560000/i,
   );
   await expectBackground(page, PALETTES.Moss.dark);
   for (const [group, name] of [
@@ -249,4 +249,52 @@ test("the account section shows who is signed in and signs out", async ({ page }
   await account.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/login");
   expect((await page.request.get("/api/v1/me")).status()).toBe(401);
+});
+
+test("turning keyboard shortcuts off stops the letter keys and hides their hints", async ({
+  page,
+  browser,
+  feeds,
+  expectAccessible,
+}) => {
+  await signUp(page);
+  const post = await followOnePost(page, feeds);
+  const save = (p: Page) => p.getByRole("main").getByRole("button", { name: "Save" });
+  const hint = (p: Page) => save(p).locator("kbd");
+  // Open once, so the post is already read when S and M are pressed below.
+  await page.goto(post);
+  await expect(page.getByRole("button", { name: "Mark unread" })).toBeVisible();
+  await expect(hint(page)).toBeVisible();
+
+  await page.goto("/settings");
+  await expect(option(page, "Keyboard shortcuts", "On")).toBeChecked();
+  await choose(page, "Keyboard shortcuts", "Off");
+  await page.reload();
+  await expect(option(page, "Keyboard shortcuts", "Off")).toBeChecked();
+
+  // The hints are gone from the first paint, not taken away after it.
+  const still = await withoutScripts(browser, page, "light");
+  await still.goto(post);
+  await expect(save(still)).toBeVisible();
+  await expect(hint(still)).toBeHidden();
+  await still.context().close();
+
+  await page.goto(post);
+  await expect(hint(page)).toBeHidden();
+  await expect(save(page)).not.toHaveAttribute("aria-keyshortcuts");
+  await page.keyboard.press("s");
+  await page.keyboard.press("m");
+  // The button still works, and the keys before it changed nothing.
+  await save(page).click();
+  await expect(save(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Mark unread" })).toBeVisible();
+
+  await page.goto("/settings");
+  await choose(page, "Keyboard shortcuts", "On");
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(post);
+  await expect(hint(page)).toBeVisible();
+  await page.keyboard.press("s");
+  await expect(save(page)).toHaveAttribute("aria-pressed", "false");
 });

@@ -66,6 +66,16 @@ export default async function SettingsPage() {
             ]}
             initial={preferences.font}
           />
+          <PreferenceRow
+            preference="shortcuts"
+            label="Keyboard shortcuts"
+            description="J next post, K previous, S save, M mark read or unread"
+            options={[
+              { value: "on", label: "On" },
+              { value: "off", label: "Off" },
+            ]}
+            initial={preferences.shortcuts}
+          />
         </div>
       </Section>
       <ArticlePreview />
