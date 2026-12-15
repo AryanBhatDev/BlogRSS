@@ -124,7 +124,7 @@ export function PostActions({ id }: { id: string }) {
         // In the gap above the article, which it must not move. It fits two lines.
         <p
           role="alert"
-          className="bg-bg-1 text-danger-ink absolute inset-x-0 top-full pt-1 text-xs max-sm:pt-0.5"
+          className="bg-bg-1 text-danger-ink absolute inset-x-0 top-full pt-1 text-xs"
         >
           {error}
         </p>

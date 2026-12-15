@@ -99,7 +99,7 @@ function ArticleBody({ id }: { id: string }) {
       dir="auto"
       // Focusable by script only: focus lands here when the full article loads.
       tabIndex={-1}
-      className="article mt-8 outline-none"
+      className="article mt-10 outline-none sm:mt-8"
       // The API sanitises every post's HTML before storing it (internal/feed/sanitize.go).
       // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitised by the API.
       dangerouslySetInnerHTML={{ __html: html ?? "" }}
