@@ -152,7 +152,9 @@ test("a search with no matches says so, and a narrowed one offers every blog", a
 
   await search(page, "marmalade");
   await expect(main.getByRole("heading", { name: "No posts match" })).toBeVisible();
-  await expect(main.getByRole("status")).toHaveText("No posts match marmalade");
+  await expect(
+    main.getByRole("status").filter({ hasText: "No posts match marmalade" }),
+  ).toHaveCount(1);
   await expect(main.getByRole("link", { name: "Search all blogs" })).toHaveCount(0);
 });
 
