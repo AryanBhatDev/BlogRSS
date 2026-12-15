@@ -74,6 +74,75 @@ test("an app page opened without a session goes to login and comes back after it
   await signedIn(page, reader);
 });
 
+/**
+ * Signs up, then ends the session behind the open page's back. The page asks
+ * for something, is turned down and tries to renew; the answer to that waits
+ * until the returned function is called.
+ */
+async function loseSession(page: Page) {
+  const reader = newReader();
+  await page.goto("/register");
+  await register(page, reader);
+  await signedIn(page, reader);
+
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("**/api/v1/auth/refresh", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const renewing = page.waitForRequest("**/api/v1/auth/refresh");
+  await page.context().clearCookies();
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await renewing;
+  return answer;
+}
+
+test("a page still open when the session is lost doesn't take over from the page being opened", async ({
+  page,
+}) => {
+  const answerRenewal = await loseSession(page);
+
+  // The reader opens a bookmark, and it's slow to answer. Meanwhile the old
+  // page finds out that the session is gone.
+  let answerBookmark = () => {};
+  const bookmark = new Promise<void>((resolve) => {
+    answerBookmark = resolve;
+  });
+  await page.route("/?from=bookmark", async (route) => {
+    await bookmark;
+    await route.continue();
+  });
+  const asked = page.waitForRequest("/?from=bookmark");
+  const opening = page.goto("/?from=bookmark").catch(() => null);
+  await asked;
+  const turnedDown = page.waitForResponse("**/api/v1/auth/refresh");
+  answerRenewal();
+  await turnedDown;
+  // Time for the old page to act on that, if it's going to.
+  await page.waitForTimeout(500);
+  answerBookmark();
+  await opening;
+  await expect(page).toHaveURL(/\/login\?next=%2F%3Ffrom%3Dbookmark$/);
+});
+
+test("a page still open when the session is lost goes to login if the page being opened never comes", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const answerRenewal = await loseSession(page);
+  // No content: the browser stays on the page it has.
+  await page.route("/?from=bookmark", (route) => route.fulfill({ status: 204 }));
+  await page.goto("/?from=bookmark").catch(() => null);
+  const turnedDown = page.waitForResponse("**/api/v1/auth/refresh");
+  answerRenewal();
+  await turnedDown;
+  await page.clock.runFor(10_000);
+  await expect(page).toHaveURL(/\/login\?next=%2F$/);
+});
+
 test("a reader idle for more than 15 minutes lands on the page without seeing login", async ({
   page,
 }) => {
