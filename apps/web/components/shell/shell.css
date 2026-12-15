@@ -68,8 +68,8 @@
   pointer-events: none;
 }
 
-/* A phone has room for one parent: the nearest. The drawer has the others. */
-@media (max-width: 767.98px) {
+/* Under 1024px there's room for one parent: the nearest. The sidebar has the others. */
+@media (width < 64rem) {
   .crumb-parent:has(~ .crumb-parent),
   .crumb-sep:has(~ .crumb-parent) {
     display: none;

@@ -61,7 +61,7 @@ export function MenuItem({ children, onSelect, destructive }: MenuItemProps) {
       data-destructive={destructive || undefined}
       onSelect={onSelect}
     >
-      {children}
+      <span className="min-w-0 truncate">{children}</span>
     </RadixMenu.Item>
   );
 }
@@ -103,7 +103,7 @@ export function MenuChoices<T extends string>({
           className="kit-menu-item"
           onSelect={() => onChoose(choice.value)}
         >
-          <span dir="auto" className="min-w-0 flex-1 truncate">
+          <span dir="auto" className="min-w-0 flex-1 truncate text-left">
             {choice.label}
           </span>
           <RadixMenu.ItemIndicator asChild>

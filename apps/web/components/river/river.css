@@ -59,7 +59,8 @@
 
 /* Weight follows read state only, never hover or focus. */
 .river-title {
-  display: block;
+  /* Right-to-left titles keep their order but start where the rest do. */
+  text-align: left;
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);
   font-weight: 400;

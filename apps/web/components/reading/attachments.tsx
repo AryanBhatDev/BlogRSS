@@ -30,7 +30,7 @@ export function Attachments({ id }: { id: string }) {
             >
               {file.name}
             </a>
-            <span className="text-text-3 shrink-0 tabular-nums">{file.detail}</span>
+            <span className="text-text-3 min-w-0 wrap-anywhere tabular-nums">{file.detail}</span>
           </li>
         ))}
       </ul>

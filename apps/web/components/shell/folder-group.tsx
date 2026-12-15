@@ -38,7 +38,7 @@ export function FolderGroup({ id }: { id: string }) {
         </button>
         <Tooltip label={name} side="right" when={() => isTruncated(nameRef.current)}>
           <NavLink href={`/folders/${id}`} className="min-w-0 flex-1">
-            <span ref={nameRef} dir="auto" className="min-w-0 flex-1 truncate">
+            <span ref={nameRef} dir="auto" className="min-w-0 flex-1 truncate text-left">
               {name}
             </span>
             <UnreadCount folderId={id} />

@@ -86,7 +86,7 @@ export function Breadcrumb() {
 function Parent({ href, children }: { href: string; children: ReactNode }) {
   return (
     <>
-      <li className="crumb-parent max-w-20 min-w-0 shrink-0 md:max-w-40">
+      <li className="crumb-parent max-w-20 min-w-0 shrink-0 lg:max-w-40">
         <Link href={href} dir="auto" className="crumb-link text-text-3 block truncate rounded-xs">
           {children}
         </Link>

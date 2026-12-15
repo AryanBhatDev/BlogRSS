@@ -21,7 +21,7 @@ export function SubscriptionLink({ id }: { id: string }) {
     <Tooltip label={sub.title} side="right" when={() => isTruncated(titleRef.current)}>
       <NavLink href={`/feeds/${sub.feedId}`}>
         <FeedDot color={sub.color} />
-        <span ref={titleRef} dir="auto" className="min-w-0 flex-1 truncate">
+        <span ref={titleRef} dir="auto" className="min-w-0 flex-1 truncate text-left">
           {sub.title}
         </span>
         <UnreadCount subscriptionId={id} />

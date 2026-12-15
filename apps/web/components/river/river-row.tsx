@@ -53,14 +53,14 @@ export function RiverRow({ filter, id }: { filter: RiverFilter; id: string }) {
             ref={titleRef}
             href={`/posts/${post.id}`}
             dir="auto"
-            className={`river-title ${micro ? "line-clamp-2" : "truncate"}`}
+            className={`river-title ${micro ? "line-clamp-2" : "block truncate"}`}
           >
             {title}
           </Link>
         </Tooltip>
         <p className="text-text-3 flex min-w-0 items-center gap-1.5 text-xs">
           <FeedDot color={feed.color} />
-          <span dir="auto" className="max-w-48 shrink-0 truncate">
+          <span dir="auto" className="max-w-48 min-w-0 truncate">
             {feed.title}
           </span>
           {post.author && (
@@ -68,20 +68,21 @@ export function RiverRow({ filter, id }: { filter: RiverFilter; id: string }) {
               <span aria-hidden className="text-text-4">
                 ·
               </span>
-              <span dir="auto" className="max-w-40 shrink-0 truncate">
+              <span dir="auto" className="max-w-40 min-w-0 truncate">
                 {post.author}
               </span>
             </>
           )}
           {!micro && post.summary && post.summary !== post.title && (
-            <>
-              <span aria-hidden className="text-text-4 max-sm:hidden">
+            // Takes what room is left, its dot with it: none, and both go.
+            <span className="flex min-w-0 flex-1 gap-1.5 overflow-hidden max-sm:hidden">
+              <span aria-hidden className="text-text-4">
                 ·
               </span>
-              <span dir="auto" className="min-w-0 flex-1 truncate max-sm:hidden">
+              <span dir="auto" className="min-w-0 flex-1 truncate text-left">
                 {post.summary}
               </span>
-            </>
+            </span>
           )}
         </p>
       </div>
@@ -102,6 +103,10 @@ export function RiverRow({ filter, id }: { filter: RiverFilter; id: string }) {
           height={40}
           loading="lazy"
           decoding="async"
+          // Gone, but its space stays: the row doesn't move.
+          onError={(event) => {
+            event.currentTarget.style.visibility = "hidden";
+          }}
           referrerPolicy="no-referrer"
           className="bg-bg-active size-10 shrink-0 rounded-sm object-cover"
         />

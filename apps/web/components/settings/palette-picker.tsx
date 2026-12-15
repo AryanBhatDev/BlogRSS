@@ -22,7 +22,7 @@ export function PalettePicker({ initial }: { initial: Preferences["palette"] }) 
       <span id={id} className="text-text-2 font-medium">
         Palette
       </span>
-      <div role="radiogroup" aria-labelledby={id} className="mt-2 grid grid-cols-5 gap-2 sm:gap-4">
+      <div role="radiogroup" aria-labelledby={id} className="mt-2 grid grid-cols-5 gap-1 sm:gap-4">
         {PALETTES.map((palette) => (
           <label key={palette.value} className="palette-choice">
             <input

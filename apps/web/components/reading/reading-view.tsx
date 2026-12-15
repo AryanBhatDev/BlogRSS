@@ -46,17 +46,18 @@ export function ReadingView({ id }: { id: string }) {
           >
             {untitled ? head.summary || "Untitled post" : head.title}
           </h1>
-          <p className="text-text-3 mt-2 flex flex-wrap items-center gap-x-1.5">
+          <p className="text-text-3 mt-2 wrap-anywhere">
             {head.author && (
               <>
-                <span dir="auto">{head.author}</span>
+                <bdi>{head.author}</bdi>
+                {/* Wraps after the dot, never before it. */}
                 <span aria-hidden className="text-text-4">
-                  ·
+                  {"\u00a0\u00a0· "}
                 </span>
               </>
             )}
             {/* Formatted in the reader's time zone, which the server can't know. */}
-            <time dateTime={head.time} suppressHydrationWarning>
+            <time dateTime={head.time} className="inline-block" suppressHydrationWarning>
               {longDate.format(new Date(head.time))}
             </time>
           </p>

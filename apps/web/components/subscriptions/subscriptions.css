@@ -32,6 +32,8 @@
 
 .sub-title {
   display: block;
+  /* A right-to-left name still sits beside its colour. */
+  text-align: left;
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);
   font-weight: 510;

@@ -5,7 +5,8 @@
 //   GET  /sites/<name>.<ext>                  an HTML page linking the feed (discovery)
 //   GET  /posts/<name>/<id>                   an article page for an item
 //   POST /_control/feeds/<name>.<ext>         {title} creates an empty feed
-//   GET  /images/<anything>.svg               a small square image (thumbnails)
+//   GET  /images/<anything>.svg               a small square image (thumbnails), or
+//        /images/<width>x<height>.svg          one of that size
 //   GET  /slow/<anything>                     answers 503 after 20s: a feed that stays "not fetched yet"
 //   POST /_control/feeds/<name>.<ext>/items   {title, url?, content?, author?, publishedAt?, page?, enclosures?} publishes an item
 //
@@ -164,11 +165,12 @@ const server = createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && area === "images" && name?.endsWith(".svg")) {
+      const [, width, height] = /^(\d+)x(\d+)\.svg$/.exec(name) ?? [null, "80", "80"];
       return send(
         res,
         200,
         "image/svg+xml",
-        '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#6a8caf"/></svg>',
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#6a8caf"/></svg>`,
       );
     }
 

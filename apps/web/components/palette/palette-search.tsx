@@ -171,7 +171,7 @@ function Option({ id, selected, onPoint, onChoose, icon, children }: OptionProps
       onClick={onChoose}
     >
       {icon}
-      <span dir="auto" className="min-w-0 flex-1 truncate">
+      <span dir="auto" className="min-w-0 flex-1 truncate text-left">
         {children}
       </span>
     </div>
