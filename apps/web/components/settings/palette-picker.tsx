@@ -24,7 +24,7 @@ export function PalettePicker({ initial }: { initial: Preferences["palette"] }) 
       </span>
       <div role="radiogroup" aria-labelledby={id} className="mt-2 grid grid-cols-5 gap-2 sm:gap-4">
         {PALETTES.map((palette) => (
-          <label key={palette.value} className="palette-option">
+          <label key={palette.value} className="palette-choice">
             <input
               type="radio"
               className="sr-only"
