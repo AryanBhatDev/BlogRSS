@@ -7,7 +7,10 @@
 //   POST /_control/feeds/<name>.<ext>         {title} creates an empty feed
 //   GET  /images/<anything>.svg               a small square image (thumbnails)
 //   GET  /slow/<anything>                     answers 503 after 20s: a feed that stays "not fetched yet"
-//   POST /_control/feeds/<name>.<ext>/items   {title, url?, content?, author?, publishedAt?} publishes an item
+//   POST /_control/feeds/<name>.<ext>/items   {title, url?, content?, author?, publishedAt?, page?, enclosures?} publishes an item
+//
+// `page` is the HTML body of the item's article page (default: its content);
+// `enclosures` is a list of {url, type, length}.
 //
 // It starts with one fixture feed per format. Feeds live in memory only.
 import { createServer } from "node:http";
@@ -21,7 +24,7 @@ const TYPES = {
   json: "application/feed+json; charset=utf-8",
 };
 
-/** @type {Map<string, {format: keyof TYPES, title: string, items: Array<{id: string, title: string, url: string, content: string, publishedAt: string}>}>} */
+/** @type {Map<string, {format: keyof TYPES, title: string, items: Array<{id: string, title: string, url: string, content: string, publishedAt: string, page?: string, enclosures: Array<{url: string, type: string, length: number}>}>}>} */
 const feeds = new Map();
 
 function formatOf(name) {
@@ -37,7 +40,7 @@ function createFeed(name, title) {
   return feed;
 }
 
-function publish(name, { title, url, content, author, publishedAt }) {
+function publish(name, { title, url, content, author, publishedAt, page, enclosures }) {
   const feed = feeds.get(name);
   const id = String(feed.items.length + 1);
   feed.items.unshift({
@@ -47,6 +50,8 @@ function publish(name, { title, url, content, author, publishedAt }) {
     content: content ?? `<p>${escapeXml(title)}</p>`,
     author: author ?? "",
     publishedAt: publishedAt ?? new Date().toISOString(),
+    page,
+    enclosures: enclosures ?? [],
   });
 }
 
@@ -84,6 +89,11 @@ function render(name, feed) {
         content_html: i.content,
         ...(i.author ? { authors: [{ name: i.author }] } : {}),
         date_published: i.publishedAt,
+        attachments: i.enclosures.map((e) => ({
+          url: e.url,
+          mime_type: e.type,
+          size_in_bytes: e.length,
+        })),
       })),
     });
   }
@@ -101,7 +111,7 @@ ${items
     <title>${escapeXml(i.title)}</title>
     <id>${i.url}</id>
     <link href="${i.url}"/>
-    <updated>${i.publishedAt}</updated>${i.author ? `\n    <author><name>${escapeXml(i.author)}</name></author>` : ""}
+    <updated>${i.publishedAt}</updated>${i.author ? `\n    <author><name>${escapeXml(i.author)}</name></author>` : ""}${i.enclosures.map((e) => `\n    <link rel="enclosure" href="${escapeXml(e.url)}" type="${e.type}" length="${e.length}"/>`).join("")}
     <content type="html">${escapeXml(i.content)}</content>
   </entry>`,
   )
@@ -120,7 +130,7 @@ ${items
       <title>${escapeXml(i.title)}</title>
       <link>${i.url}</link>
       <guid>${i.url}</guid>
-      <pubDate>${new Date(i.publishedAt).toUTCString()}</pubDate>
+      <pubDate>${new Date(i.publishedAt).toUTCString()}</pubDate>${i.enclosures.map((e) => `\n      <enclosure url="${escapeXml(e.url)}" type="${e.type}" length="${e.length}"/>`).join("")}
       <description>${escapeXml(i.content)}</description>
     </item>`,
   )
@@ -187,7 +197,7 @@ const server = createServer(async (req, res) => {
           200,
           "text/html; charset=utf-8",
           `<!doctype html><html><head><title>${escapeXml(item.title)}</title></head>
-<body><article><h1>${escapeXml(item.title)}</h1>${item.content}</article></body></html>`,
+<body>${item.page ?? `<article><h1>${escapeXml(item.title)}</h1>${item.content}</article>`}</body></html>`,
         );
       }
     }

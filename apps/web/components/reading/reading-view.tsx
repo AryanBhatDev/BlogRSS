@@ -4,7 +4,11 @@ import { FeedChip } from "@/components/feed/feed-chip";
 import { usePost } from "@/lib/queries/post";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
+import { Announcer } from "./announcer";
+import { Attachments } from "./attachments";
+import { FullArticle } from "./full-article";
 import { PostActions } from "./post-actions";
+import { PostNav } from "./post-nav";
 import "./article.css";
 
 const longDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long" });
@@ -62,7 +66,11 @@ export function ReadingView({ id }: { id: string }) {
           <PostActions id={id} />
         </header>
         <ArticleBody id={id} />
+        <FullArticle id={id} bodyId={BODY_ID} />
+        <Attachments id={id} />
+        <PostNav id={id} />
       </article>
+      <Announcer />
     </div>
   );
 }
@@ -80,14 +88,19 @@ function focusableScrollers(html: string) {
   return html.replace(/<(pre|table)(?=[\s>])/gi, '<$1 tabindex="0"');
 }
 
+const BODY_ID = "article-body";
+
 /** The article: the full text once loaded, else what the feed sent. */
 function ArticleBody({ id }: { id: string }) {
   const html = usePost(id, (p) => focusableScrollers(p.fullContent ?? p.content));
   return (
     <div
+      id={BODY_ID}
       data-article-body
       dir="auto"
-      className="article mt-8"
+      // Focusable by script only: focus lands here when the full article loads.
+      tabIndex={-1}
+      className="article mt-8 outline-none"
       // The API sanitises every post's HTML before storing it (internal/feed/sanitize.go).
       // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitised by the API.
       dangerouslySetInnerHTML={{ __html: html ?? "" }}
