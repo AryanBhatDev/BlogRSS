@@ -18,6 +18,8 @@ export interface SubscriptionChanges {
 export function useUpdateSubscription(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    // One at a time per subscription, so the last change made is the one kept.
+    scope: { id: `subscription-${id}` },
     mutationFn: (changes: SubscriptionChanges) =>
       api.patch<Subscription>(`/subscriptions/${id}`, changes),
     onSuccess: (updated) => {

@@ -1,7 +1,8 @@
 "use client";
 
 import * as RadixMenu from "@radix-ui/react-dropdown-menu";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
+import { useOpenings } from "./use-openings";
 import "./menu.css";
 
 interface MenuProps {
@@ -19,19 +20,9 @@ interface MenuProps {
  */
 export function Menu({ trigger, children, align = "end", onCloseAutoFocus }: MenuProps) {
   const [keyboard, setKeyboard] = useState(false);
-  // Reopening during the exit animation would revive the closing content, whose
-  // focus handling is already over, and it would close itself again. A new key
-  // per opening mounts a fresh menu instead.
-  const [openings, setOpenings] = useState(0);
-  const open = useRef(false);
+  const { openings, onOpenChange, onceClosed } = useOpenings();
   return (
-    <RadixMenu.Root
-      modal={false}
-      onOpenChange={(next) => {
-        open.current = next;
-        if (next) setOpenings((n) => n + 1);
-      }}
-    >
+    <RadixMenu.Root modal={false} onOpenChange={onOpenChange}>
       <RadixMenu.Trigger
         asChild
         onPointerDown={() => setKeyboard(false)}
@@ -47,11 +38,7 @@ export function Menu({ trigger, children, align = "end", onCloseAutoFocus }: Men
           sideOffset={4}
           collisionPadding={8}
           data-keyboard={keyboard || undefined}
-          onCloseAutoFocus={(event) => {
-            // The menu is open again: its new content has the focus.
-            if (open.current) event.preventDefault();
-            else onCloseAutoFocus?.(event);
-          }}
+          onCloseAutoFocus={(event) => onceClosed(event, onCloseAutoFocus)}
         >
           {children}
         </RadixMenu.Content>

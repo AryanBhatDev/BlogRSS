@@ -3,13 +3,13 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { FeedDot } from "@/components/feed/feed-dot";
 import { Menu, MenuItem } from "@/components/kit/menu";
 import { isTruncated, Tooltip } from "@/components/kit/tooltip";
 import { duration, spring } from "@/lib/design/motion";
 import { useUpdateSubscription } from "@/lib/queries/subscription-mutations";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
+import { ColourPicker } from "./colour-picker";
 import { RenameField } from "./rename-field";
 
 /** The parts of a subscription a row shows. */
@@ -41,6 +41,8 @@ export function SubscriptionRow({ id }: { id: string }) {
 
   const [renaming, setRenaming] = useState(false);
   const update = useUpdateSubscription(id);
+  // Show a picked colour at once; arrow keys can pick faster than the API answers.
+  const color = (update.isPending && update.variables.color) || sub?.color || "";
   const titleRef = useRef<HTMLAnchorElement>(null);
   // Choosing Rename moves focus into the field; the closing menu mustn't take it back.
   const keepFocus = useRef(false);
@@ -53,7 +55,11 @@ export function SubscriptionRow({ id }: { id: string }) {
       transition={{ ...spring.layout, opacity: { duration: duration.exit } }}
     >
       <div className="sub-row-inner">
-        <FeedDot color={sub.color} />
+        <ColourPicker
+          title={sub.title}
+          color={color}
+          onPick={(color) => update.mutate({ color })}
+        />
         <div className="min-w-0 flex-1">
           {renaming ? (
             <RenameField

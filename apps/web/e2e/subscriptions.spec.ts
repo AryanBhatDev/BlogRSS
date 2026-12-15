@@ -84,3 +84,70 @@ test("an actions menu reopened while it is still closing stays open", async ({ p
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
+
+test("a chosen colour shows everywhere the feed appears", async ({ page, feeds }) => {
+  await signUp(page);
+  const sub = await follow(page, feeds, "Field Notes");
+  const before = sub.color;
+  const [chosen, label] = before === "violet" ? ["teal", "Teal"] : ["violet", "Violet"];
+
+  await page.goto("/subscriptions");
+  await row(page, "Field Notes").getByRole("button", { name: "Colour of Field Notes" }).click();
+  const picker = page.getByRole("radiogroup", { name: "Colour" });
+  // Every colour is named in text, not only shown.
+  for (const name of [
+    "Red",
+    "Orange",
+    "Amber",
+    "Lime",
+    "Green",
+    "Teal",
+    "Cyan",
+    "Blue",
+    "Violet",
+    "Pink",
+  ]) {
+    await expect(picker.getByText(name, { exact: true })).toBeVisible();
+  }
+  await expect(picker.getByRole("radio")).toHaveCount(10);
+  await expect(picker.locator(`input[value="${before}"]`)).toBeChecked();
+
+  await picker.getByText(label, { exact: true }).click();
+  await expect(picker.getByRole("radio", { name: label })).toBeChecked();
+  const dot = `[data-feed-color="${chosen}"]`;
+  await expect(row(page, "Field Notes").locator(dot)).toBeVisible();
+  await expect(
+    sidebar(page)
+      .getByRole("link", { name: /Field Notes/ })
+      .locator(dot),
+  ).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await sidebar(page).getByRole("link", { name: /^All/ }).click();
+  const post = page.getByRole("main").getByRole("list", { name: "Posts" }).getByRole("listitem");
+  await expect(post.locator(dot)).toBeVisible();
+
+  await page.reload();
+  await expect(post.locator(dot)).toBeVisible();
+});
+
+test("the colour picker follows quick arrow keys and keeps the last colour", async ({
+  page,
+  feeds,
+}) => {
+  await signUp(page);
+  const sub = await follow(page, feeds, "Field Notes");
+  await page.request.patch(`/api/v1/subscriptions/${sub.id}`, { data: { color: "orange" } });
+  await page.goto("/subscriptions");
+  await row(page, "Field Notes")
+    .getByRole("button", { name: "Colour of Field Notes" })
+    .press("Enter");
+  await expect(page.getByRole("radio", { name: "Orange" })).toBeFocused();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("radio", { name: "Green" })).toBeChecked();
+  await expect(sidebar(page).locator('[data-feed-color="green"]')).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.reload();
+  await expect(row(page, "Field Notes").locator('[data-feed-color="green"]')).toBeVisible();
+});

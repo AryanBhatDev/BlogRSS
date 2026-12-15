@@ -34,7 +34,7 @@ export function RenameField({ initial, onSave, onCancel }: RenameFieldProps) {
       defaultValue={initial}
       dir="auto"
       maxLength={200}
-      className="kit-input h-control-sm -my-1 -ml-2 bg-bg-2 text-text-1 w-full rounded-sm border px-2 text-sm"
+      className="kit-input h-control-sm bg-bg-2 text-text-1 -my-1 -ml-2 w-full rounded-sm border px-2 text-sm"
       onKeyDown={(event) => {
         if (event.key === "Enter") {
           event.preventDefault();
