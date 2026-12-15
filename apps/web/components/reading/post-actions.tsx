@@ -90,7 +90,15 @@ export function PostActions({ id }: { id: string }) {
         >
           <span className="flex items-center gap-1.5">
             <UnreadIcon filled={read} />
-            {read ? "Mark unread" : "Mark read"}
+            {/* As wide as the longer name, so the button beside it stays put. */}
+            <span className="grid">
+              <span className={`col-start-1 row-start-1 ${read ? "" : "invisible"}`}>
+                Mark unread
+              </span>
+              <span className={`col-start-1 row-start-1 ${read ? "invisible" : ""}`}>
+                Mark read
+              </span>
+            </span>
             <Kbd>M</Kbd>
           </span>
         </Button>

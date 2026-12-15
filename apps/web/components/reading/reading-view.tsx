@@ -1,14 +1,17 @@
 "use client";
 
+import { useRef } from "react";
 import { FeedChip } from "@/components/feed/feed-chip";
 import { usePost } from "@/lib/queries/post";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
+import { prepareArticle } from "@/lib/reading/article-html";
 import { useRenderCount } from "@/lib/render-probe";
 import { Announcer } from "./announcer";
 import { Attachments } from "./attachments";
 import { FullArticle } from "./full-article";
 import { PostActions } from "./post-actions";
 import { PostNav } from "./post-nav";
+import { usePictureSizes } from "./use-picture-sizes";
 import "./article.css";
 
 const longDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long" });
@@ -81,18 +84,16 @@ function PostFeed({ feedId }: { feedId: string }) {
   return <FeedChip title={feed?.title ?? "Unfollowed blog"} color={feed?.color ?? ""} />;
 }
 
-/** Code blocks and tables scroll sideways, so keyboard readers must reach them. */
-function focusableScrollers(html: string) {
-  return html.replace(/<(pre|table)(?=[\s>])/gi, '<$1 tabindex="0"');
-}
-
 const BODY_ID = "article-body";
 
 /** The article: the full text once loaded, else what the feed sent. */
 function ArticleBody({ id }: { id: string }) {
-  const html = usePost(id, (p) => focusableScrollers(p.fullContent ?? p.content));
+  const html = usePost(id, (p) => prepareArticle(p.fullContent ?? p.content));
+  const ref = useRef<HTMLDivElement>(null);
+  usePictureSizes(ref, html);
   return (
     <div
+      ref={ref}
       id={BODY_ID}
       data-article-body
       dir="auto"

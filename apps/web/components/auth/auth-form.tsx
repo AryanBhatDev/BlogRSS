@@ -103,12 +103,15 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
             autoComplete={mode === "login" ? "current-password" : "new-password"}
             required
           />
-          {error && (
-            <p role="alert" className="text-danger-ink text-sm">
-              {error}
-            </p>
-          )}
-          <Button type="submit" size="lg" state={state} className="mt-2 w-full">
+          {/* Holds the error's line, so the button stays under the pointer. */}
+          <div className="-my-2 min-h-5 text-sm">
+            {error && (
+              <p role="alert" className="text-danger-ink">
+                {error}
+              </p>
+            )}
+          </div>
+          <Button type="submit" size="lg" state={state} className="w-full">
             {text.submit}
           </Button>
         </form>
