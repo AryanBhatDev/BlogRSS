@@ -1,5 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
-import { API_ORIGIN, API_PORT, FEEDS_ORIGIN, FEEDS_PORT, WEB_ORIGIN, WEB_PORT } from "./e2e/ports";
+import {
+  API_ORIGIN,
+  API_PORT,
+  DB_NAME,
+  FEEDS_ORIGIN,
+  FEEDS_PORT,
+  WEB_ORIGIN,
+  WEB_PORT,
+} from "./e2e/ports";
 
 // The real web app against the real Go API, a fresh Postgres database and a
 // local feed server. `pnpm e2e` at the repo root starts Postgres first.
@@ -20,13 +28,13 @@ export default defineConfig({
     },
     {
       name: "api",
-      // Drops and recreates the blogrss_e2e database, migrates it, then runs
+      // Drops and recreates the e2e database (DB_NAME), migrates it, then runs
       // the API binary.
       command: "./e2e/start-api.sh",
       url: `${API_ORIGIN}/api/v1/ready`,
       env: {
         PORT: String(API_PORT),
-        DATABASE_URL: "postgres://blogrss:blogrss@localhost:5436/blogrss_e2e?sslmode=disable",
+        DATABASE_URL: `postgres://blogrss:blogrss@localhost:5436/${DB_NAME}?sslmode=disable`,
         JWT_SECRET: "e2e-only-secret-e2e-only-secret-e2e-only",
         COOKIE_SECURE: "false",
         ALLOW_PRIVATE_FEEDS: "true",

@@ -19,11 +19,13 @@ import (
 )
 
 const (
-	accessTokenTTL     = 15 * time.Minute
-	refreshTokenTTL    = 30 * 24 * time.Hour
-	accessCookieName   = "blogrss_access"
-	refreshCookieName  = "blogrss_refresh"
-	refreshCookiePath  = "/api/v1/auth"
+	accessTokenTTL    = 15 * time.Minute
+	refreshTokenTTL   = 30 * 24 * time.Hour
+	accessCookieName  = "blogrss_access"
+	refreshCookieName = "blogrss_refresh"
+	refreshCookiePath = "/api/v1/auth"
+	// The whole site, so the web app's server can tell a reader is signed in.
+	accessCookiePath   = "/"
 	bcryptCost         = 12
 	minPasswordLength  = 8
 	maxPasswordBytes   = 72 // bcrypt ignores anything longer
@@ -140,13 +142,13 @@ func (apiCfg *apiConfig) startSession(ctx context.Context, w http.ResponseWriter
 	if err != nil {
 		return err
 	}
-	apiCfg.setCookie(w, accessCookieName, access, "/api", accessTokenTTL)
+	apiCfg.setCookie(w, accessCookieName, access, accessCookiePath, accessTokenTTL)
 	apiCfg.setCookie(w, refreshCookieName, raw, refreshCookiePath, refreshTokenTTL)
 	return nil
 }
 
 func (apiCfg *apiConfig) clearSession(w http.ResponseWriter) {
-	apiCfg.setCookie(w, accessCookieName, "", "/api", -1)
+	apiCfg.setCookie(w, accessCookieName, "", accessCookiePath, -1)
 	apiCfg.setCookie(w, refreshCookieName, "", refreshCookiePath, -1)
 }
 

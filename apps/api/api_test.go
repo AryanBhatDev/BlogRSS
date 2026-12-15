@@ -12,6 +12,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -186,6 +187,66 @@ func TestAuthFlow(t *testing.T) {
 	expectStatus(t, "refresh after logout", other.do("POST", "/auth/refresh", nil, nil), 401)
 }
 
+// sessionCookies sends a request with the given refresh cookie (if any) and
+// returns the session cookies the response sets, by name.
+func sessionCookies(t *testing.T, srv *httptest.Server, path, body string, refresh *http.Cookie) map[string]*http.Cookie {
+	t.Helper()
+	var reader io.Reader
+	if body != "" {
+		reader = strings.NewReader(body)
+	}
+	req, _ := http.NewRequest("POST", srv.URL+"/api/v1"+path, reader)
+	req.Header.Set("Content-Type", "application/json")
+	if refresh != nil {
+		req.AddCookie(refresh)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	got := map[string]*http.Cookie{}
+	for _, c := range resp.Cookies() {
+		got[c.Name] = c
+	}
+	return got
+}
+
+// The web app's server must see the access cookie on page requests to know
+// a reader is signed in, so it is scoped to the whole site. The refresh
+// token is only ever needed by the auth endpoints.
+func TestSessionCookieScope(t *testing.T) {
+	srv, _ := newTestAPI(t)
+
+	check := func(what string, cookies map[string]*http.Cookie, cleared bool) {
+		t.Helper()
+		for name, path := range map[string]string{accessCookieName: "/", refreshCookieName: "/api/v1/auth"} {
+			c := cookies[name]
+			if c == nil {
+				t.Fatalf("%s: no %s cookie", what, name)
+			}
+			if c.Path != path {
+				t.Errorf("%s: %s path %q, want %q", what, name, c.Path, path)
+			}
+			if !c.HttpOnly || c.SameSite != http.SameSiteLaxMode {
+				t.Errorf("%s: %s must be httpOnly and SameSite=Lax", what, name)
+			}
+			if gone := c.MaxAge < 0; gone != cleared {
+				t.Errorf("%s: %s MaxAge %d, cleared=%v", what, name, c.MaxAge, cleared)
+			}
+		}
+	}
+
+	registered := sessionCookies(t, srv, "/auth/register",
+		`{"name":"Ada","email":"ada@example.com","password":"correct horse"}`, nil)
+	check("register", registered, false)
+	check("login", sessionCookies(t, srv, "/auth/login",
+		`{"email":"ada@example.com","password":"correct horse"}`, nil), false)
+	refreshed := sessionCookies(t, srv, "/auth/refresh", "", registered[refreshCookieName])
+	check("refresh", refreshed, false)
+	check("logout", sessionCookies(t, srv, "/auth/logout", "", refreshed[refreshCookieName]), true)
+}
+
 // loginAs makes one wrong-password login attempt, as if from the client the proxy
 // names in X-Forwarded-For (no header when forwardedFor is empty).
 func loginAs(t *testing.T, srv *httptest.Server, forwardedFor string) *http.Response {
@@ -216,8 +277,9 @@ func TestLoginRateLimitBehindTrustedProxy(t *testing.T) {
 	}
 	limited := loginAs(t, srv, "203.0.113.7")
 	expectStatus(t, "11th attempt from the same client", limited.StatusCode, 429)
-	if limited.Header.Get("Retry-After") == "" {
-		t.Error("429 without Retry-After")
+	// The limit refills one attempt every 6 seconds, so the wait is at most that.
+	if wait, err := strconv.Atoi(limited.Header.Get("Retry-After")); err != nil || wait < 1 || wait > 6 {
+		t.Errorf("Retry-After %q, want 1 to 6 seconds", limited.Header.Get("Retry-After"))
 	}
 
 	// Another reader behind the same proxy is not locked out.

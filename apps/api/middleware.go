@@ -2,9 +2,11 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"net"
 	"net/http"
 	"net/netip"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -69,7 +71,8 @@ func newIPRateLimiter(every time.Duration, burst int, trustedProxies []netip.Pre
 	return l
 }
 
-func (l *ipRateLimiter) allow(ip string) bool {
+// allow takes one attempt for ip, or says how long until the next one.
+func (l *ipRateLimiter) allow(ip string) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	lim, ok := l.limiters[ip]
@@ -77,14 +80,24 @@ func (l *ipRateLimiter) allow(ip string) bool {
 		lim = rate.NewLimiter(rate.Every(l.every), l.burst)
 		l.limiters[ip] = lim
 	}
-	return lim.Allow()
+	res := lim.Reserve()
+	if wait := res.Delay(); wait > 0 {
+		res.Cancel()
+		return false, wait
+	}
+	return true, 0
 }
 
 func (l *ipRateLimiter) handler(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !l.allow(l.clientIP(r)) {
-			w.Header().Set("Retry-After", "60")
-			respondWithError(w, 429, "Too many attempts, try again in a minute")
+		if ok, wait := l.allow(l.clientIP(r)); !ok {
+			seconds := int(math.Ceil(wait.Seconds()))
+			unit := "seconds"
+			if seconds == 1 {
+				unit = "second"
+			}
+			w.Header().Set("Retry-After", strconv.Itoa(seconds))
+			respondWithError(w, 429, fmt.Sprintf("Too many attempts, try again in %d %s", seconds, unit))
 			return
 		}
 		next.ServeHTTP(w, r)
