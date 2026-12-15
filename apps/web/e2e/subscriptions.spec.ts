@@ -64,6 +64,7 @@ test("renaming a subscription and resetting it updates the sidebar without a rel
   await page.getByRole("textbox", { name: "Name" }).fill("Never mind");
   await page.keyboard.press("Escape");
   await expect(row(page, "Field Notes")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Actions for Field Notes" })).toBeFocused();
 
   await page.reload();
   await expect(row(page, "Field Notes")).toBeVisible();
@@ -150,4 +151,43 @@ test("the colour picker follows quick arrow keys and keeps the last colour", asy
   await page.waitForLoadState("networkidle");
   await page.reload();
   await expect(row(page, "Field Notes").locator('[data-feed-color="green"]')).toBeVisible();
+});
+
+test("unsubscribing asks first, then removes the blog everywhere", async ({ page, feeds }) => {
+  await signUp(page);
+  await follow(page, feeds, "Field Notes");
+  await follow(page, feeds, "Weekly Digest");
+  await page.goto("/subscriptions");
+
+  const trigger = page.getByRole("button", { name: "Actions for Field Notes" });
+  const dialog = page.getByRole("alertdialog", { name: "Unsubscribe from Field Notes" });
+  await trigger.click();
+  await page.getByRole("menuitem", { name: "Unsubscribe" }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(row(page, "Field Notes")).toBeVisible();
+
+  // A failure is explained in the dialog, which stays open.
+  await page.route("**/api/v1/subscriptions/*", (route) => route.abort(), { times: 1 });
+  await trigger.click();
+  await page.getByRole("menuitem", { name: "Unsubscribe" }).click();
+  const confirm = dialog.getByRole("button", { name: "Unsubscribe" });
+  await confirm.click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+
+  await confirm.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(row(page, "Field Notes")).toHaveCount(0);
+  await expect(sidebar(page).getByRole("link", { name: /Field Notes/ })).toHaveCount(0);
+  await expect(row(page, "Weekly Digest")).toBeVisible();
+
+  await page.getByRole("button", { name: "Actions for Weekly Digest" }).click();
+  await page.getByRole("menuitem", { name: "Unsubscribe" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Unsubscribe" }).click();
+  await expect(page.getByRole("main").getByText("You don't follow any blogs")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("main").getByText("You don't follow any blogs")).toBeVisible();
 });

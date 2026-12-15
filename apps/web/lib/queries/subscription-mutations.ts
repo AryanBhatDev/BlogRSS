@@ -1,6 +1,7 @@
 import type { Subscription } from "@repo/api-types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/browser";
+import { ApiError } from "@/lib/api/client";
 import { POSTS_KEY } from "./posts";
 import { SUBSCRIPTIONS_KEY } from "./subscriptions";
 
@@ -35,7 +36,11 @@ export function useUpdateSubscription(id: string) {
 export function useUnsubscribe(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => api.delete<void>(`/subscriptions/${id}`),
+    mutationFn: () =>
+      api.delete<void>(`/subscriptions/${id}`).catch((error) => {
+        // Already unsubscribed, in another tab perhaps: what the reader asked for.
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+      }),
     onSuccess: () => {
       queryClient.setQueryData<Subscription[]>(SUBSCRIPTIONS_KEY, (subs) =>
         subs?.filter((s) => s.id !== id),

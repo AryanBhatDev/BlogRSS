@@ -1,0 +1,111 @@
+/* DESIGN-DIRECTIONS.md 4.4. Radix keeps the dialog mounted until its exit animation ends. */
+.kit-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  background-color: var(--scrim);
+}
+
+.kit-dialog {
+  position: fixed;
+  top: 14vh;
+  left: 0;
+  right: 0;
+  z-index: var(--z-overlay);
+  width: min(400px, 100vw - 32px);
+  max-height: 80dvh;
+  margin-inline: auto;
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-3);
+  box-shadow: var(--elev-3);
+}
+
+.kit-dialog-title {
+  color: var(--text-1);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 590;
+  overflow-wrap: anywhere;
+}
+
+.kit-dialog-description {
+  margin-top: 4px;
+  color: var(--text-3);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.kit-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+/* Phones: full-width buttons, the action on top. */
+@media (max-width: 639px) {
+  .kit-dialog-actions {
+    flex-direction: column-reverse;
+  }
+
+  .kit-dialog-actions .kit-button {
+    height: 40px;
+  }
+}
+
+.kit-scrim[data-state="open"] {
+  animation: kit-dialog-fade-in var(--dur-enter) var(--ease-out);
+}
+
+.kit-scrim[data-state="closed"] {
+  animation: kit-dialog-fade-out 160ms var(--ease-out) forwards;
+}
+
+.kit-dialog[data-state="open"] {
+  animation: kit-dialog-in var(--dur-enter) var(--ease-out);
+}
+
+.kit-dialog[data-state="closed"] {
+  animation: kit-dialog-out 160ms var(--ease-out) forwards;
+}
+
+@keyframes kit-dialog-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 4px;
+  }
+}
+
+@keyframes kit-dialog-out {
+  to {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 4px;
+  }
+}
+
+@keyframes kit-dialog-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes kit-dialog-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-dialog[data-state="open"] {
+    animation-name: kit-dialog-fade-in;
+  }
+
+  .kit-dialog[data-state="closed"] {
+    animation-name: kit-dialog-fade-out;
+  }
+}

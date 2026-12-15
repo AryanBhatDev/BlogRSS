@@ -5,13 +5,15 @@ import "@/components/kit/field.css";
 
 interface RenameFieldProps {
   initial: string;
-  /** The new name, trimmed. Empty means "use the feed's own title". */
-  onSave: (title: string) => void;
-  onCancel: () => void;
+  /**
+   * The new name, trimmed, or null when cancelled. Empty means "use the feed's
+   * own title". `byKeyboard` is false when the reader had already left the field.
+   */
+  onClose: (title: string | null, byKeyboard: boolean) => void;
 }
 
 /** The title, editable in place: Enter or leaving the field saves, Escape cancels. */
-export function RenameField({ initial, onSave, onCancel }: RenameFieldProps) {
+export function RenameField({ initial, onClose }: RenameFieldProps) {
   const ref = useRef<HTMLInputElement>(null);
   const done = useRef(false);
 
@@ -20,11 +22,10 @@ export function RenameField({ initial, onSave, onCancel }: RenameFieldProps) {
     ref.current?.select();
   }, []);
 
-  function finish(save: boolean) {
+  function finish(save: boolean, byKeyboard: boolean) {
     if (done.current) return;
     done.current = true;
-    if (save) onSave(ref.current?.value.trim() ?? initial);
-    else onCancel();
+    onClose(save ? (ref.current?.value.trim() ?? initial) : null, byKeyboard);
   }
 
   return (
@@ -38,13 +39,13 @@ export function RenameField({ initial, onSave, onCancel }: RenameFieldProps) {
       onKeyDown={(event) => {
         if (event.key === "Enter") {
           event.preventDefault();
-          finish(true);
+          finish(true, true);
         } else if (event.key === "Escape") {
           event.preventDefault();
-          finish(false);
+          finish(false, true);
         }
       }}
-      onBlur={() => finish(true)}
+      onBlur={() => finish(true, false)}
     />
   );
 }
