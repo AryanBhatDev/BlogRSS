@@ -9,3 +9,15 @@
   opacity: 1;
   transition-duration: var(--dur-pop);
 }
+
+/* Under 1024px the header has no room for it: a strip below, over the river. */
+@media (width < 64rem) {
+  .mark-all-note:not(:empty) {
+    position: absolute;
+    inset: 100% 0 auto;
+    z-index: var(--z-header);
+    padding: 8px 16px;
+    background-color: var(--bg-3);
+    border-bottom: 1px solid var(--line-1);
+  }
+}

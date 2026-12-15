@@ -268,3 +268,31 @@ test("saved posts from an unfollowed blog stay in Saved", async ({ page, feeds }
   // Nothing to mark in Saved.
   await expect(page.getByRole("button", { name: "Mark all as read" })).toHaveCount(0);
 });
+
+test("on a phone the header's controls don't overlap and the report is visible", async ({
+  page,
+  feeds,
+}) => {
+  await signUp(page);
+  const folder = await createFolder(page, "Design and typography, the long reads");
+  const notes = await follow(page, feeds, "A rather long blog name about design systems", 3);
+  await moveToFolder(page, notes, folder);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/feeds/${notes.feed.id}`);
+
+  const markAll = page.getByRole("button", { name: "Mark all as read" });
+  const markBox = await markAll.boundingBox();
+  const signOutBox = await page.getByRole("button", { name: "Sign out" }).boundingBox();
+  const crumbsBox = await breadcrumb(page).boundingBox();
+  if (!markBox || !signOutBox || !crumbsBox) throw new Error("a header control has no box");
+  expect(crumbsBox.x + crumbsBox.width).toBeLessThanOrEqual(markBox.x);
+  expect(markBox.x + markBox.width).toBeLessThanOrEqual(signOutBox.x);
+  expect(signOutBox.x + signOutBox.width).toBeLessThanOrEqual(390);
+
+  await markAll.click();
+  const report = page.getByRole("banner").getByRole("status");
+  await expect(report).toHaveText("Marked 3 posts as read");
+  // All of it, not cut off.
+  expect(await report.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expect(report).toBeInViewport({ ratio: 1 });
+});

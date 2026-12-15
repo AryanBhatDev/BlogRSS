@@ -31,7 +31,9 @@ export function MarkAllRead() {
   return <MarkAllReadButton key={scope} scope={JSON.parse(scope) as Scope} />;
 }
 
+// As long as a toast (DESIGN-DIRECTIONS.md 4.8).
 const HOLD_REPORT_MS = 4000;
+const HOLD_ERROR_MS = 8000;
 
 function MarkAllReadButton({ scope }: { scope: Scope }) {
   const queryClient = useQueryClient();
@@ -56,6 +58,7 @@ function MarkAllReadButton({ scope }: { scope: Scope }) {
     } catch (e) {
       setState("idle");
       setError(`Couldn't mark posts as read. ${e instanceof Error ? e.message : ""}`.trim());
+      later(HOLD_ERROR_MS, () => setError(null));
       return;
     }
     await showRead(queryClient, scope);
@@ -70,7 +73,7 @@ function MarkAllReadButton({ scope }: { scope: Scope }) {
       {/* Always mounted, so the report is announced when it arrives. */}
       <p
         role="status"
-        className="mark-all-report text-text-3 min-w-0 truncate text-sm"
+        className="mark-all-note mark-all-report text-text-3 min-w-0 text-sm lg:truncate"
         data-shown={report?.shown ?? false}
         // Once faded out it's gone: no space taken, nothing left to read out.
         onTransitionEnd={() => setReport((r) => (r?.shown ? r : null))}
@@ -78,14 +81,34 @@ function MarkAllReadButton({ scope }: { scope: Scope }) {
         {report?.text}
       </p>
       {error && (
-        <p role="alert" className="text-danger-ink truncate text-sm" title={error}>
+        <p
+          role="alert"
+          className="mark-all-note text-danger-ink min-w-0 text-sm lg:truncate"
+          title={error}
+        >
           {error}
         </p>
       )}
       <Button variant="secondary" state={state} onClick={markAll} className="shrink-0">
-        Mark all as read
+        <CheckAllIcon />
+        <span className="max-md:sr-only">Mark all as read</span>
       </Button>
     </div>
+  );
+}
+
+/** Two ticks: the button's face on phones, where its label doesn't fit. */
+function CheckAllIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 16 16" className="size-4 md:hidden" fill="none">
+      <path
+        d="M1.5 8.5l3 3 5.5-6.5M7.5 11l.5.5L14.5 5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
