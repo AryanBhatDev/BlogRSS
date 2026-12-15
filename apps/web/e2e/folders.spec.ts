@@ -203,6 +203,8 @@ test("moving a blog between folders and the top level updates the sidebar and th
     "Moved Field Notes to News",
   );
   await expect(sidebar(page).getByRole("link", { name: "News 1 unread" })).toBeVisible();
+  // The folder it went to opens, to show it there.
+  await expect(sidebar(page).getByRole("link", { name: "Field Notes 1 unread" })).toBeVisible();
   await expect(sidebar(page).getByRole("link", { name: "Design 1 unread" })).toBeVisible();
 
   await sidebar(page).getByRole("link", { name: "News 1 unread" }).click();

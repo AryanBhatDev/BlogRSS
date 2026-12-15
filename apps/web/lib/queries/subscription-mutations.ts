@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { api } from "@/lib/api/browser";
 import { ApiError } from "@/lib/api/client";
-import { POSTS_KEY, type RiverFilter } from "./posts";
+import { LATEST_POSTS_KEY, POSTS_KEY, type RiverFilter } from "./posts";
 import { SUBSCRIPTIONS_KEY } from "./subscriptions";
 
 /**
@@ -17,8 +17,9 @@ import { SUBSCRIPTIONS_KEY } from "./subscriptions";
  */
 export function refreshFolderRivers(queryClient: QueryClient) {
   const folderRivers: QueryFilters = {
-    queryKey: POSTS_KEY,
-    predicate: ({ queryKey }) => (queryKey[1] as RiverFilter | undefined)?.folderId !== undefined,
+    predicate: ({ queryKey: [name, filter] }) =>
+      (name === POSTS_KEY[0] || name === LATEST_POSTS_KEY[0]) &&
+      (filter as RiverFilter | undefined)?.folderId !== undefined,
   };
   queryClient.removeQueries({ ...folderRivers, type: "inactive" });
   void queryClient.invalidateQueries(folderRivers);

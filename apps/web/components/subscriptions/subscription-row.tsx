@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/kit/confirm-dialog";
 import { Menu, MenuChoices, MenuItem, MenuSeparator } from "@/components/kit/menu";
 import { isTruncated, Tooltip } from "@/components/kit/tooltip";
+import { setFolderOpen } from "@/components/shell/open-folders";
 import { errorMessage } from "@/lib/api/error-message";
 import { usedKeyboard } from "@/lib/input-modality";
 import { useFolders } from "@/lib/queries/folders";
@@ -88,10 +89,13 @@ export function SubscriptionRow({ id, folderId, announce, onRemoved }: Subscript
     update.mutate(
       { folderId: to.id },
       {
-        onSuccess: () =>
+        onSuccess: () => {
+          // Show where it went in the sidebar, as adding a blog to a folder does.
+          if (to.id) setFolderOpen(to.id, true);
           announce(
             to.id ? `Moved ${sub.title} to ${to.name}` : `Moved ${sub.title} out of its folder`,
-          ),
+          );
+        },
       },
     );
   };
