@@ -32,10 +32,7 @@ export function ReadingView({ id }: { id: string }) {
 
   return (
     <div className="px-4 py-8 md:px-6 md:py-12">
-      <article
-        aria-labelledby="post-title"
-        className="max-w-measure-default text-article-md mx-auto"
-      >
+      <article aria-labelledby="post-title" className="reading-column mx-auto">
         <header className="text-sm">
           <PostFeed feedId={head.feedId} />
           <h1

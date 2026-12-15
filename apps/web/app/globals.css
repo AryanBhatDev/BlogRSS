@@ -436,6 +436,45 @@
   --color-current: currentColor;
 }
 
+/* ------------------------------------------------- reader preferences */
+
+/*
+ * Set on <html> from the preferences cookie (lib/preferences.ts) and used
+ * only by the reading view (components/reading/article.css).
+ */
+:root {
+  --article-size: var(--text-article-md);
+  --article-leading: var(--text-article-md--line-height);
+  --article-measure: var(--container-measure-default);
+}
+
+[data-article-size="sm"] {
+  --article-size: var(--text-article-sm);
+  --article-leading: var(--text-article-sm--line-height);
+}
+
+[data-article-size="lg"] {
+  --article-size: var(--text-article-lg);
+  --article-leading: var(--text-article-lg--line-height);
+}
+
+[data-article-width="narrow"] {
+  --article-measure: var(--container-measure-narrow);
+}
+
+[data-article-width="wide"] {
+  --article-measure: var(--container-measure-wide);
+}
+
+/* Switching palette or mode is instant (lib/preferences-browser.ts). */
+[data-switching],
+[data-switching] *,
+[data-switching] ::before,
+[data-switching] ::after {
+  /* biome-ignore lint/complexity/noImportantStyles: it must beat every component's own transition. */
+  transition: none !important;
+}
+
 /* --------------------------------------------------------------- base */
 
 @layer base {

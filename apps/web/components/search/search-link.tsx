@@ -20,9 +20,7 @@ export function SearchLink() {
     <Link
       href={searchHref("", scope)}
       aria-label="Search"
-      className="kit-button shrink-0 md:hidden"
-      data-variant="secondary"
-      data-state="idle"
+      className="size-control text-text-3 grid place-items-center rounded-md md:hidden"
     >
       <SearchIcon />
     </Link>

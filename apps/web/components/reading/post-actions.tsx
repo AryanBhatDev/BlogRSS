@@ -5,7 +5,7 @@ import { Button } from "@/components/kit/button";
 import { Kbd } from "@/components/kit/kbd";
 import { type PostFlags, usePost, useSetRead, useSetSaved } from "@/lib/queries/post";
 import { useRenderCount } from "@/lib/render-probe";
-import { useShortcuts } from "@/lib/shortcuts";
+import { useShortcutName, useShortcuts } from "@/lib/shortcuts";
 import { announce } from "./announcer";
 
 /**
@@ -60,6 +60,8 @@ export function PostActions({ id }: { id: string }) {
 
   const saved = post !== undefined && post.savedAt !== null;
   const read = post !== undefined && post.readAt !== null;
+  const saveKey = useShortcutName("s");
+  const readKey = useShortcutName("m");
   useShortcuts({
     s: () => change("saved", !saved),
     m: () => change("read", !read),
@@ -72,7 +74,7 @@ export function PostActions({ id }: { id: string }) {
         <Button
           variant="secondary"
           aria-pressed={saved}
-          aria-keyshortcuts="s"
+          aria-keyshortcuts={saveKey}
           onClick={() => change("saved", !saved)}
         >
           <span className="flex items-center gap-1.5">
@@ -81,7 +83,11 @@ export function PostActions({ id }: { id: string }) {
             <Kbd>S</Kbd>
           </span>
         </Button>
-        <Button variant="secondary" aria-keyshortcuts="m" onClick={() => change("read", !read)}>
+        <Button
+          variant="secondary"
+          aria-keyshortcuts={readKey}
+          onClick={() => change("read", !read)}
+        >
           <span className="flex items-center gap-1.5">
             <UnreadIcon filled={read} />
             {read ? "Mark unread" : "Mark read"}
