@@ -1,13 +1,17 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useFeedTitle } from "@/components/feed/feed-title";
 import { useFolderName } from "@/lib/queries/folders";
+import { postQuery } from "@/lib/queries/post";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
 import { type View, viewAt } from "@/lib/views";
 import { useCurrentPath } from "./current-path";
+
+const POST_PATH = /^\/posts\/([^/]+)$/;
 
 /**
  * Where the reader is. Parents link back; the current page is last: All,
@@ -15,9 +19,11 @@ import { useCurrentPath } from "./current-path";
  */
 export function Breadcrumb() {
   useRenderCount("Breadcrumb");
+  const postId = useCurrentPath((path) => POST_PATH.exec(path)?.[1] ?? null);
   // A string, so the store hands back the same value until the view changes.
   const key = useCurrentPath((path) => JSON.stringify(viewAt(path) ?? { kind: "all" }));
   const view = JSON.parse(key) as View;
+  if (postId) return <PostBreadcrumb postId={postId} />;
   return (
     <nav aria-label="Breadcrumb" className="min-w-0">
       <ol className="flex min-w-0 items-center gap-1.5 text-sm">
@@ -85,4 +91,38 @@ function FeedName({ feedId }: { feedId: string }) {
 
 function FolderName({ folderId }: { folderId: string }) {
   return useFolderName(folderId) ?? "Folder";
+}
+
+/** A post sits under its feed: All / Feed, both links back. */
+function PostBreadcrumb({ postId }: { postId: string }) {
+  // Reads what the post page put in the cache; never fetches on its own.
+  const feedId = useQuery({ ...postQuery(postId), select: (p) => p.feedId, enabled: false }).data;
+  const title = useFeedTitle(feedId ?? "");
+  return (
+    <nav aria-label="Breadcrumb" className="min-w-0">
+      <ol className="flex min-w-0 items-center gap-1.5 text-sm">
+        <li className="shrink-0">
+          <Link href="/" className="crumb-link text-text-3 rounded-xs">
+            All
+          </Link>
+        </li>
+        {feedId && title && (
+          <>
+            <li aria-hidden className="text-text-4">
+              /
+            </li>
+            <li className="min-w-0">
+              <Link
+                href={`/feeds/${feedId}`}
+                dir="auto"
+                className="crumb-link text-text-3 block truncate rounded-xs"
+              >
+                {title}
+              </Link>
+            </li>
+          </>
+        )}
+      </ol>
+    </nav>
+  );
 }

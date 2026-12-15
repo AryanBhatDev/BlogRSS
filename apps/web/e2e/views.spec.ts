@@ -262,11 +262,13 @@ test("saved posts from an unfollowed blog stay in Saved", async ({ page, feeds }
     "href",
     `/posts/${saved}`,
   );
-  // Still readable: the post itself is still served.
-  const post = await page.request.get(`/api/v1/posts/${saved}`);
-  expect(post.status()).toBe(200);
   // Nothing to mark in Saved.
   await expect(page.getByRole("button", { name: "Mark all as read" })).toHaveCount(0);
+
+  // Still readable: it opens in the reading view.
+  await row.getByRole("link", { name: "Field Notes post 2" }).click();
+  await expect(page).toHaveURL(`/posts/${saved}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Field Notes post 2" })).toBeVisible();
 });
 
 test("on a phone the header's controls don't overlap and the report is visible", async ({
