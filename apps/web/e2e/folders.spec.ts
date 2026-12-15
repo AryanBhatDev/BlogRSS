@@ -169,3 +169,185 @@ test("deleting a folder asks first, then keeps its blogs at the top level", asyn
   await page.reload();
   expect(await outline(page)).toEqual(["Field Notes", "Weekly Digest"]);
 });
+
+test("moving a blog between folders and the top level updates the sidebar and the folder views", async ({
+  page,
+  feeds,
+}) => {
+  await signUp(page);
+  const design = await createFolder(page, "Design");
+  const news = await createFolder(page, "News");
+  await follow(page, feeds, "Field Notes", design);
+  await follow(page, feeds, "Weekly Digest", design);
+
+  // Look at both folder views first, so they have something old to show.
+  const posts = main(page).getByRole("list", { name: "Posts" }).getByRole("listitem");
+  await page.goto(`/folders/${design.id}`);
+  await expect(posts).toHaveCount(2);
+  await sidebar(page).getByRole("link", { name: "News" }).click();
+  await expect(main(page).getByText("No posts here yet.")).toBeVisible();
+  await sidebar(page).getByRole("link", { name: "Manage subscriptions" }).click();
+
+  const move = async (blog: string, to: string) => {
+    await choose(page, blog, "Move to folder");
+    await page.getByRole("menuitemradio", { name: to, exact: true }).click();
+  };
+  await choose(page, "Field Notes", "Move to folder");
+  await expect(page.getByRole("menuitemradio", { name: "Design" })).toBeChecked();
+  await page.getByRole("menuitemradio", { name: "News" }).click();
+  await expect
+    .poll(() => outline(page))
+    .toEqual(["# Design", "Weekly Digest", "# News", "Field Notes"]);
+  await expect(actions(page, "Field Notes")).toBeFocused();
+  await expect(main(page).getByRole("status").filter({ hasText: "Moved" })).toHaveText(
+    "Moved Field Notes to News",
+  );
+  await expect(sidebar(page).getByRole("link", { name: "News 1 unread" })).toBeVisible();
+  await expect(sidebar(page).getByRole("link", { name: "Design 1 unread" })).toBeVisible();
+
+  await sidebar(page).getByRole("link", { name: "News 1 unread" }).click();
+  await expect(page).toHaveURL(`/folders/${news.id}`);
+  await expect(posts).toHaveCount(1);
+  await expect(posts).toContainText("Field Notes post");
+  await sidebar(page).getByRole("link", { name: "Design 1 unread" }).click();
+  await expect(posts).toHaveCount(1);
+  await expect(posts).toContainText("Weekly Digest post");
+
+  // Out of its folder, to the top level.
+  await sidebar(page).getByRole("link", { name: "Manage subscriptions" }).click();
+  await move("Field Notes", "No folder");
+  await expect
+    .poll(() => outline(page))
+    .toEqual(["# Design", "Weekly Digest", "# News", "# No folder", "Field Notes"]);
+  await expect(sidebar(page).getByRole("link", { name: "Field Notes 1 unread" })).toBeVisible();
+  await expect(sidebar(page).getByRole("link", { name: "News", exact: true })).toBeVisible();
+
+  // A failure is explained on the row, which stays where it was.
+  await page.route("**/api/v1/subscriptions/*", (route) => route.abort(), { times: 1 });
+  await move("Field Notes", "Design");
+  await expect(main(page).getByRole("alert")).toContainText("Couldn't reach BlogRSS");
+
+  await page.reload();
+  expect(await outline(page)).toEqual([
+    "# Design",
+    "Weekly Digest",
+    "# News",
+    "# No folder",
+    "Field Notes",
+  ]);
+});
+
+/** Records whether any row is ever drawn away from its place, as a glide does. */
+async function watchForGlides(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __glided: boolean; __watching?: boolean };
+    w.__glided = false;
+    if (w.__watching) return;
+    w.__watching = true;
+    const check = () => {
+      for (const li of document.querySelectorAll("main ul[aria-label=Subscriptions] > li")) {
+        if (!["none", "matrix(1, 0, 0, 1, 0, 0)"].includes(getComputedStyle(li).transform))
+          w.__glided = true;
+      }
+      requestAnimationFrame(check);
+    };
+    check();
+  });
+}
+const glided = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __glided: boolean }).__glided);
+
+test("a moved blog glides to its folder, but not from the keyboard or with reduced motion", async ({
+  page,
+  feeds,
+}) => {
+  await signUp(page);
+  const design = await createFolder(page, "Design");
+  await createFolder(page, "News");
+  await follow(page, feeds, "Field Notes", design);
+  await follow(page, feeds, "Weekly Digest", design);
+  await page.goto("/subscriptions");
+
+  await watchForGlides(page);
+  await choose(page, "Field Notes", "Move to folder");
+  await page.getByRole("menuitemradio", { name: "News" }).click();
+  await expect
+    .poll(() => outline(page))
+    .toEqual(["# Design", "Weekly Digest", "# News", "Field Notes"]);
+  await expect.poll(() => glided(page)).toBe(true);
+  await page.waitForTimeout(600);
+
+  await watchForGlides(page);
+  await actions(page, "Field Notes").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toBeFocused();
+  await page.getByRole("menuitem", { name: "Move to folder" }).focus();
+  await page.keyboard.press("Enter");
+  // The folder it's in now has the focus, so the arrows start from there.
+  await expect(page.getByRole("menuitemradio", { name: "News" })).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByRole("menuitemradio", { name: "Design" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(() => outline(page))
+    .toEqual(["# Design", "Field Notes", "Weekly Digest", "# News"]);
+  await expect(actions(page, "Field Notes")).toBeFocused();
+  await page.waitForTimeout(400);
+  expect(await glided(page)).toBe(false);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await watchForGlides(page);
+  await choose(page, "Field Notes", "Move to folder");
+  await page.getByRole("menuitemradio", { name: "News" }).click();
+  await expect
+    .poll(() => outline(page))
+    .toEqual(["# Design", "Weekly Digest", "# News", "Field Notes"]);
+  await page.waitForTimeout(400);
+  expect(await glided(page)).toBe(false);
+});
+
+test("folders with long names and their menu, form and dialog are accessible and fit", async ({
+  page,
+  feeds,
+  expectAccessible,
+}) => {
+  test.setTimeout(90_000);
+  await signUp(page);
+  const long = "Everything-about-typography-and-the-long-history-of-letters-without-a-single-space";
+  const folder = await createFolder(page, long);
+  await createFolder(page, "مجلد الأخبار");
+  await createFolder(page, "🍳");
+  await follow(page, feeds, "Field Notes", folder);
+  await follow(page, feeds, "Weekly Digest");
+
+  // By tag: a dialog hides <main> from roles.
+  const fits = () => page.locator("main").evaluate((el) => el.scrollWidth <= el.clientWidth);
+  const check = async () => {
+    await page.waitForTimeout(300);
+    await expectAccessible(page);
+    // Left at the phone's width.
+    expect(await fits()).toBe(true);
+  };
+
+  await page.goto("/subscriptions");
+  await check();
+
+  await choose(page, "Field Notes", "Move to folder");
+  await check();
+  const menu = await page.getByRole("menu").boundingBox();
+  expect(menu && menu.x >= 0 && menu.x + menu.width <= 390).toBe(true);
+  await page.keyboard.press("Escape");
+
+  await choose(page, long, "Rename");
+  const input = main(page).getByRole("textbox", { name: "Folder name" });
+  await input.fill("🍳");
+  await input.press("Enter");
+  await expect(main(page).getByRole("alert")).toBeVisible();
+  await check();
+  await input.press("Escape");
+
+  await choose(page, long, "Delete folder");
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await check();
+});

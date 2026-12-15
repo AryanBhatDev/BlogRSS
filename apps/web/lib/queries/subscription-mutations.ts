@@ -1,19 +1,27 @@
 import type { Subscription } from "@repo/api-types";
-import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  type QueryFilters,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { api } from "@/lib/api/browser";
 import { ApiError } from "@/lib/api/client";
 import { POSTS_KEY, type RiverFilter } from "./posts";
 import { SUBSCRIPTIONS_KEY } from "./subscriptions";
 
 /**
- * Refreshes every folder's river once its blogs change. Other rivers don't
- * depend on folders, and keep their place.
+ * Forgets the folder views read so far once a folder's blogs change, so none
+ * opens on posts that have left it; one on screen reads its posts again. Other
+ * rivers don't depend on folders, and keep their place.
  */
 export function refreshFolderRivers(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({
+  const folderRivers: QueryFilters = {
     queryKey: POSTS_KEY,
     predicate: ({ queryKey }) => (queryKey[1] as RiverFilter | undefined)?.folderId !== undefined,
-  });
+  };
+  queryClient.removeQueries({ ...folderRivers, type: "inactive" });
+  void queryClient.invalidateQueries(folderRivers);
 }
 
 /** What PATCH /subscriptions/{id} takes: `""` resets a title or a colour to its default. */
@@ -41,7 +49,7 @@ export function useUpdateSubscription(id: string) {
         subs?.map((s) => (s.id === id ? updated : s)),
       );
       void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
-      if (changes.folderId !== undefined) void refreshFolderRivers(queryClient);
+      if (changes.folderId !== undefined) refreshFolderRivers(queryClient);
     },
   });
 }

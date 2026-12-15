@@ -8,13 +8,13 @@ import { ConfirmDialog } from "@/components/kit/confirm-dialog";
 import { Menu, MenuItem, MenuSeparator } from "@/components/kit/menu";
 import { isTruncated, Tooltip } from "@/components/kit/tooltip";
 import { errorMessage } from "@/lib/api/error-message";
-import { duration, spring } from "@/lib/design/motion";
 import { useDeleteFolder, useRenameFolder } from "@/lib/queries/folder-mutations";
 import { useFolderName } from "@/lib/queries/folders";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
 import { FolderForm } from "./folder-form";
 import { MoreIcon } from "./more-icon";
+import { useRowMotion } from "./use-row-motion";
 
 interface FolderHeaderProps {
   id: string;
@@ -25,6 +25,7 @@ interface FolderHeaderProps {
 
 /** Heads the blogs of one folder: its name, and a menu to rename or delete it. */
 export function FolderHeader({ id, announce, onRemoved }: FolderHeaderProps) {
+  const rowMotion = useRowMotion();
   useRenderCount(`FolderHeader:${id}`);
   const live = useFolderName(id);
   // Keep showing the last known name while the header animates out.
@@ -48,10 +49,10 @@ export function FolderHeader({ id, announce, onRemoved }: FolderHeaderProps) {
 
   return (
     <motion.li
-      layout="position"
+      {...rowMotion}
+      // Only follows the rows that glide; renaming or new content never moves it.
+      layoutDependency={0}
       className="sub-row"
-      exit={{ height: 0, opacity: 0 }}
-      transition={{ ...spring.layout, opacity: { duration: duration.exit } }}
     >
       <div className="sub-group">
         {renaming ? (
@@ -147,12 +148,13 @@ export function FolderHeader({ id, announce, onRemoved }: FolderHeaderProps) {
 
 /** Heads the blogs outside any folder, when there are folders. */
 export function TopLevelHeader() {
+  const rowMotion = useRowMotion();
   return (
     <motion.li
-      layout="position"
+      {...rowMotion}
+      // Only follows the rows that glide; renaming or new content never moves it.
+      layoutDependency={0}
       className="sub-row"
-      exit={{ height: 0, opacity: 0 }}
-      transition={{ ...spring.layout, opacity: { duration: duration.exit } }}
     >
       <div className="sub-group">
         <h2 className="text-text-3 text-sm font-medium">No folder</h2>

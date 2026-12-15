@@ -51,7 +51,7 @@ export function useDeleteFolder(id: string) {
       );
       void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
       void queryClient.invalidateQueries({ queryKey: FOLDERS_KEY });
-      void refreshFolderRivers(queryClient);
+      refreshFolderRivers(queryClient);
     },
   });
 }

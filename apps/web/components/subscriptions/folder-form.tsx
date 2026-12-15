@@ -57,6 +57,7 @@ export function FolderForm({
         <input
           ref={ref}
           aria-label="Folder name"
+          placeholder="Folder name"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           defaultValue={initial}
@@ -64,7 +65,7 @@ export function FolderForm({
           dir="auto"
           autoComplete="off"
           maxLength={100}
-          className="kit-input h-control bg-bg-2 text-text-1 text-md max-w-80 min-w-0 flex-1 rounded-md border px-3"
+          className="kit-input h-control bg-bg-2 text-text-1 placeholder:text-text-3 text-md max-w-80 min-w-0 flex-1 rounded-md border px-3"
         />
         <Button type="submit" state={pending ? "pending" : "idle"}>
           {action}

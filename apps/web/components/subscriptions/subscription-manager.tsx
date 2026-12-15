@@ -29,7 +29,13 @@ export function SubscriptionManager() {
   const focusList = () => ref.current?.focus();
 
   const row = ({ id, folderId }: (typeof subs)[number]) => (
-    <SubscriptionRow key={id} id={id} folderId={folderId} onRemoved={focusList} />
+    <SubscriptionRow
+      key={id}
+      id={id}
+      folderId={folderId}
+      announce={announce}
+      onRemoved={focusList}
+    />
   );
   const topLevel = subs.filter((s) => !s.folderId || !folderIds.includes(s.folderId));
   const items = [

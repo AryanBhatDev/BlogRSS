@@ -2,12 +2,13 @@
 
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/kit/confirm-dialog";
-import { Menu, MenuItem, MenuSeparator } from "@/components/kit/menu";
+import { Menu, MenuChoices, MenuItem, MenuSeparator } from "@/components/kit/menu";
 import { isTruncated, Tooltip } from "@/components/kit/tooltip";
 import { errorMessage } from "@/lib/api/error-message";
-import { duration, spring } from "@/lib/design/motion";
+import { usedKeyboard } from "@/lib/input-modality";
+import { useFolders } from "@/lib/queries/folders";
 import { useUnsubscribe, useUpdateSubscription } from "@/lib/queries/subscription-mutations";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
@@ -15,6 +16,7 @@ import { ColourPicker } from "./colour-picker";
 import { FeedStatus } from "./feed-status";
 import { MoreIcon } from "./more-icon";
 import { RenameField } from "./rename-field";
+import { useRowMotion } from "./use-row-motion";
 
 /** The parts of a subscription a row shows. */
 function useRowSubscription(id: string) {
@@ -36,6 +38,7 @@ interface SubscriptionRowProps {
   id: string;
   /** The folder it's listed under; when it changes, the row glides there. */
   folderId: string | null;
+  announce: (message: string) => void;
   onRemoved: () => void;
 }
 
@@ -43,7 +46,8 @@ interface SubscriptionRowProps {
  * One subscription: its colour, its name (renamed in place), and a menu of
  * what can be done to it. When unsubscribed it collapses out of the list.
  */
-export function SubscriptionRow({ id, folderId, onRemoved }: SubscriptionRowProps) {
+export function SubscriptionRow({ id, folderId, announce, onRemoved }: SubscriptionRowProps) {
+  const rowMotion = useRowMotion();
   useRenderCount(`SubscriptionRow:${id}`);
   const live = useRowSubscription(id);
   // Keep showing the last known values while the row animates out.
@@ -60,16 +64,40 @@ export function SubscriptionRow({ id, folderId, onRemoved }: SubscriptionRowProp
   const actionsRef = useRef<HTMLButtonElement>(null);
   // Rename and Unsubscribe move the focus on; the closing menu mustn't take it back.
   const keepFocus = useRef(false);
+
+  // A move made with the pointer glides; one made with the keyboard is instant.
+  const [place, setPlace] = useState(folderId);
+  const [glides, setGlides] = useState(0);
+  if (folderId !== place) {
+    setPlace(folderId);
+    if (!usedKeyboard()) setGlides(glides + 1);
+  }
+  // The row's element moves with it, which drops the focus: take it back.
+  const moved = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the folder changes.
+  useLayoutEffect(() => {
+    if (moved.current && document.activeElement === document.body) {
+      actionsRef.current?.focus({ preventScroll: !usedKeyboard() });
+    }
+    moved.current = false;
+  }, [folderId]);
   if (!sub) return null;
 
+  const move = (to: FolderChoice) => {
+    moved.current = true;
+    update.mutate(
+      { folderId: to.id },
+      {
+        onSuccess: () =>
+          announce(
+            to.id ? `Moved ${sub.title} to ${to.name}` : `Moved ${sub.title} out of its folder`,
+          ),
+      },
+    );
+  };
+
   return (
-    <motion.li
-      layout="position"
-      layoutDependency={folderId}
-      className="sub-row"
-      exit={{ height: 0, opacity: 0 }}
-      transition={{ ...spring.layout, opacity: { duration: duration.exit } }}
-    >
+    <motion.li {...rowMotion} layoutDependency={glides} className="sub-row">
       <div className="sub-row-inner">
         <ColourPicker
           title={sub.title}
@@ -121,30 +149,22 @@ export function SubscriptionRow({ id, folderId, onRemoved }: SubscriptionRowProp
             </button>
           }
         >
-          <MenuItem
-            onSelect={() => {
+          <RowMenu
+            folderId={folderId}
+            customTitle={sub.customTitle}
+            feedName={sub.feedName}
+            onRename={() => {
               keepFocus.current = true;
               setRenaming(true);
             }}
-          >
-            Rename
-          </MenuItem>
-          {sub.customTitle !== "" && (
-            <MenuItem onSelect={() => update.mutate({ title: "" })}>
-              Reset name to {sub.feedName}
-            </MenuItem>
-          )}
-          <MenuSeparator />
-          <MenuItem
-            destructive
-            onSelect={() => {
+            onReset={() => update.mutate({ title: "" })}
+            onMove={move}
+            onUnsubscribe={() => {
               keepFocus.current = true;
               unsubscribe.reset();
               setConfirming(true);
             }}
-          >
-            Unsubscribe
-          </MenuItem>
+          />
         </Menu>
         <ConfirmDialog
           open={confirming}
@@ -159,5 +179,63 @@ export function SubscriptionRow({ id, folderId, onRemoved }: SubscriptionRowProp
         />
       </div>
     </motion.li>
+  );
+}
+
+interface FolderChoice {
+  /** null is the top level. */
+  id: string | null;
+  name: string;
+}
+
+interface RowMenuProps {
+  folderId: string | null;
+  customTitle: string;
+  feedName: string;
+  onRename: () => void;
+  onReset: () => void;
+  onMove: (to: FolderChoice) => void;
+  onUnsubscribe: () => void;
+}
+
+/** The menu's items, which make way for the folders when moving the blog. Starts over each time it opens. */
+function RowMenu(props: RowMenuProps) {
+  const [moving, setMoving] = useState(false);
+  const folders = useFolders((folders) => folders) ?? [];
+  if (moving) {
+    const choices: FolderChoice[] = [...folders, { id: null, name: "No folder" }];
+    return (
+      <MenuChoices
+        label="Move to folder"
+        value={props.folderId ?? ""}
+        choices={choices.map(({ id, name }) => ({ value: id ?? "", label: name }))}
+        onChoose={(value) => {
+          const to = choices.find(({ id }) => (id ?? "") === value);
+          if (to && to.id !== props.folderId) props.onMove(to);
+        }}
+      />
+    );
+  }
+  return (
+    <>
+      <MenuItem onSelect={props.onRename}>Rename</MenuItem>
+      {props.customTitle !== "" && (
+        <MenuItem onSelect={props.onReset}>Reset name to {props.feedName}</MenuItem>
+      )}
+      {folders.length > 0 && (
+        <MenuItem
+          onSelect={(event) => {
+            event.preventDefault();
+            setMoving(true);
+          }}
+        >
+          Move to folder
+        </MenuItem>
+      )}
+      <MenuSeparator />
+      <MenuItem destructive onSelect={props.onUnsubscribe}>
+        Unsubscribe
+      </MenuItem>
+    </>
   );
 }
