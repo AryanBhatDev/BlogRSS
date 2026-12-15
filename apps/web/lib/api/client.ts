@@ -35,12 +35,13 @@ export function createApiClient({ fetch: fetchImpl = fetch, onSessionLost }: Api
   let renewing: Promise<boolean> | null = null;
   let lost = false;
 
-  function send(method: string, path: string, body?: unknown) {
+  function send(method: string, path: string, body?: unknown, signal?: AbortSignal) {
     return fetchImpl(BASE + path, {
       method,
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: "same-origin",
+      signal,
     });
   }
 
@@ -57,11 +58,16 @@ export function createApiClient({ fetch: fetchImpl = fetch, onSessionLost }: Api
     return renewing;
   }
 
-  async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-    let res = await send(method, path, body);
+  async function request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    signal?: AbortSignal,
+  ): Promise<T> {
+    let res = await send(method, path, body, signal);
     if (res.status === 401 && !NO_RENEW.includes(path)) {
       if (await renew()) {
-        res = await send(method, path, body);
+        res = await send(method, path, body, signal);
       } else {
         if (!lost) {
           lost = true;
@@ -77,7 +83,8 @@ export function createApiClient({ fetch: fetchImpl = fetch, onSessionLost }: Api
 
   return {
     get: <T>(path: string) => request<T>("GET", path),
-    post: <T>(path: string, body?: unknown) => request<T>("POST", path, body),
+    post: <T>(path: string, body?: unknown, signal?: AbortSignal) =>
+      request<T>("POST", path, body, signal),
     patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, body),
     put: <T>(path: string, body?: unknown) => request<T>("PUT", path, body),
     delete: <T>(path: string) => request<T>("DELETE", path),

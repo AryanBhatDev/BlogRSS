@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { type RiverFilter, useRiverPostIds } from "@/lib/queries/posts";
 import { useRenderCount } from "@/lib/render-probe";
+import { RiverEmpty } from "./river-empty";
 import { RiverError } from "./river-error";
 import { RiverRow } from "./river-row";
 import { RiverSkeleton } from "./river-skeleton";
@@ -29,7 +30,7 @@ export function River({ filter }: { filter: RiverFilter }) {
   return (
     <>
       {ids.length === 0 ? (
-        <p className="text-text-3 px-4 py-6 md:px-6">No posts here yet.</p>
+        <RiverEmpty />
       ) : (
         <ul aria-label="Posts">
           {ids.map((id) => (
