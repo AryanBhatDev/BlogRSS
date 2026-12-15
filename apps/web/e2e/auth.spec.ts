@@ -28,8 +28,7 @@ const formError = (page: Page) => page.getByRole("main").getByRole("alert");
 // Every signed-in page has the shell, with its way to the settings.
 const settingsLink = (page: Page) => page.getByRole("link", { name: "Settings" });
 // The first is the sidebar's: until the styles load, the phone's shows as well.
-const signedIn = (page: Page, _reader: Reader) =>
-  expect(settingsLink(page).first()).toBeVisible();
+const signedIn = (page: Page, _reader: Reader) => expect(settingsLink(page).first()).toBeVisible();
 
 async function signOut(page: Page) {
   await settingsLink(page).click();
