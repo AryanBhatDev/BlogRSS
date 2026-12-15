@@ -43,4 +43,9 @@
   .kit-tooltip {
     transition-property: opacity;
   }
+
+  /* It only fades, so it closes in place: without a transition it would jump. */
+  .kit-tooltip[data-state="closed"] {
+    scale: 1;
+  }
 }

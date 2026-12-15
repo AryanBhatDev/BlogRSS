@@ -55,6 +55,12 @@
   animation-duration: 100ms;
 }
 
+/* It only fades, so it closes in place: without a transition it would jump. */
+.kit-menu[data-keyboard][data-state="closed"],
+.kit-popover[data-keyboard][data-state="closed"] {
+  scale: 1;
+}
+
 .kit-menu-item {
   display: flex;
   align-items: center;
@@ -114,5 +120,10 @@
   .kit-menu,
   .kit-popover {
     transition-property: opacity;
+  }
+
+  .kit-menu[data-state="closed"],
+  .kit-popover[data-state="closed"] {
+    scale: 1;
   }
 }

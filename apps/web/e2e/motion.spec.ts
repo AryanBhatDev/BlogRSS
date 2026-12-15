@@ -137,12 +137,24 @@ test("a dialog reopened while it is closing starts fresh and takes the focus", a
   await expect(field).toBeFocused();
 });
 
-/** Notes every property that any animation or transition changes, from now on. */
+/**
+ * From now on, notes every property that any animation or transition changes,
+ * and the scale and translate of every layer at each frame while it closes: a
+ * layer can also jump, with no animation to see.
+ */
 const watchMotion = (page: Page) =>
   page.evaluate(() => {
     const seen = new Set<string>();
-    (window as unknown as { __moved: Set<string> }).__moved = seen;
+    const closing = new Set<string>();
+    Object.assign(window, { __moved: seen, __closing: closing });
     const look = () => {
+      for (const layer of document.querySelectorAll('[class*="kit-"][data-state="closed"]')) {
+        // Buttons that open a layer have a data-state too.
+        const kind = layer.className.match(/kit-(menu|popover|dialog|tooltip)(?=\s|$)/)?.[0];
+        if (!kind) continue;
+        const { scale, translate } = getComputedStyle(layer);
+        closing.add(`${kind}: scale ${scale}, translate ${translate}`);
+      }
       for (const animation of document.getAnimations()) {
         const effect = animation.effect as KeyframeEffect;
         for (const frame of effect.getKeyframes()) {
@@ -161,6 +173,10 @@ const watchMotion = (page: Page) =>
 const MOVES = /^(transform|translate|scale|rotate|width|height|top|left|strokeDashoffset|filter)/;
 const moved = (page: Page) =>
   page.evaluate(() => [...(window as unknown as { __moved: Set<string> }).__moved]);
+/** What each kind of layer looked like while closing, when it stays in place. */
+const inPlace = (...kinds: string[]) => kinds.map((k) => `${k}: scale 1, translate none`);
+const closings = (page: Page) =>
+  page.evaluate(() => [...(window as unknown as { __closing: Set<string> }).__closing].sort());
 
 test("layers opened from the keyboard fade and don't move", async ({ page, feeds }) => {
   await signUp(page);
@@ -176,6 +192,7 @@ test("layers opened from the keyboard fade and don't move", async ({ page, feeds
   const properties = await moved(page);
   expect(properties.filter((p) => p.startsWith("opacity on kit-")).length).toBeGreaterThan(0);
   expect(properties.filter((p) => MOVES.test(p) && p.includes("kit-"))).toEqual([]);
+  expect(await closings(page)).toEqual(inPlace("kit-dialog", "kit-menu", "kit-popover"));
 });
 
 test("with reduced motion nothing in the app moves, it only fades", async ({ page, feeds }) => {
@@ -220,6 +237,9 @@ test("with reduced motion nothing in the app moves, it only fades", async ({ pag
   const properties = await moved(page);
   expect(properties.filter((p) => p.startsWith("opacity")).length).toBeGreaterThan(0);
   expect(properties.filter((p) => MOVES.test(p))).toEqual([]);
+  expect(await closings(page)).toEqual(
+    inPlace("kit-dialog", "kit-menu", "kit-popover", "kit-tooltip"),
+  );
 });
 
 test("a pressed row and link darken under the mouse too", async ({ page, feeds }) => {

@@ -52,9 +52,13 @@ export function useArrivalMotion(ids: string[] | undefined) {
 
     // Measure every row before animating any.
     const moves = rows.flatMap((row) => {
-      const top = from.tops.get(row.dataset.postId ?? "");
-      const distance = top === undefined ? 0 : top - row.getBoundingClientRect().top;
-      return distance === 0 ? [] : [{ row, distance }];
+      const was = from.tops.get(row.dataset.postId ?? "");
+      const { top } = row.getBoundingClientRect();
+      // A row pushed out of sight is simply gone: sliding there, it would
+      // streak across the new rows.
+      return was === undefined || was === top || top >= from.bottom
+        ? []
+        : [{ row, distance: was - top }];
     });
 
     for (const row of rows.filter(isNew).slice(0, MAX_ANIMATED)) {
@@ -66,10 +70,10 @@ export function useArrivalMotion(ids: string[] | undefined) {
       );
       const hold = seconds(duration.success);
       const total = hold + seconds(duration.toast);
-      row.animate([{ opacity: 1 }, { opacity: 1, offset: hold / total }, { opacity: 0 }], {
-        duration: total,
-        pseudoElement: "::before",
-      });
+      row.animate(
+        [{ opacity: 1 }, { opacity: 1, offset: hold / total, easing: "ease" }, { opacity: 0 }],
+        { duration: total, pseudoElement: "::before" },
+      );
     }
 
     if (still) return;

@@ -220,6 +220,29 @@ test("closing the drawer while it opens turns it round from where it is", async 
   await expect(drawer(page)).toHaveCount(0);
 });
 
+test("the drawer keeps its shadow while it closes, and shows nothing once closed", async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto("/");
+  await openDrawer(page);
+  const look = () =>
+    page.locator("#sidebar").evaluate((el) => {
+      const { boxShadow, visibility } = getComputedStyle(el);
+      return { boxShadow, visibility };
+    });
+  const open = await look();
+  expect(open.boxShadow).not.toBe("none");
+  await page.addStyleTag({
+    content: "#sidebar, #sidebar-scrim { transition-duration: 2s !important; }",
+  });
+  await page.touchscreen.tap(375, 500);
+  await expect.poll(() => left(page)).toBeLessThan(-20);
+  expect((await look()).boxShadow).toBe(open.boxShadow);
+  await expect(page.locator("#sidebar")).toBeHidden();
+  expect((await look()).visibility).toBe("hidden");
+});
+
 test("a closing drawer can be caught and pulled back", async ({ page }) => {
   await signUp(page);
   await page.goto("/");
@@ -259,6 +282,20 @@ test("with reduced motion the drawer fades and never slides", async ({ page }) =
   expect(moving.left).toBe(0);
   expect(moving.properties).not.toContain("transform");
   await expect(drawer(page)).toBeVisible();
+  // The scrim keeps the drawer's time, both ways.
+  const fade = (id: string) =>
+    page.locator(id).evaluate((el) => {
+      const { transitionDuration, transitionTimingFunction } = getComputedStyle(el);
+      return [transitionDuration.split(", ")[0], transitionTimingFunction.split(/, (?=\D)/)[0]];
+    });
+  const easeOut = "cubic-bezier(0.23, 1, 0.32, 1)";
+  expect(await fade("#sidebar")).toEqual(["0.18s", easeOut]);
+  expect(await fade("#sidebar-scrim")).toEqual(["0.18s", easeOut]);
+  await page.touchscreen.tap(375, 500);
+  await expect(page.locator('#sidebar[data-state="closed"]')).toBeAttached();
+  expect(await fade("#sidebar")).toEqual(["0.14s", easeOut]);
+  expect(await fade("#sidebar-scrim")).toEqual(["0.14s", easeOut]);
+  await openDrawer(page);
 
   // Let go of a swipe, it fades from there instead of travelling on.
   const touch = await finger(page);
