@@ -2,8 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/kit/button";
+import { Kbd } from "@/components/kit/kbd";
 import { type PostFlags, usePost, useSetRead, useSetSaved } from "@/lib/queries/post";
 import { useRenderCount } from "@/lib/render-probe";
+import { useShortcutName, useShortcuts } from "@/lib/shortcuts";
+import { announce } from "./announcer";
 
 /**
  * Save, read state and the original article. Opening a post marks it read.
@@ -21,14 +24,13 @@ export function PostActions({ id }: { id: string }) {
   }));
   const setRead = useSetRead();
   const setSaved = useSetSaved();
-  const [said, setSaid] = useState("");
   const [error, setError] = useState("");
 
   const change = (flag: "read" | "saved", on: boolean) => {
     if (!post) return;
     const mutation = flag === "read" ? setRead : setSaved;
     setError("");
-    setSaid(
+    announce(
       flag === "read"
         ? on
           ? "Marked as read"
@@ -41,7 +43,7 @@ export function PostActions({ id }: { id: string }) {
       { post, on },
       {
         onError: (e) => {
-          setSaid("");
+          announce("");
           setError(`Couldn't ${describe(flag, on)}. ${e.message}`);
         },
       },
@@ -56,23 +58,40 @@ export function PostActions({ id }: { id: string }) {
     if (post.readAt === null) change("read", true);
   });
 
+  const saved = post !== undefined && post.savedAt !== null;
+  const read = post !== undefined && post.readAt !== null;
+  const saveKey = useShortcutName("s");
+  const readKey = useShortcutName("m");
+  useShortcuts({
+    s: () => change("saved", !saved),
+    m: () => change("read", !read),
+  });
   if (!post) return null;
-  const saved = post.savedAt !== null;
-  const read = post.readAt !== null;
 
   return (
     <div className="mt-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" aria-pressed={saved} onClick={() => change("saved", !saved)}>
+        <Button
+          variant="secondary"
+          aria-pressed={saved}
+          aria-keyshortcuts={saveKey}
+          onClick={() => change("saved", !saved)}
+        >
           <span className="flex items-center gap-1.5">
             <BookmarkIcon filled={saved} />
             Save
+            <Kbd>S</Kbd>
           </span>
         </Button>
-        <Button variant="secondary" onClick={() => change("read", !read)}>
+        <Button
+          variant="secondary"
+          aria-keyshortcuts={readKey}
+          onClick={() => change("read", !read)}
+        >
           <span className="flex items-center gap-1.5">
             <UnreadIcon filled={read} />
             {read ? "Mark unread" : "Mark read"}
+            <Kbd>M</Kbd>
           </span>
         </Button>
         {post.url && (
@@ -92,9 +111,6 @@ export function PostActions({ id }: { id: string }) {
           </a>
         )}
       </div>
-      <p role="status" className="sr-only">
-        {said}
-      </p>
       {error && (
         <p role="alert" className="text-danger-ink mt-2">
           {error}

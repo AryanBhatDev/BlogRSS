@@ -1,0 +1,44 @@
+.palette-option {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.palette-swatch {
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+
+/* Chosen: an accent ring and a tick. Focus draws its own ring further out. */
+.palette-option:has(:checked) .palette-swatch {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.palette-option:has(:focus-visible) .palette-swatch {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.palette-name {
+  color: var(--text-3);
+  transition: color var(--dur-hover) var(--ease-hover);
+}
+
+.palette-option:has(:checked) .palette-name {
+  color: var(--text-1);
+}
+
+.palette-tick {
+  visibility: hidden;
+}
+
+.palette-option:has(:checked) .palette-tick {
+  visibility: visible;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .palette-option:hover .palette-name {
+    color: var(--text-1);
+  }
+}
