@@ -22,14 +22,17 @@ const PAGES: Record<string, string> = {
 
 /**
  * Where the reader is. Parents link back; the current page is last: All,
- * Unread, Saved, All / folder, All / feed, or All / folder / feed.
+ * Unread, Saved, All / folder, All / feed, or All / folder / feed. A search
+ * sits under the feed or folder it covers.
  */
 export function Breadcrumb() {
   useRenderCount("Breadcrumb");
   const postId = useCurrentPath((path) => POST_PATH.exec(path)?.[1] ?? null);
   const page = useCurrentPath((path) => PAGES[path] ?? null);
   // A string, so the store hands back the same value until the view changes.
-  const key = useCurrentPath((path) => JSON.stringify(viewAt(path) ?? { kind: "all" }));
+  const key = useCurrentPath((path, query) =>
+    JSON.stringify(viewAt(path, query) ?? { kind: "all" }),
+  );
   const view = JSON.parse(key) as View;
   if (postId) return <PostBreadcrumb postId={postId} />;
   return (
@@ -49,6 +52,26 @@ export function Breadcrumb() {
             <Current>
               <FolderName folderId={view.folderId} />
             </Current>
+          </>
+        ) : view.kind === "search" ? (
+          <>
+            {view.feedId ? (
+              <>
+                <Parent href="/">All</Parent>
+                <FeedFolderCrumb feedId={view.feedId} />
+                <Parent href={`/feeds/${view.feedId}`}>
+                  <FeedName feedId={view.feedId} />
+                </Parent>
+              </>
+            ) : view.folderId ? (
+              <>
+                <Parent href="/">All</Parent>
+                <Parent href={`/folders/${view.folderId}`}>
+                  <FolderName folderId={view.folderId} />
+                </Parent>
+              </>
+            ) : null}
+            <Current>Search</Current>
           </>
         ) : (
           <Current>

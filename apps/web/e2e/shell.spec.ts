@@ -108,6 +108,9 @@ const renders = (page: Page) =>
     return Object.fromEntries(Object.entries(all).filter(([part]) => !part.startsWith("River")));
   });
 
+/** Shell leaves that name the view on screen, so they re-render when it changes. */
+const FOLLOWS_VIEW = ["Breadcrumb", "MarkAllRead", "SearchBox", "SearchLink"];
+
 test("navigating between views neither remounts nor re-renders the sidebar", async ({
   page,
   feeds,
@@ -144,12 +147,12 @@ test("navigating between views neither remounts nor re-renders the sidebar", asy
   expect(await nav.evaluate((el) => (el as HTMLElement & { __marked?: boolean }).__marked)).toBe(
     true,
   );
-  // Only the links whose active state flipped (and the header's breadcrumb
-  // and "Mark all as read", which follow the view) re-rendered: never the
-  // list, its rows or the counts.
+  // Only the links whose active state flipped (and the breadcrumb, "Mark all
+  // as read" and search, which follow the view) re-rendered: never the list,
+  // its rows or the counts.
   const after = await renders(page);
   for (const [part, count] of Object.entries(after)) {
-    if (part.startsWith("NavLink:") || part === "Breadcrumb" || part === "MarkAllRead") continue;
+    if (part.startsWith("NavLink:") || FOLLOWS_VIEW.includes(part)) continue;
     expect(count, `${part} re-rendered`).toBe(before[part]);
   }
 });

@@ -7,6 +7,9 @@ const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:8080";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  // Adding a blog can take the API up to 45s. The proxy's default of 30s would
+  // cut it off before the API can say the site took too long.
+  experimental: { proxyTimeout: 60_000 },
   transpilePackages: ["@repo/api-types"],
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];

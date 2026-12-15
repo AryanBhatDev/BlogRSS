@@ -1,3 +1,4 @@
+import { SearchBox } from "@/components/search/search-box";
 import { NavLink } from "./nav-link";
 import { SettingsIcon } from "./settings-icon";
 import { SubscriptionList } from "./subscription-list";
@@ -14,6 +15,9 @@ export function Sidebar() {
     <aside className="w-sidebar hidden shrink-0 flex-col md:flex">
       <div className="h-header flex shrink-0 items-center px-4">
         <span className="text-md text-text-1 font-semibold">BlogRSS</span>
+      </div>
+      <div className="shrink-0 px-2 pb-3">
+        <SearchBox />
       </div>
       <nav aria-label="Feeds" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-4">
         <NavLink href="/">
