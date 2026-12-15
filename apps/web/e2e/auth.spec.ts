@@ -125,3 +125,64 @@ test("too many login attempts say when to try again", async ({ page }) => {
   await logIn(page, wrong);
   await expect(formError(page)).toHaveText(/^Too many attempts, try again in \d+ seconds?$/);
 });
+
+/** Holds the page's scripts back, as a slow network would, until released. */
+async function holdScripts(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  return release;
+}
+
+/** Every address the page asks for, the credentials' usual way into a log. */
+function requestedUrls(page: Page) {
+  const urls: string[] = [];
+  page.on("request", (request) => urls.push(request.url()));
+  return urls;
+}
+
+for (const path of ["/register", "/login"] as const) {
+  test(`${path} sent before the page's scripts load keeps the password out of the URL and still goes through`, async ({
+    page,
+    playwright,
+    baseURL,
+  }) => {
+    const reader = newReader();
+    if (path === "/login") {
+      // Registered elsewhere, so this page has no session yet.
+      const elsewhere = await playwright.request.newContext({ baseURL });
+      const res = await elsewhere.post("/api/v1/auth/register", { data: reader });
+      expect(res.status(), await res.text()).toBe(201);
+      await elsewhere.dispose();
+    }
+    const urls = requestedUrls(page);
+    const release = await holdScripts(page);
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    await (path === "/register" ? register : logIn)(page, reader);
+    // Time for a native submit to leave, if there is one.
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(path);
+    await expect(page.getByLabel("Email")).toHaveValue(reader.email);
+
+    release();
+    await signedIn(page, reader);
+    await expect(page).toHaveURL("/");
+    expect(urls.filter((url) => /password|correct|ada-/i.test(url))).toEqual([]);
+  });
+}
+
+test("a login sent before the page's scripts load still shows why it failed", async ({ page }) => {
+  const reader = newReader();
+  const release = await holdScripts(page);
+  await page.goto("/login?next=%2Fsaved", { waitUntil: "domcontentloaded" });
+  await logIn(page, reader);
+  release();
+  await expect(formError(page)).toHaveText("Email or password is incorrect");
+  await expect(page.getByLabel("Email")).toHaveValue(reader.email);
+  await expect(page).toHaveURL("/login?next=%2Fsaved");
+});

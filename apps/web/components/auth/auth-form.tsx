@@ -31,6 +31,8 @@ const copy = {
 export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: string }) {
   const [state, setState] = useState<ButtonState>("idle");
   const [error, setError] = useState<string | null>(null);
+  // What was typed in a form sent before hydration: React empties that form.
+  const [typed, setTyped] = useState({ name: "", email: "" });
   const text = copy[mode];
   const destination = returnPath(next);
   const switchHref =
@@ -38,10 +40,19 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
       ? text.switchTo
       : `${text.switchTo}?next=${encodeURIComponent(destination)}`;
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    void send(new FormData(event.currentTarget));
+  }
+
+  // Only runs for a form sent before hydration: submit() prevents it otherwise.
+  function sendEarly(form: FormData) {
+    setTyped({ name: String(form.get("name") ?? ""), email: String(form.get("email") ?? "") });
+    void send(form);
+  }
+
+  async function send(form: FormData) {
     if (state !== "idle") return;
-    const form = new FormData(event.currentTarget);
     const body: Record<string, string> = {
       email: String(form.get("email") ?? ""),
       password: String(form.get("password") ?? ""),
@@ -64,9 +75,27 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
     <main className="px-gutter flex min-h-dvh items-center justify-center py-12">
       <div className="max-w-auth flex w-full flex-col gap-6">
         <h1 className="text-title text-text-1 font-semibold">{text.title}</h1>
-        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-          {mode === "register" && <Field label="Name" name="name" autoComplete="name" required />}
-          <Field label="Email" name="email" type="email" autoComplete="email" required />
+        {/* The function action matters: without one, a form sent before the
+            scripts load is a native GET, with the password in the URL. With it,
+            React holds that submit and calls sendEarly once it has hydrated. */}
+        <form noValidate onSubmit={submit} action={sendEarly} className="flex flex-col gap-4">
+          {mode === "register" && (
+            <Field
+              label="Name"
+              name="name"
+              autoComplete="name"
+              defaultValue={typed.name}
+              required
+            />
+          )}
+          <Field
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            defaultValue={typed.email}
+            required
+          />
           <Field
             label="Password"
             name="password"
