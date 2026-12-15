@@ -16,8 +16,9 @@ import (
 
 // scrapeForever checks for due feeds every tick and fetches up to concurrency
 // of them at once. Each feed decides its own next fetch time, so the tick only
-// controls how quickly a due feed is noticed.
-func scrapeForever(db *database.Queries, fetcher *feed.Fetcher, concurrency int, tick time.Duration) {
+// controls how quickly a due feed is noticed. A non-zero fixed interval
+// (development and tests only) replaces every feed's own schedule.
+func scrapeForever(db *database.Queries, fetcher *feed.Fetcher, concurrency int, tick, fixed time.Duration) {
 	ticker := time.NewTicker(tick)
 	defer ticker.Stop()
 
@@ -33,25 +34,25 @@ func scrapeForever(db *database.Queries, fetcher *feed.Fetcher, concurrency int,
 			wg.Add(1)
 			go func(f database.Feed) {
 				defer wg.Done()
-				scrapeFeed(db, fetcher, f)
+				scrapeFeed(db, fetcher, f, fixed)
 			}(f)
 		}
 		wg.Wait()
 	}
 }
 
-func scrapeFeed(db *database.Queries, fetcher *feed.Fetcher, f database.Feed) {
+func scrapeFeed(db *database.Queries, fetcher *feed.Fetcher, f database.Feed, fixed time.Duration) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 
 	resp, err := fetcher.Fetch(ctx, f.Url, f.Etag, f.LastModified)
 	if err != nil {
-		recordFeedError(ctx, db, f, err)
+		recordFeedError(ctx, db, f, err, fixed)
 		return
 	}
 
 	if resp.NotModified {
-		interval := max(time.Duration(f.FetchIntervalSeconds)*time.Second, resp.MaxAge)
+		interval := orFixed(max(time.Duration(f.FetchIntervalSeconds)*time.Second, resp.MaxAge), fixed)
 		err = db.RecordFeedNotModified(ctx, database.RecordFeedNotModifiedParams{
 			ID:           f.ID,
 			Etag:         resp.ETag,
@@ -66,13 +67,13 @@ func scrapeFeed(db *database.Queries, fetcher *feed.Fetcher, f database.Feed) {
 
 	parsed, err := feed.Parse(resp.Body, resp.URL)
 	if err != nil {
-		recordFeedError(ctx, db, f, err)
+		recordFeedError(ctx, db, f, err, fixed)
 		return
 	}
 
 	saved := savePosts(ctx, db, f.ID, parsed.Items)
 
-	if err := recordFeedFetched(ctx, db, f.ID, parsed, resp); err != nil {
+	if err := recordFeedFetched(ctx, db, f.ID, parsed, resp, fixed); err != nil {
 		log.Printf("error recording fetch of %s: %v", f.Url, err)
 		return
 	}
@@ -112,8 +113,8 @@ func savePosts(ctx context.Context, db *database.Queries, feedID uuid.UUID, item
 	return saved
 }
 
-func recordFeedFetched(ctx context.Context, db *database.Queries, feedID uuid.UUID, parsed feed.Feed, resp feed.Response) error {
-	interval := feed.NextInterval(parsed.PublishedTimes(), parsed.TTL, resp.MaxAge)
+func recordFeedFetched(ctx context.Context, db *database.Queries, feedID uuid.UUID, parsed feed.Feed, resp feed.Response, fixed time.Duration) error {
+	interval := orFixed(feed.NextInterval(parsed.PublishedTimes(), parsed.TTL, resp.MaxAge), fixed)
 	return db.RecordFeedFetched(ctx, database.RecordFeedFetchedParams{
 		ID:                   feedID,
 		Title:                parsed.Title,
@@ -127,13 +128,13 @@ func recordFeedFetched(ctx context.Context, db *database.Queries, feedID uuid.UU
 	})
 }
 
-func recordFeedError(ctx context.Context, db *database.Queries, f database.Feed, fetchErr error) {
+func recordFeedError(ctx context.Context, db *database.Queries, f database.Feed, fetchErr error, fixed time.Duration) {
 	var retryAfter time.Duration
 	var statusErr *feed.StatusError
 	if errors.As(fetchErr, &statusErr) {
 		retryAfter = statusErr.RetryAfter
 	}
-	wait := feed.Backoff(int(f.ErrorCount)+1, retryAfter)
+	wait := orFixed(feed.Backoff(int(f.ErrorCount)+1, retryAfter), fixed)
 
 	log.Printf("Error fetching feed %s (attempt %d, retrying in %v): %v", f.Url, f.ErrorCount+1, wait, fetchErr)
 
@@ -153,4 +154,13 @@ func nullTime(t *time.Time) sql.NullTime {
 		return sql.NullTime{}
 	}
 	return sql.NullTime{Time: *t, Valid: true}
+}
+
+// orFixed is the feed's own interval, or the fixed one when it is set
+// (FEED_REFRESH_INTERVAL, development and tests only).
+func orFixed(interval, fixed time.Duration) time.Duration {
+	if fixed > 0 {
+		return fixed
+	}
+	return interval
 }

@@ -25,6 +25,9 @@ type apiConfig struct {
 	// TrustedProxies are the reverse proxies (the web app's /api rewrite,
 	// nginx) whose X-Forwarded-For names the real client for rate limiting.
 	TrustedProxies []netip.Prefix
+	// FeedRefresh, when set (development and e2e tests only), replaces every
+	// feed's own fetch schedule with this fixed interval.
+	FeedRefresh time.Duration
 }
 
 func main() {
@@ -62,15 +65,31 @@ func main() {
 		fetcher = feed.NewTestFetcher()
 	}
 
+	var feedRefresh time.Duration
+	if v := os.Getenv("FEED_REFRESH_INTERVAL"); v != "" {
+		// Development and end-to-end tests only: a post published to a feed
+		// shows up within this interval instead of hours later.
+		feedRefresh, err = time.ParseDuration(v)
+		if err != nil || feedRefresh <= 0 {
+			log.Fatalf("FEED_REFRESH_INTERVAL must be a positive duration such as 1s, got %q", v)
+		}
+		log.Printf("FEED_REFRESH_INTERVAL=%v: every feed is fetched on this fixed interval", feedRefresh)
+	}
+
 	apiCfg := &apiConfig{
 		DB:             queries,
 		Fetcher:        fetcher,
 		JWTSecret:      []byte(jwtSecret),
 		SecureCookies:  os.Getenv("COOKIE_SECURE") != "false",
 		TrustedProxies: trustedProxies,
+		FeedRefresh:    feedRefresh,
 	}
 
-	go scrapeForever(queries, apiCfg.Fetcher, 10, 30*time.Second)
+	tick := 30 * time.Second
+	if feedRefresh > 0 {
+		tick = min(tick, feedRefresh)
+	}
+	go scrapeForever(queries, apiCfg.Fetcher, 10, tick, feedRefresh)
 
 	srv := &http.Server{
 		Handler:           newRouter(apiCfg),
