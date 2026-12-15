@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
-	"sync"
 	"time"
 
 	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
@@ -14,30 +13,48 @@ import (
 	"github.com/google/uuid"
 )
 
-// scrapeForever checks for due feeds every tick and fetches up to concurrency
-// of them at once. Each feed decides its own next fetch time, so the tick only
-// controls how quickly a due feed is noticed. A non-zero fixed interval
-// (development and tests only) replaces every feed's own schedule.
-func scrapeForever(db *database.Queries, fetcher *feed.Fetcher, concurrency int, tick, fixed time.Duration) {
+// scrapeForever fetches due feeds, up to concurrency at once, until ctx ends.
+// Each fetch holds one slot, so a site that is slow to answer delays only its
+// own feed. It keeps claiming while more feeds are due, and otherwise looks
+// again every tick. Each feed decides its own next fetch time; a non-zero
+// fixed interval (development and tests only) replaces every feed's schedule.
+func scrapeForever(ctx context.Context, db *database.Queries, fetcher *feed.Fetcher, concurrency int, tick, fixed time.Duration) {
 	ticker := time.NewTicker(tick)
 	defer ticker.Stop()
 
-	for ; ; <-ticker.C {
-		feeds, err := db.ClaimDueFeeds(context.Background(), int32(concurrency))
-		if err != nil {
-			log.Println("error claiming due feeds:", err)
-			continue
+	slots := make(chan struct{}, concurrency)
+	for {
+		// Wait for a free slot, then take any others that are free too.
+		slots <- struct{}{}
+		free := 1
+		for free < concurrency && len(slots) < concurrency {
+			slots <- struct{}{} // only this loop fills slots, so this never blocks
+			free++
 		}
 
-		wg := &sync.WaitGroup{}
-		for _, f := range feeds {
-			wg.Add(1)
-			go func(f database.Feed) {
-				defer wg.Done()
-				scrapeFeed(db, fetcher, f, fixed)
-			}(f)
+		feeds, err := db.ClaimDueFeeds(ctx, int32(free))
+		if err != nil {
+			log.Println("error claiming due feeds:", err)
+			feeds = nil
 		}
-		wg.Wait()
+		for range free - len(feeds) {
+			<-slots
+		}
+		for _, f := range feeds {
+			go func() {
+				defer func() { <-slots }()
+				scrapeFeed(db, fetcher, f, fixed)
+			}()
+		}
+
+		if len(feeds) == free {
+			continue // more may be due
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
 	}
 }
 

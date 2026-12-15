@@ -39,6 +39,18 @@ async function open(page: Page, keys = "ControlOrMeta+k") {
   await expect(palette(page)).toBeVisible();
 }
 
+/**
+ * How many animations the palette and its backdrop are running. The page
+ * behind may have its own: the river's skeleton pulses while posts load.
+ */
+async function paletteAnimations(page: Page) {
+  const parts = page.locator(".kit-command, .kit-command-overlay");
+  await expect(parts).toHaveCount(2);
+  return parts.evaluateAll((els) =>
+    els.reduce((n, el) => n + el.getAnimations({ subtree: true }).length, 0),
+  );
+}
+
 test("the shortcut opens the palette at once, and Escape puts focus back", async ({ page }) => {
   await signUp(page);
   await page.goto("/");
@@ -50,8 +62,7 @@ test("the shortcut opens the palette at once, and Escape puts focus back", async
     await saved.focus();
     await open(page, keys);
     await expect(input(page)).toBeFocused();
-    // Nothing on screen is moving or fading.
-    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    expect(await paletteAnimations(page)).toBe(0);
     await page.keyboard.press("Escape");
     await expect(palette(page)).toHaveCount(0);
     await expect(saved).toBeFocused();

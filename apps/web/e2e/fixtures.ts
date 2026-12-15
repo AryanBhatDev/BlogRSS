@@ -63,12 +63,15 @@ export const test = base.extend<Fixtures>({
         for (const colorScheme of SCHEMES) {
           await page.setViewportSize({ width, height });
           await page.emulateMedia({ colorScheme });
-          // Colours transition when the scheme flips; check the settled ones.
+          // Check what the reader ends up with: colours transition when the
+          // scheme flips, and a dialog that has just opened is still fading
+          // in, see-through. Loops (a spinner, the skeleton) never settle.
           await page.evaluate(() =>
             Promise.all(
               document
                 .getAnimations()
-                .filter((a) => a instanceof CSSTransition)
+                .filter((a) => a.playState === "running")
+                .filter((a) => a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY)
                 .map((a) => a.finished.catch(() => undefined)),
             ),
           );
