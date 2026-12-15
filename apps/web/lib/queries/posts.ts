@@ -42,11 +42,12 @@ export function postsQuery(filter: RiverFilter) {
     getNextPageParam: (last) => last.nextCursor,
     // The list never moves under the reader, so nothing refetches it in the
     // background: polling holds new posts back and refreshes listed ones
-    // (arrivals.ts). Only an explicit invalidation re-reads the pages.
+    // (arrivals.ts). Only an explicit invalidation re-reads the pages, or
+    // coming back to Unread or Saved, whose posts change as the reader reads.
     staleTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    refetchOnMount: (query) => query.state.isInvalidated,
+    refetchOnMount: (query) => Boolean(filter.unread || filter.saved) || query.state.isInvalidated,
     // One quick retry, then the river says what went wrong.
     retry: 1,
   });

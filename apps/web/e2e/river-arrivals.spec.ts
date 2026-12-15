@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { Subscription } from "@repo/api-types";
+import type { PostPage, Subscription } from "@repo/api-types";
 import { expect, type FeedItem, type Feeds, test } from "./fixtures";
 
 // The live river (DESIGN-DIRECTIONS.md section 5): new posts are polled for,
@@ -216,6 +216,7 @@ test("a late find slots in by date, and a flood shows the newest first", async (
   page,
   feeds,
 }) => {
+  await instrument(page);
   await signUp(page);
   const { name } = await follow(page, feeds, "Field Notes", [
     { title: "Pressing flowers", publishedAt: minutesAgo(300) },
@@ -232,9 +233,21 @@ test("a late find slots in by date, and a flood shows the newest first", async (
   await expect(page.getByRole("list", { name: "Posts" })).toBeFocused();
 
   // More new posts than one page: none goes missing in between.
+  // The tab is hidden until the API has them all, so one poll finds them.
+  await setHidden(page, true);
   const flood = Array.from({ length: 35 }, (_, i) => `Flood ${i + 1}`);
   for (const [i, title] of flood.entries())
     await feeds.publish(name, { title, publishedAt: minutesAgo(100 - i) });
+  await expect
+    .poll(
+      async () => {
+        const res = await page.request.get("/api/v1/posts?limit=100");
+        return ((await res.json()) as PostPage).items.length;
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(38);
+  await setHidden(page, false);
   await page.getByRole("button", { name: "30+ new posts" }).click({ timeout: 15_000 });
   await expect(rows(page).first()).toContainText("Flood 35");
   await expect(async () => {
@@ -247,4 +260,35 @@ test("a late find slots in by date, and a flood shows the newest first", async (
     "Found late",
     "Pressing flowers",
   ]);
+});
+
+test("Saved and Unread follow what the reader did, without calling it new posts", async ({
+  page,
+  feeds,
+}) => {
+  await signUp(page);
+  await follow(page, feeds, "Field Notes", [
+    { title: "Pressing flowers", publishedAt: minutesAgo(30) },
+    { title: "Drying seeds", publishedAt: minutesAgo(20) },
+  ]);
+  const nav = page.getByRole("navigation", { name: "Feeds" });
+  const pill = page.getByRole("button", { name: /new posts?$/ });
+
+  // Visit both views, so they're cached before anything changes.
+  await page.goto("/saved");
+  await expect(page.getByRole("main").getByText(/./).first()).toBeVisible();
+  await expect(rows(page)).toHaveCount(0);
+  await nav.getByRole("link", { name: /^Unread/ }).click();
+  await expect(rows(page)).toHaveCount(2);
+
+  // Opening a post reads it; then save it.
+  await page.getByRole("link", { name: "Drying seeds" }).click();
+  await page.getByRole("button", { name: /^Save/ }).click();
+  await expect(nav.getByRole("link", { name: "Unread 1 unread" })).toBeVisible();
+
+  await nav.getByRole("link", { name: /^Unread/ }).click();
+  await expect.poll(() => titles(page)).toEqual(["Pressing flowers"]);
+  await nav.getByRole("link", { name: "Saved" }).click();
+  await expect.poll(() => titles(page)).toEqual(["Drying seeds"]);
+  await expect(pill).toHaveCount(0);
 });

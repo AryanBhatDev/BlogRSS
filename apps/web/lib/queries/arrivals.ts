@@ -105,7 +105,8 @@ export function useNewPosts(filter: RiverFilter) {
   const client = useQueryClient();
   const river = useInfiniteQuery({ ...postsQuery(filter), select: (data: Pages) => data }).data;
   const latest = useQuery(latestQuery(filter, client)).data;
-  const posts = river && latest ? findNew(latest, river) : [];
+  // A post saved in another tab isn't a new post.
+  const posts = river && latest && !filter.saved ? findNew(latest, river) : [];
   return {
     posts,
     /** More arrived than one page holds, so the count is a minimum. */
