@@ -42,7 +42,7 @@ function publish(name, { title, url, content, publishedAt }) {
     id,
     title,
     url: url ?? `${origin}/posts/${name}/${id}`,
-    content: content ?? `<p>${escape(title)}</p>`,
+    content: content ?? `<p>${escapeXml(title)}</p>`,
     publishedAt: publishedAt ?? new Date().toISOString(),
   });
 }
@@ -54,10 +54,10 @@ for (const [name, title, posts] of [
   ["json-digest.json", "JSON Digest", ["Feeds without XML", "Parsing dates is hard"]],
 ]) {
   createFeed(name, title);
-  posts.forEach((post, i) => publish(name, { title: post, publishedAt: day(i + 1) }));
+  for (const [i, post] of posts.entries()) publish(name, { title: post, publishedAt: day(i + 1) });
 }
 
-function escape(s) {
+function escapeXml(s) {
   return String(s).replace(
     /[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
@@ -86,7 +86,7 @@ function render(name, feed) {
   if (feed.format === "atom") {
     return `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-  <title>${escape(feed.title)}</title>
+  <title>${escapeXml(feed.title)}</title>
   <id>${self}</id>
   <link href="${site}"/>
   <link rel="self" href="${self}"/>
@@ -94,11 +94,11 @@ function render(name, feed) {
 ${items
   .map(
     (i) => `  <entry>
-    <title>${escape(i.title)}</title>
+    <title>${escapeXml(i.title)}</title>
     <id>${i.url}</id>
     <link href="${i.url}"/>
     <updated>${i.publishedAt}</updated>
-    <content type="html">${escape(i.content)}</content>
+    <content type="html">${escapeXml(i.content)}</content>
   </entry>`,
   )
   .join("\n")}
@@ -107,17 +107,17 @@ ${items
   return `<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0">
   <channel>
-    <title>${escape(feed.title)}</title>
+    <title>${escapeXml(feed.title)}</title>
     <link>${site}</link>
-    <description>${escape(feed.title)}</description>
+    <description>${escapeXml(feed.title)}</description>
 ${items
   .map(
     (i) => `    <item>
-      <title>${escape(i.title)}</title>
+      <title>${escapeXml(i.title)}</title>
       <link>${i.url}</link>
       <guid>${i.url}</guid>
       <pubDate>${new Date(i.publishedAt).toUTCString()}</pubDate>
-      <description>${escape(i.content)}</description>
+      <description>${escapeXml(i.content)}</description>
     </item>`,
   )
   .join("\n")}
@@ -155,9 +155,9 @@ const server = createServer(async (req, res) => {
         res,
         200,
         "text/html; charset=utf-8",
-        `<!doctype html><html><head><title>${escape(feed.title)}</title>
+        `<!doctype html><html><head><title>${escapeXml(feed.title)}</title>
 <link rel="alternate" type="${TYPES[feed.format].split(";")[0]}" href="/feeds/${name}"></head>
-<body><h1>${escape(feed.title)}</h1></body></html>`,
+<body><h1>${escapeXml(feed.title)}</h1></body></html>`,
       );
     }
 
@@ -168,8 +168,8 @@ const server = createServer(async (req, res) => {
           res,
           200,
           "text/html; charset=utf-8",
-          `<!doctype html><html><head><title>${escape(item.title)}</title></head>
-<body><article><h1>${escape(item.title)}</h1>${item.content}</article></body></html>`,
+          `<!doctype html><html><head><title>${escapeXml(item.title)}</title></head>
+<body><article><h1>${escapeXml(item.title)}</h1>${item.content}</article></body></html>`,
         );
       }
     }

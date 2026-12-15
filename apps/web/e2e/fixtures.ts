@@ -35,7 +35,19 @@ interface Fixtures {
   feeds: Feeds;
 }
 
+let testsInWorker = 0;
+
 export const test = base.extend<Fixtures>({
+  // Every test is a different reader to the API's login rate limit: the web
+  // app's proxy forwards this address, and the API trusts the proxy. Without
+  // it the whole suite would share one limit of 10 logins a minute.
+  extraHTTPHeaders: async ({ extraHTTPHeaders }, use, testInfo) => {
+    testsInWorker += 1;
+    const ip = `198.18.${testInfo.parallelIndex}.${testsInWorker % 256}`;
+    await use({ "X-Forwarded-For": ip, ...extraHTTPHeaders });
+  },
+
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright reads fixture dependencies from this pattern.
   expectAccessible: async ({}, use) => {
     await use(async (page) => {
       const height = page.viewportSize()?.height ?? 900;

@@ -1,0 +1,89 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+// The browser calls the API on the web app's own origin; these run fetch() in
+// the page, as the app's client code will.
+async function call(page: Page, method: string, path: string, body?: unknown) {
+  return page.evaluate(
+    async ({ method, path, body }) => {
+      const res = await fetch(path, {
+        method,
+        headers: body === undefined ? {} : { "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await res.text();
+      return { status: res.status, body: text ? JSON.parse(text) : null };
+    },
+    { method, path, body },
+  );
+}
+
+function newReader() {
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return { name: "Ada", email: `ada-${id}@example.com`, password: "correct horse" };
+}
+
+test("session cookies pass through the /api proxy in both directions", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  const reader = newReader();
+
+  const signedUp = await call(page, "POST", "/api/v1/auth/register", reader);
+  expect(signedUp.status).toBe(201);
+
+  const cookies = await context.cookies();
+  const access = cookies.find((c) => c.name === "blogrss_access");
+  expect(access, "access cookie set on the web app's origin").toMatchObject({
+    domain: "localhost",
+    httpOnly: true,
+  });
+  expect(cookies.some((c) => c.name === "blogrss_refresh")).toBe(true);
+
+  const me = await call(page, "GET", "/api/v1/me");
+  expect(me).toEqual({ status: 200, body: expect.objectContaining({ email: reader.email }) });
+
+  expect((await call(page, "POST", "/api/v1/auth/refresh")).status).toBe(200);
+  expect((await call(page, "POST", "/api/v1/auth/logout")).status).toBe(204);
+  expect((await call(page, "GET", "/api/v1/me")).status).toBe(401);
+});
+
+test("the API follows feeds served by the local feed server", async ({ page, feeds }) => {
+  await page.goto("/");
+  expect((await call(page, "POST", "/api/v1/auth/register", newReader())).status).toBe(201);
+
+  for (const [name, title] of [
+    ["field-notes.rss", "Field Notes"],
+    ["slow-web.atom", "The Slow Web"],
+    ["json-digest.json", "JSON Digest"],
+  ] as const) {
+    const sub = await call(page, "POST", "/api/v1/subscriptions", { url: feeds.url(name) });
+    expect(sub, name).toEqual({ status: 201, body: expect.objectContaining({ title }) });
+  }
+
+  const posts = await call(page, "GET", "/api/v1/posts");
+  expect(posts.body.items.map((p: { title: string }) => p.title)).toEqual(
+    expect.arrayContaining(["Pressing flowers", "Why I still use RSS", "Feeds without XML"]),
+  );
+});
+
+test("the login limit counts each reader behind the proxy separately", async ({ playwright }) => {
+  // Each context stands in for a different reader's address, which the
+  // proxy forwards in X-Forwarded-For.
+  const from = (ip: string) =>
+    playwright.request.newContext({
+      baseURL: test.info().project.use.baseURL,
+      extraHTTPHeaders: { "X-Forwarded-For": ip },
+    });
+  const login = { email: "nobody@example.com", password: "wrong password" };
+
+  const guesser = await from("203.0.113.50");
+  for (let i = 0; i < 10; i++) {
+    expect((await guesser.post("/api/v1/auth/login", { data: login })).status()).toBe(401);
+  }
+  expect((await guesser.post("/api/v1/auth/login", { data: login })).status()).toBe(429);
+
+  const reader = await from("198.51.100.50");
+  expect((await reader.post("/api/v1/auth/login", { data: login })).status()).toBe(401);
+});

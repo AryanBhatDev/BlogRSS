@@ -10,7 +10,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "check-types": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "docker compose -f ../../docker-compose.yml up -d --wait postgres && playwright test"
   },
   "dependencies": {
     "@repo/api-types": "workspace:*",
