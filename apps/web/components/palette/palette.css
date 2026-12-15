@@ -1,0 +1,64 @@
+/* DESIGN-DIRECTIONS.md 4.9: 52px input row, 40px items, keyboard-hint footer. */
+.palette-input-row {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding-inline: 16px;
+  border-bottom: 1px solid var(--line-1);
+}
+
+/* The only control, and focused for as long as it's on screen: its caret is
+   the focus indicator. */
+.palette-input:focus-visible {
+  outline: none;
+}
+
+.palette-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  scroll-padding-block: 8px;
+}
+
+.palette-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding-inline: 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.palette-option[aria-selected="true"] {
+  background-color: var(--bg-active);
+}
+
+.palette-footer {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .palette-footer {
+    display: flex;
+    flex-shrink: 0;
+    gap: 16px;
+    padding: 8px 16px;
+    border-top: 1px solid var(--line-1);
+  }
+}
+
+@media (pointer: coarse) {
+  .palette-option {
+    height: 44px;
+  }
+  /* iOS zooms into inputs under 16px. */
+  .palette-input {
+    font-size: 1rem;
+  }
+}

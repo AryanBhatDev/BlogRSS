@@ -3,6 +3,7 @@ import { NavLink } from "./nav-link";
 import { SettingsIcon } from "./settings-icon";
 import { SubscriptionList } from "./subscription-list";
 import { UnreadCount } from "./unread-count";
+import { AllIcon, SavedIcon, UnreadIcon } from "./view-icons";
 import "./shell.css";
 
 /**
@@ -43,43 +44,5 @@ export function Sidebar() {
         </NavLink>
       </div>
     </aside>
-  );
-}
-
-/** Stacked lines: every post, one list. */
-function AllIcon() {
-  return (
-    <svg aria-hidden viewBox="0 0 16 16" className="text-text-3 size-4 shrink-0" fill="none">
-      <path
-        d="M2.5 4h11M2.5 8h11M2.5 12h7"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-/** A filled dot, like an unread row's. */
-function UnreadIcon() {
-  return (
-    <svg aria-hidden viewBox="0 0 16 16" className="text-text-3 size-4 shrink-0" fill="none">
-      <circle cx="8" cy="8" r="5.25" stroke="currentColor" strokeWidth="1.5" />
-      <circle cx="8" cy="8" r="2.5" fill="currentColor" />
-    </svg>
-  );
-}
-
-/** A bookmark, like a saved row's. */
-function SavedIcon() {
-  return (
-    <svg aria-hidden viewBox="0 0 16 16" className="text-text-3 size-4 shrink-0" fill="none">
-      <path
-        d="M4.5 2.75h7v10.5L8 10.75l-3.5 2.5z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }

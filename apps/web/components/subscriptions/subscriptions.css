@@ -3,6 +3,8 @@
    on unsubscribe, so its padding lives on the inner box. */
 .sub-row {
   overflow: hidden;
+  /* Rows pass over each other when a blog moves to another folder. */
+  background-color: var(--bg-1);
   border-bottom: 1px solid var(--line-1);
 }
 
@@ -40,6 +42,23 @@
   content: "";
   position: absolute;
   inset: 0;
+}
+
+/* A folder's header above its blogs: same gutters, shorter, on a shade of its own. */
+.sub-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: 6px var(--space-4);
+  background-color: var(--bg-hover);
+}
+
+@media (min-width: 768px) {
+  .sub-group {
+    padding-inline: var(--space-6);
+  }
 }
 
 /* Row actions: 28px ghost icon buttons above the row link. */

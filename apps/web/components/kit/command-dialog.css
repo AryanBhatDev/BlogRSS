@@ -1,0 +1,31 @@
+/* DESIGN-DIRECTIONS.md 4.9. No animation or transition, on purpose. */
+.kit-command-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  background-color: var(--scrim);
+}
+
+.kit-command {
+  position: fixed;
+  z-index: var(--z-overlay);
+  top: 16vh;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(640px, 100vw - 2 * var(--space-4));
+  max-height: min(480px, 84dvh - var(--space-4));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-3);
+  box-shadow: var(--elev-3);
+}
+
+/* Phones: near the top, clear of the on-screen keyboard. */
+@media (max-width: 639px) {
+  .kit-command {
+    top: var(--space-4);
+    max-height: 50dvh;
+  }
+}

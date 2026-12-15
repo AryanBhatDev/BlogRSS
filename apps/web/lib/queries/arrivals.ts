@@ -7,7 +7,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { fetchPosts, type Pages, postsQuery, type RiverFilter } from "./posts";
+import { fetchPosts, LATEST_POSTS_KEY, type Pages, postsQuery, type RiverFilter } from "./posts";
 import { SUBSCRIPTIONS_KEY } from "./subscriptions";
 
 /** How often an open river looks for new posts. The e2e build shortens it. */
@@ -23,7 +23,7 @@ const riverKey = (filter: RiverFilter): QueryKey => postsQuery(filter).queryKey;
 function latestQuery(filter: RiverFilter, client: QueryClient) {
   const key = riverKey(filter);
   return queryOptions({
-    queryKey: ["latest-posts", filter],
+    queryKey: [...LATEST_POSTS_KEY, filter],
     queryFn: async () => {
       const before = client.getQueryData<Pages>(key);
       const latest = await fetchPosts(filter, null);

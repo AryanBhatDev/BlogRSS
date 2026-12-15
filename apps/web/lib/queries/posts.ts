@@ -14,6 +14,9 @@ export interface RiverFilter {
 /** Every river's cache entry starts with this, so one invalidation refreshes them all. */
 export const POSTS_KEY = ["posts"] as const;
 
+/** The same for each river's poll for new posts (arrivals.ts). */
+export const LATEST_POSTS_KEY = ["latest-posts"] as const;
+
 const PAGE_SIZE = 30;
 
 function search(filter: RiverFilter, cursor: string | null): string {

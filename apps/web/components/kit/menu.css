@@ -10,7 +10,11 @@
 
 .kit-menu {
   min-width: 200px;
+  max-width: min(320px, 100vw - 16px);
+  max-height: var(--radix-dropdown-menu-content-available-height);
   padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .kit-popover {
@@ -59,6 +63,26 @@
 
 .kit-menu-item[data-destructive] {
   color: var(--danger-ink);
+}
+
+.kit-menu-label {
+  padding: 6px 8px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 510;
+  user-select: none;
+}
+
+.kit-menu-check {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .kit-menu-separator {
