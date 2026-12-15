@@ -1,0 +1,106 @@
+/* DESIGN-DIRECTIONS.md 4.3. Radix keeps menus and popovers mounted until their exit animation ends. */
+.kit-menu,
+.kit-popover {
+  z-index: var(--z-overlay);
+  background-color: var(--bg-3);
+  box-shadow: var(--elev-2);
+  border-radius: var(--radius-lg);
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+}
+
+.kit-menu {
+  min-width: 200px;
+  padding: 4px;
+}
+
+.kit-popover {
+  max-width: 360px;
+  padding: 12px;
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+
+.kit-menu[data-state="open"],
+.kit-popover[data-state="open"] {
+  animation: kit-pop-in var(--dur-pop) var(--ease-out);
+}
+
+.kit-menu[data-state="closed"],
+.kit-popover[data-state="closed"] {
+  animation: kit-pop-out var(--dur-exit) var(--ease-out) forwards;
+}
+
+/* Opened from the keyboard: a short fade only. */
+.kit-menu[data-keyboard][data-state="open"] {
+  animation: kit-fade-in 100ms var(--ease-out);
+}
+
+.kit-menu[data-keyboard][data-state="closed"] {
+  animation: kit-fade-out 100ms var(--ease-out) forwards;
+}
+
+.kit-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding-inline: 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text-1);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  cursor: default;
+  user-select: none;
+  outline: none;
+}
+
+.kit-menu-item[data-highlighted] {
+  background-color: var(--bg-active);
+}
+
+.kit-menu-item[data-destructive] {
+  color: var(--danger-ink);
+}
+
+.kit-menu-separator {
+  height: 1px;
+  margin: 4px -4px;
+  background-color: var(--line-1);
+}
+
+@keyframes kit-pop-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes kit-pop-out {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes kit-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes kit-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-menu[data-state="open"],
+  .kit-popover[data-state="open"] {
+    animation-name: kit-fade-in;
+  }
+
+  .kit-menu[data-state="closed"],
+  .kit-popover[data-state="closed"] {
+    animation-name: kit-fade-out;
+  }
+}

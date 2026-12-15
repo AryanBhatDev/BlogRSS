@@ -1,0 +1,82 @@
+/* Subscription settings rows (DESIGN-DIRECTIONS.md 4.6): full width, the
+   whole row opens the feed, actions sit above the link. The <li> collapses
+   on unsubscribe, so its padding lives on the inner box. */
+.sub-row {
+  overflow: hidden;
+  border-bottom: 1px solid var(--line-1);
+}
+
+.sub-row-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .sub-row-inner {
+    padding-inline: var(--space-6);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sub-row-inner:hover {
+    background-color: var(--bg-hover);
+    transition: background-color var(--dur-hover) var(--ease-hover);
+  }
+}
+
+.sub-title {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 510;
+  color: var(--text-1);
+}
+
+.sub-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* Row actions: 28px ghost icon buttons above the row link. */
+.sub-icon-button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--text-3);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    color var(--dur-hover) var(--ease-hover),
+    scale var(--dur-press) var(--ease-out);
+}
+
+.sub-icon-button[data-state="open"] {
+  background-color: var(--bg-active);
+  color: var(--text-1);
+}
+
+.sub-icon-button:active {
+  scale: var(--press-scale);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sub-icon-button:hover {
+    background-color: var(--bg-active);
+    color: var(--text-1);
+  }
+}
+
+.sub-row-inner :where(input) {
+  position: relative;
+  z-index: 1;
+}

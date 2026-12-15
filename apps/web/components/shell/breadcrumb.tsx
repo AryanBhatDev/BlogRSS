@@ -7,10 +7,14 @@ import { useCurrentPath } from "./current-path";
 
 const FEED_PATH = /^\/feeds\/([^/]+)$/;
 
+/** Top-level pages that aren't a river: just their name. */
+const PAGES: Record<string, string> = { "/subscriptions": "Subscriptions" };
+
 /** Where the reader is. Parents link back; the current page is last. */
 export function Breadcrumb() {
   useRenderCount("Breadcrumb");
   const feedId = useCurrentPath((path) => FEED_PATH.exec(path)?.[1] ?? null);
+  const page = useCurrentPath((path) => PAGES[path] ?? null);
   return (
     <nav aria-label="Breadcrumb" className="min-w-0">
       <ol className="flex min-w-0 items-center gap-1.5 text-sm">
@@ -31,7 +35,7 @@ export function Breadcrumb() {
         ) : (
           <li>
             <span aria-current="page" className="text-text-1 font-medium">
-              All
+              {page ?? "All"}
             </span>
           </li>
         )}
