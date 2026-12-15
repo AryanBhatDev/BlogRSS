@@ -1,11 +1,12 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import type { Post } from "@repo/api-types";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useSyncExternalStore } from "react";
 import { useFeedTitle } from "@/components/feed/feed-title";
 import { useFolderName } from "@/lib/queries/folders";
-import { postQuery } from "@/lib/queries/post";
+import { postKey } from "@/lib/queries/post";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
 import { type View, viewAt } from "@/lib/views";
@@ -100,10 +101,23 @@ function FolderName({ folderId }: { folderId: string }) {
   return useFolderName(folderId) ?? "Folder";
 }
 
+/**
+ * The feed of the post the page put in the cache. It only looks: useQuery
+ * would add an empty entry before the page hydrates, and the article would
+ * then be missing from the first HTML and lost when a fetch is cancelled.
+ */
+function useCachedPostFeed(postId: string) {
+  const client = useQueryClient();
+  return useSyncExternalStore(
+    (onChange) => client.getQueryCache().subscribe(onChange),
+    () => client.getQueryData<Post>(postKey(postId))?.feedId,
+    () => undefined,
+  );
+}
+
 /** A post sits under its feed: All / Feed, both links back. */
 function PostBreadcrumb({ postId }: { postId: string }) {
-  // Reads what the post page put in the cache; never fetches on its own.
-  const feedId = useQuery({ ...postQuery(postId), select: (p) => p.feedId, enabled: false }).data;
+  const feedId = useCachedPostFeed(postId);
   const title = useFeedTitle(feedId ?? "");
   return (
     <nav aria-label="Breadcrumb" className="min-w-0">

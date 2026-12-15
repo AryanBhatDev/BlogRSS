@@ -145,8 +145,10 @@ test("switching palette or mode doesn't animate, whoever switches it", async ({ 
 test("the saved palette, mode and article type are in the first paint", async ({
   page,
   browser,
+  feeds,
 }) => {
   await signUp(page);
+  const post = await followOnePost(page, feeds);
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/settings");
   await choose(page, "Palette", "Moss");
@@ -179,8 +181,12 @@ test("the saved palette, mode and article type are in the first paint", async ({
     font: expect.stringMatching(/^"?Source Serif 4/),
     size: "20px",
   });
-  await still.goto("/");
+  await still.goto(post);
   await expectBackground(still, PALETTES.Moss.dark);
+  expect(await typeOf(still.locator("[data-article-body] p").first())).toMatchObject({
+    font: expect.stringMatching(/^"?Source Serif 4/),
+    size: "20px",
+  });
   await still.context().close();
 
   // A saved System still follows the device from the first paint.
