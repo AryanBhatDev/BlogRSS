@@ -24,8 +24,9 @@ async function logIn(page: Page, reader: Pick<Reader, "email" | "password">) {
 // Next.js also keeps a role="alert" route announcer, outside main.
 const formError = (page: Page) => page.getByRole("main").getByRole("alert");
 
-const signedIn = (page: Page, reader: Reader) =>
-  expect(page.getByText(`Signed in as ${reader.name}`)).toBeVisible();
+// Every signed-in page has the shell, with its way to sign out.
+const signedIn = (page: Page, _reader: Reader) =>
+  expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 
 test("a visitor registers, signs out and logs back in", async ({ page, expectAccessible }) => {
   const reader = newReader();
@@ -46,7 +47,7 @@ test("a visitor registers, signs out and logs back in", async ({ page, expectAcc
   // Back goes to an earlier signed-in page, which now asks for a login.
   await page.goBack();
   await expect(page).toHaveURL(/\/login\?next=%2F$/);
-  await expect(page.getByText(`Signed in as ${reader.name}`)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
   await page.goto("/");
   await expect(page).toHaveURL(/\/login\?next=%2F$/);
 

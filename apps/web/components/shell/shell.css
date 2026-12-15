@@ -1,0 +1,22 @@
+/* The app shell (DESIGN-DIRECTIONS.md 4.9). Hover only where hover exists. */
+.nav-row {
+  user-select: none;
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    color var(--dur-hover) var(--ease-hover);
+}
+
+.crumb-link {
+  transition: color var(--dur-hover) var(--ease-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-row:not([aria-current="page"]):hover {
+    background-color: var(--bg-hover);
+    color: var(--text-1);
+  }
+
+  .crumb-link:hover {
+    color: var(--text-1);
+  }
+}

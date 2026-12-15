@@ -48,7 +48,8 @@ export default defineConfig({
       // A production build: the /api rewrite target is fixed at build time.
       command: `pnpm exec next build && pnpm exec next start --port ${WEB_PORT}`,
       url: WEB_ORIGIN,
-      env: { API_ORIGIN },
+      // NEXT_PUBLIC_RENDER_PROBE counts shell renders (lib/render-probe.ts).
+      env: { API_ORIGIN, NEXT_PUBLIC_RENDER_PROBE: "1" },
       timeout: 240_000,
       reuseExistingServer: false,
     },

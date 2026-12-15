@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { returnPath } from "@/lib/api/return-path";
+import { PATH_HEADER } from "@/lib/path-header";
 
 // Pages anyone can open. Every other page needs a session.
 const AUTH_PAGES = ["/login", "/register"];
@@ -29,8 +30,11 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // The app layout can't see the URL; it needs it to come back after a renewal.
+  const headers = new Headers(request.headers);
+  headers.set(PATH_HEADER, pathname + search);
   // Never keep a signed-in page where the back button could show it later.
-  const response = NextResponse.next();
+  const response = NextResponse.next({ request: { headers } });
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }

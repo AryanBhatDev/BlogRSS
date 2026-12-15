@@ -470,3 +470,8 @@
     opacity: 0;
   }
 }
+
+/* A scroll container whose content doesn't shift when its scrollbar appears. */
+@utility scrollbar-stable {
+  scrollbar-gutter: stable;
+}

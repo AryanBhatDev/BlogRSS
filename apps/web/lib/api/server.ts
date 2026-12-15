@@ -1,18 +1,28 @@
-import type { User } from "@repo/api-types";
+import type { Subscription, User } from "@repo/api-types";
 import { cookies } from "next/headers";
 
 const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:8080";
 
 /**
- * The signed-in reader, asked of the API with the page request's cookies.
- * Null when the access token is missing or no longer valid.
+ * GETs an API path with the page request's cookies. Null when the access
+ * token is missing or no longer valid.
  */
-export async function getSignedInUser(): Promise<User | null> {
-  const res = await fetch(`${apiOrigin}/api/v1/me`, {
+async function serverGet<T>(path: string): Promise<T | null> {
+  const res = await fetch(`${apiOrigin}/api/v1${path}`, {
     headers: { cookie: (await cookies()).toString() },
     cache: "no-store",
   });
   if (res.status === 401) return null;
-  if (!res.ok) throw new Error(`GET /me answered ${res.status}`);
+  if (!res.ok) throw new Error(`GET ${path} answered ${res.status}`);
   return res.json();
+}
+
+/** The signed-in reader, or null when the session isn't valid. */
+export function getSignedInUser(): Promise<User | null> {
+  return serverGet<User>("/me");
+}
+
+/** The reader's subscriptions, or null when the session isn't valid. */
+export function getSubscriptions(): Promise<Subscription[] | null> {
+  return serverGet<Subscription[]>("/subscriptions");
 }

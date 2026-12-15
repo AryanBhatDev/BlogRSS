@@ -1,0 +1,56 @@
+/* DESIGN-DIRECTIONS.md 4.3. Radix keeps the tooltip mounted until its exit animation ends. */
+.kit-tooltip {
+  z-index: var(--z-toast);
+  max-width: 360px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-3);
+  color: var(--text-1);
+  box-shadow: var(--elev-2);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 510;
+  overflow-wrap: anywhere;
+  transform-origin: var(--radix-tooltip-content-transform-origin);
+}
+
+.kit-tooltip[data-state="delayed-open"] {
+  animation: kit-tooltip-in var(--dur-pop) var(--ease-out);
+}
+
+/* Opened while another was just showing: no animation at all. */
+.kit-tooltip[data-state="instant-open"] {
+  animation: none;
+}
+
+.kit-tooltip[data-state="closed"] {
+  animation: kit-tooltip-out var(--dur-exit) var(--ease-out) forwards;
+}
+
+@keyframes kit-tooltip-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes kit-tooltip-out {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes kit-tooltip-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes kit-tooltip-out {
+    to {
+      opacity: 0;
+    }
+  }
+}
