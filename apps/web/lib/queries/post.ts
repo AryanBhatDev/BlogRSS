@@ -26,6 +26,20 @@ export function usePost<T>(id: string, select: (post: Post) => T): T | undefined
   return useQuery({ ...postQuery(id), select }).data;
 }
 
+/**
+ * Fetches the article from the post's own page. The post keeps its read and
+ * saved state, which may have changed while this was on its way.
+ */
+export function useLoadFullArticle(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<Post>(`/posts/${id}/full-content`),
+    onSuccess: ({ fullContent }) => {
+      queryClient.setQueryData<Post>(postKey(id), (old) => old && { ...old, fullContent });
+    },
+  });
+}
+
 type Patch = Partial<Pick<PostSummary, "readAt" | "savedAt">>;
 /** What a read or saved change needs to know about the post. */
 export type PostFlags = Pick<PostSummary, "id" | "feedId" | "readAt" | "savedAt">;

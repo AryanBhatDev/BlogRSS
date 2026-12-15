@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { type RiverFilter, useRiverPostIds } from "@/lib/queries/posts";
+import { useRememberRiver } from "@/lib/queries/river-place";
 import { useRenderCount } from "@/lib/render-probe";
 import { RiverError } from "./river-error";
 import { RiverRow } from "./river-row";
@@ -13,6 +14,7 @@ import { RiverSkeleton } from "./river-skeleton";
  */
 export function River({ filter }: { filter: RiverFilter }) {
   useRenderCount("River");
+  useRememberRiver(filter);
   const query = useRiverPostIds(filter);
   const ids = query.data;
   // Fields are read only where they're shown: TanStack Query re-renders for
