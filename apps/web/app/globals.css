@@ -335,6 +335,7 @@
   --container-page: 1248px;
   --container-wide: 1344px;
   --container-text: 640px;
+  --container-auth: 360px;
   --container-measure-narrow: 60ch;
   --container-measure-default: 68ch;
   --container-measure-wide: 76ch;
@@ -456,5 +457,16 @@
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+}
+
+/* /renew usually takes a blink; only say something if it doesn't. */
+.renew-message {
+  animation: renew-appear var(--dur-enter) var(--ease-out) 600ms both;
+}
+
+@keyframes renew-appear {
+  from {
+    opacity: 0;
   }
 }

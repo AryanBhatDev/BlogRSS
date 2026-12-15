@@ -1,0 +1,40 @@
+import { type NextRequest, NextResponse } from "next/server";
+import { returnPath } from "@/lib/api/return-path";
+
+// Pages anyone can open. Every other page needs a session.
+const AUTH_PAGES = ["/login", "/register"];
+const RENEW_PAGE = "/renew";
+
+/**
+ * Route protection, before any app page renders. The access cookie lives 15
+ * minutes; the refresh cookie is scoped to the auth endpoints, so a page
+ * request can't see it. Without an access cookie the reader goes to /renew,
+ * which refreshes in the browser and comes back, or ends at login.
+ */
+export function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const signedIn = request.cookies.has("blogrss_access");
+
+  if (pathname === RENEW_PAGE) return NextResponse.next();
+
+  if (AUTH_PAGES.includes(pathname)) {
+    if (!signedIn) return NextResponse.next();
+    const next = returnPath(request.nextUrl.searchParams.get("next"));
+    return NextResponse.redirect(new URL(next, request.url));
+  }
+
+  if (!signedIn) {
+    const url = new URL(RENEW_PAGE, request.url);
+    url.searchParams.set("next", pathname + search);
+    return NextResponse.redirect(url);
+  }
+
+  // Never keep a signed-in page where the back button could show it later.
+  const response = NextResponse.next();
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
+
+export const config = {
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)"],
+};

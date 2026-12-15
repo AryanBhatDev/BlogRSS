@@ -27,7 +27,7 @@ test("session cookies pass through the /api proxy in both directions", async ({
   page,
   context,
 }) => {
-  await page.goto("/");
+  await page.goto("/login");
   const reader = newReader();
 
   const signedUp = await call(page, "POST", "/api/v1/auth/register", reader);
@@ -50,7 +50,7 @@ test("session cookies pass through the /api proxy in both directions", async ({
 });
 
 test("the API follows feeds served by the local feed server", async ({ page, feeds }) => {
-  await page.goto("/");
+  await page.goto("/login");
   expect((await call(page, "POST", "/api/v1/auth/register", newReader())).status).toBe(201);
 
   for (const [name, title] of [

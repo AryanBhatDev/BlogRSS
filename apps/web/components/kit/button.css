@@ -1,0 +1,136 @@
+/* DESIGN-DIRECTIONS.md 4.1. Only background, colour, shadow and scale transition. */
+.kit-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  font-weight: 510;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  height: 32px;
+  padding-inline: 12px;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    color var(--dur-hover) var(--ease-hover),
+    box-shadow var(--dur-hover) var(--ease-hover),
+    scale var(--dur-press) var(--ease-out);
+}
+
+.kit-button[data-size="lg"] {
+  height: 40px;
+  padding-inline: 16px;
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+}
+
+.kit-button[data-variant="primary"] {
+  background-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.kit-button[data-variant="secondary"] {
+  background-color: light-dark(#ffffff, color-mix(in oklab, #ffffff 5%, transparent));
+  color: var(--text-1);
+  box-shadow: var(--elev-1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit-button[data-variant="primary"][data-state="idle"]:hover {
+    background-color: var(--primary-hover);
+  }
+  .kit-button[data-variant="secondary"][data-state="idle"]:hover {
+    background-color: var(--bg-hover);
+  }
+}
+
+.kit-button[data-state="idle"]:active {
+  scale: var(--press-scale);
+}
+
+.kit-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.kit-button[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* Label, spinner and tick share one cell, so the width never changes. */
+.kit-button > * {
+  grid-area: 1 / 1;
+}
+
+.kit-button-label {
+  transition:
+    opacity var(--dur-pop) var(--ease-out),
+    filter var(--dur-pop) var(--ease-out);
+}
+
+.kit-button:not([data-state="idle"]) .kit-button-label {
+  opacity: 0;
+  filter: blur(2px);
+}
+
+.kit-button-spinner,
+.kit-button-check {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transition: opacity 120ms var(--ease-out);
+}
+
+.kit-button-spinner circle {
+  stroke-dasharray: 70 100;
+}
+
+.kit-button[data-state="pending"] .kit-button-spinner {
+  opacity: 1;
+  animation: kit-spin 700ms linear infinite;
+}
+
+.kit-button-check path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.kit-button[data-state="success"] .kit-button-check {
+  opacity: 1;
+}
+
+.kit-button[data-state="success"] .kit-button-check path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--dur-enter) var(--ease-out);
+}
+
+@keyframes kit-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes kit-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* Reduced motion: cross-fades only; the spinner is a still arc that pulses. */
+@media (prefers-reduced-motion: reduce) {
+  .kit-button:not([data-state="idle"]) .kit-button-label {
+    filter: none;
+  }
+  .kit-button[data-state="pending"] .kit-button-spinner {
+    animation: kit-pulse 1200ms ease-in-out infinite;
+  }
+  .kit-button[data-state="success"] .kit-button-check path {
+    transition: none;
+  }
+}

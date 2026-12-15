@@ -1,0 +1,126 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+function newReader() {
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return { name: "Ada Lovelace", email: `ada-${id}@example.com`, password: "correct horse" };
+}
+
+type Reader = ReturnType<typeof newReader>;
+
+async function register(page: Page, reader: Reader) {
+  await page.getByLabel("Name").fill(reader.name);
+  await page.getByLabel("Email").fill(reader.email);
+  await page.getByLabel("Password").fill(reader.password);
+  await page.getByRole("button", { name: "Create account" }).click();
+}
+
+async function logIn(page: Page, reader: Pick<Reader, "email" | "password">) {
+  await page.getByLabel("Email").fill(reader.email);
+  await page.getByLabel("Password").fill(reader.password);
+  await page.getByRole("button", { name: "Log in" }).click();
+}
+
+// Next.js also keeps a role="alert" route announcer, outside main.
+const formError = (page: Page) => page.getByRole("main").getByRole("alert");
+
+const signedIn = (page: Page, reader: Reader) =>
+  expect(page.getByText(`Signed in as ${reader.name}`)).toBeVisible();
+
+test("a visitor registers, signs out and logs back in", async ({ page, expectAccessible }) => {
+  const reader = newReader();
+
+  await page.goto("/register");
+  await expectAccessible(page);
+  await register(page, reader);
+  await expect(page).toHaveURL("/");
+  await signedIn(page, reader);
+  await expectAccessible(page);
+  await page.goto("/?page=2");
+  await signedIn(page, reader);
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await expectAccessible(page);
+
+  // Back goes to an earlier signed-in page, which now asks for a login.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/login\?next=%2F$/);
+  await expect(page.getByText(`Signed in as ${reader.name}`)).toHaveCount(0);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login\?next=%2F$/);
+
+  await logIn(page, reader);
+  await expect(page).toHaveURL("/");
+  await signedIn(page, reader);
+});
+
+test("an app page opened without a session goes to login and comes back after it", async ({
+  page,
+}) => {
+  const reader = newReader();
+  await page.goto("/register");
+  await register(page, reader);
+  await signedIn(page, reader);
+  await page.context().clearCookies();
+
+  await page.goto("/?from=bookmark");
+  await expect(page).toHaveURL(/\/login\?next=%2F%3Ffrom%3Dbookmark$/);
+  await logIn(page, reader);
+  await expect(page).toHaveURL("/?from=bookmark");
+  await signedIn(page, reader);
+});
+
+test("a reader idle for more than 15 minutes lands on the page without seeing login", async ({
+  page,
+}) => {
+  const reader = newReader();
+  await page.goto("/register");
+  await register(page, reader);
+  await signedIn(page, reader);
+
+  // After 15 minutes the access cookie expires; the refresh token is still good.
+  await page.context().clearCookies({ name: "blogrss_access" });
+  const visited: string[] = [];
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname);
+  });
+
+  await page.goto("/?from=bookmark");
+  await expect(page).toHaveURL("/?from=bookmark");
+  await signedIn(page, reader);
+  expect(visited).not.toContain("/login");
+});
+
+test("register and login show the API's errors next to the form", async ({ page }) => {
+  const reader = newReader();
+
+  await page.goto("/register");
+  await register(page, { ...reader, password: "short" });
+  await expect(formError(page)).toHaveText("Password must be at least 8 characters");
+  await expect(page).toHaveURL("/register");
+
+  await register(page, reader);
+  await signedIn(page, reader);
+  await page.getByRole("button", { name: "Sign out" }).click();
+
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await register(page, reader);
+  await expect(formError(page)).toHaveText("An account with this email already exists");
+
+  await page.getByRole("link", { name: "Log in" }).click();
+  await logIn(page, { ...reader, password: "wrong password" });
+  await expect(formError(page)).toHaveText("Email or password is incorrect");
+});
+
+test("too many login attempts say when to try again", async ({ page }) => {
+  await page.goto("/login");
+  const wrong = { email: "nobody@example.com", password: "wrong password" };
+  // This test is its own reader to the limit (fixtures.ts): spend its 10 attempts.
+  for (let i = 0; i < 10; i++) {
+    expect((await page.request.post("/api/v1/auth/login", { data: wrong })).status()).toBe(401);
+  }
+
+  await logIn(page, wrong);
+  await expect(formError(page)).toHaveText(/^Too many attempts, try again in \d+ seconds?$/);
+});

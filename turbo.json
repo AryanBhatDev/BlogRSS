@@ -50,6 +50,7 @@
         "CI",
         "DOCKER_HOST",
         "E2E_*_PORT",
+        "E2E_DB_NAME",
         "PLAYWRIGHT_*"
       ]
     }

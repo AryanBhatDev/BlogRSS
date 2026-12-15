@@ -1,0 +1,98 @@
+"use client";
+
+import Link from "next/link";
+import { type FormEvent, useState } from "react";
+import { Button, type ButtonState } from "@/components/kit/button";
+import { Field } from "@/components/kit/field";
+import { api } from "@/lib/api/browser";
+import { ApiError } from "@/lib/api/client";
+import { returnPath } from "@/lib/api/return-path";
+
+// Long enough for the tick to draw (--dur-enter) and be seen before the page changes.
+const SUCCESS_HOLD_MS = 450;
+
+const copy = {
+  login: {
+    title: "Log in to BlogRSS",
+    submit: "Log in",
+    switchTo: "/register",
+    switchLabel: "Create an account",
+    switchPrompt: "New here?",
+  },
+  register: {
+    title: "Create your BlogRSS account",
+    submit: "Create account",
+    switchTo: "/login",
+    switchLabel: "Log in",
+    switchPrompt: "Already have an account?",
+  },
+} as const;
+
+export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: string }) {
+  const [state, setState] = useState<ButtonState>("idle");
+  const [error, setError] = useState<string | null>(null);
+  const text = copy[mode];
+  const destination = returnPath(next);
+  const switchHref =
+    destination === "/"
+      ? text.switchTo
+      : `${text.switchTo}?next=${encodeURIComponent(destination)}`;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (state !== "idle") return;
+    const form = new FormData(event.currentTarget);
+    const body: Record<string, string> = {
+      email: String(form.get("email") ?? ""),
+      password: String(form.get("password") ?? ""),
+    };
+    if (mode === "register") body.name = String(form.get("name") ?? "");
+
+    setState("pending");
+    setError(null);
+    try {
+      await api.post(mode === "login" ? "/auth/login" : "/auth/register", body);
+      setState("success");
+      setTimeout(() => window.location.assign(destination), SUCCESS_HOLD_MS);
+    } catch (e) {
+      setState("idle");
+      setError(e instanceof ApiError ? e.message : "Couldn't reach BlogRSS. Try again.");
+    }
+  }
+
+  return (
+    <main className="px-gutter flex min-h-dvh items-center justify-center py-12">
+      <div className="max-w-auth flex w-full flex-col gap-6">
+        <h1 className="text-title text-text-1 font-semibold">{text.title}</h1>
+        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+          {mode === "register" && <Field label="Name" name="name" autoComplete="name" required />}
+          <Field label="Email" name="email" type="email" autoComplete="email" required />
+          <Field
+            label="Password"
+            name="password"
+            type="password"
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
+            required
+          />
+          {error && (
+            <p role="alert" className="text-danger-ink text-sm">
+              {error}
+            </p>
+          )}
+          <Button type="submit" size="lg" state={state} className="mt-2 w-full">
+            {text.submit}
+          </Button>
+        </form>
+        <p className="text-text-3 text-sm">
+          {text.switchPrompt}{" "}
+          <Link
+            href={switchHref}
+            className="text-accent-text font-medium underline-offset-2 hover:underline"
+          >
+            {text.switchLabel}
+          </Link>
+        </p>
+      </div>
+    </main>
+  );
+}

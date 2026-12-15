@@ -1,0 +1,122 @@
+import { describe, expect, it, vi } from "vitest";
+import { ApiError, createApiClient } from "./client";
+
+// A stand-in for the Go API behind the /api proxy, answering the way
+// apps/api/handler_auth.go and middleware.go do: 401 with { error } when the
+// access token is missing or expired, and a refresh token that works once.
+function fakeApi() {
+  let accessValid = false;
+  let refreshValid = true;
+  const calls: string[] = [];
+  const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json", ...headers },
+    });
+
+  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = String(input);
+    calls.push(`${init?.method ?? "GET"} ${path}`);
+    await new Promise((r) => setTimeout(r, 1));
+    if (path === "/api/v1/auth/refresh") {
+      if (!refreshValid) return json(401, { error: "Session is invalid or has expired" });
+      // Each refresh token works once; a second use revokes the session.
+      refreshValid = false;
+      accessValid = true;
+      queueMicrotask(() => {
+        refreshValid = true;
+      });
+      return json(200, { id: "u1", name: "Ada", email: "ada@example.com" });
+    }
+    if (path === "/api/v1/auth/login") {
+      return json(
+        429,
+        { error: "Too many attempts, try again in 5 seconds" },
+        { "Retry-After": "5" },
+      );
+    }
+    // Logout always succeeds, signed in or not.
+    if (path === "/api/v1/auth/logout") return new Response(null, { status: 204 });
+    if (!accessValid) return json(401, { error: "Not signed in" });
+    return json(200, { path });
+  });
+
+  return {
+    fetch: fetch as unknown as typeof globalThis.fetch,
+    calls,
+    expireAccess: () => {
+      accessValid = false;
+    },
+    revokeRefresh: () => {
+      refreshValid = false;
+      accessValid = false;
+    },
+  };
+}
+
+describe("the API client", () => {
+  it("renews an expired session once for every request in flight, then retries them", async () => {
+    const api = fakeApi();
+    const onSessionLost = vi.fn();
+    const client = createApiClient({ fetch: api.fetch, onSessionLost });
+
+    const answers = await Promise.all([
+      client.get("/me"),
+      client.get("/subscriptions"),
+      client.get("/folders"),
+    ]);
+
+    expect(answers).toEqual([
+      { path: "/api/v1/me" },
+      { path: "/api/v1/subscriptions" },
+      { path: "/api/v1/folders" },
+    ]);
+    expect(api.calls.filter((c) => c === "POST /api/v1/auth/refresh")).toHaveLength(1);
+    expect(onSessionLost).not.toHaveBeenCalled();
+  });
+
+  it("renews again when the session expires a second time", async () => {
+    const api = fakeApi();
+    const client = createApiClient({ fetch: api.fetch, onSessionLost: vi.fn() });
+
+    await client.get("/me");
+    api.expireAccess();
+    await expect(client.get("/me")).resolves.toEqual({ path: "/api/v1/me" });
+    expect(api.calls.filter((c) => c === "POST /api/v1/auth/refresh")).toHaveLength(2);
+  });
+
+  it("hands over to login when the session can't be renewed", async () => {
+    const api = fakeApi();
+    api.revokeRefresh();
+    const onSessionLost = vi.fn();
+    const client = createApiClient({ fetch: api.fetch, onSessionLost });
+
+    const results = await Promise.allSettled([client.get("/me"), client.get("/folders")]);
+
+    expect(results.map((r) => r.status)).toEqual(["rejected", "rejected"]);
+    expect(onSessionLost).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports the API's message and when to try again", async () => {
+    const api = fakeApi();
+    const client = createApiClient({ fetch: api.fetch, onSessionLost: vi.fn() });
+
+    const error = await client
+      .post("/auth/login", { email: "a@example.com", password: "x" })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 429,
+      message: "Too many attempts, try again in 5 seconds",
+      retryAfter: 5,
+    });
+    expect(api.calls).not.toContain("POST /api/v1/auth/refresh");
+  });
+
+  it("returns nothing for an empty answer", async () => {
+    const api = fakeApi();
+    const client = createApiClient({ fetch: api.fetch, onSessionLost: vi.fn() });
+    await expect(client.post("/auth/logout")).resolves.toBeUndefined();
+  });
+});
