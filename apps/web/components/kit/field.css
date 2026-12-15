@@ -20,9 +20,11 @@
   border-color: var(--danger);
 }
 
-/* iOS zooms into inputs under 16px. */
+/* iOS zooms into inputs under 16px. An input can't carry a larger hit area
+   around itself, so on touch screens it is 44px tall. */
 @media (pointer: coarse) {
   .kit-input {
+    min-height: var(--spacing-hit);
     font-size: max(1rem, 1em);
   }
 }

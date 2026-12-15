@@ -9,7 +9,7 @@
 .kit-dialog {
   position: fixed;
   z-index: var(--z-overlay);
-  top: 14vh;
+  top: 14dvh;
   inset-inline: 0;
   margin-inline: auto;
   width: min(520px, 100vw - 2 * var(--space-4));

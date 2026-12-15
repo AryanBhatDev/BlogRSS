@@ -9,7 +9,7 @@
 .kit-command {
   position: fixed;
   z-index: var(--z-overlay);
-  top: 16vh;
+  top: 16dvh;
   inset-inline: 0;
   margin-inline: auto;
   width: min(640px, 100vw - 2 * var(--space-4));

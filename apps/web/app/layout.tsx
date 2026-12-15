@@ -16,6 +16,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Android: the keyboard shrinks 100dvh, so nothing ends up under it.
+  interactiveWidget: "resizes-content",
 };
 
 /** The saved palette, mode and article type are in the first HTML, so nothing flashes. */

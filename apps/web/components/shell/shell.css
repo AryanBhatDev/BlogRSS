@@ -21,6 +21,61 @@
   }
 }
 
+.nav-row:active {
+  background-color: var(--bg-active);
+}
+
+/*
+ * Fingers (DESIGN-DIRECTIONS.md 3.2): rows 2px apart have no room for a
+ * larger hit area around them, so they are 44px themselves. Crumbs are
+ * clipped text, so they grow by padding that takes no room.
+ */
+@media (pointer: coarse) {
+  .nav-row,
+  .folder-toggle {
+    height: var(--spacing-hit);
+  }
+
+  .folder-toggle {
+    /* Its chevron stays in line with the icons above. */
+    justify-items: start;
+    width: var(--spacing-hit);
+    padding-left: 8px;
+  }
+
+  .crumb-link {
+    margin: -12px -14px;
+    padding: 12px 14px;
+  }
+
+  .manage-link {
+    margin-block: -14px;
+    padding-block: 14px;
+  }
+
+  .crumbs {
+    gap: 12px;
+  }
+
+  .subscriptions-heading {
+    align-items: center;
+    height: var(--spacing-hit);
+    padding-bottom: 0;
+  }
+}
+
+.crumb-sep {
+  pointer-events: none;
+}
+
+/* A phone has room for one parent: the nearest. The drawer has the others. */
+@media (max-width: 767.98px) {
+  .crumb-parent:has(~ .crumb-parent),
+  .crumb-sep:has(~ .crumb-parent) {
+    display: none;
+  }
+}
+
 /* A folder's chevron turns to show the folder is open. */
 .folder-toggle {
   user-select: none;
@@ -43,6 +98,226 @@
 
 @media (prefers-reduced-motion: reduce) {
   .folder-chevron {
+    transition: none;
+  }
+}
+
+/* Icon-only buttons in the shell. */
+.icon-button {
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    color var(--dur-hover) var(--ease-hover),
+    scale var(--dur-press) var(--ease-out);
+}
+
+.icon-button:active {
+  background-color: var(--bg-active);
+  scale: var(--press-scale);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .icon-button:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-1);
+  }
+}
+
+/* ---------------------------------------------------------------- drawer */
+
+.shell-scrim {
+  display: none;
+}
+
+/*
+ * Under 768px the sidebar is a drawer over the page (use-drawer-swipe.ts
+ * moves it while a finger is on it). Transitions, not keyframes, so it turns
+ * round from wherever it is. It leaves faster than it arrives.
+ */
+@media (max-width: 767.98px) {
+  .shell-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    background-color: var(--scrim);
+    touch-action: none;
+  }
+
+  .shell-sidebar {
+    position: fixed;
+    inset-block: 0;
+    left: 0;
+    z-index: var(--z-overlay);
+    width: min(var(--spacing-drawer), 100vw - 56px);
+    background-color: var(--bg-0);
+  }
+
+  /* More of the same surface beyond its edge, for when it's pulled too far. */
+  .shell-sidebar::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    right: 100%;
+    width: 96px;
+    background-color: var(--bg-0);
+  }
+
+  /* Sideways is the swipe; up and down still scrolls the list inside. */
+  .shell-sidebar,
+  .shell-sidebar nav {
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .shell-scrim[data-state="closed"] {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms var(--ease-drawer);
+  }
+
+  .shell-sidebar[data-state="closed"] {
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition:
+      transform 220ms var(--ease-drawer),
+      visibility 0s linear 220ms;
+  }
+
+  .shell-scrim[data-state="open"] {
+    transition: opacity var(--dur-sheet) var(--ease-drawer);
+  }
+
+  .shell-sidebar[data-state="open"] {
+    box-shadow: var(--elev-3);
+    transition: transform var(--dur-sheet) var(--ease-drawer);
+  }
+
+  .shell-scrim[data-instant],
+  .shell-sidebar[data-instant] {
+    transition: none;
+  }
+}
+
+/* Reduced motion: it fades in place and nothing travels. */
+@media (max-width: 767.98px) and (prefers-reduced-motion: reduce) {
+  .shell-sidebar[data-state="closed"] {
+    opacity: 0;
+    transform: none;
+    transition:
+      opacity 140ms var(--ease-out),
+      visibility 0s linear 140ms;
+  }
+
+  .shell-sidebar[data-state="open"] {
+    transition: opacity var(--dur-pop) var(--ease-out);
+  }
+
+  .shell-sidebar[data-instant] {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ rail */
+
+.rail-only {
+  display: none;
+}
+
+/* The search box and its rail icon share one place, so nothing below moves. */
+.shell-search {
+  display: grid;
+  align-items: center;
+}
+
+.shell-search > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.shell-search > .rail-only {
+  height: var(--spacing-control);
+}
+
+@media (pointer: coarse) {
+  .shell-search > .rail-only {
+    height: var(--spacing-hit);
+  }
+}
+
+/*
+ * The collapsed sidebar: 48px, only icons, set by data-sidebar on <html>.
+ * Icons sit 16px from the edge in both, so nothing in it moves sideways; the
+ * width closes over the labels while they fade. Names stay in the DOM for
+ * screen readers (and the tooltips show them). Feeds and folders are hidden:
+ * a feed would be a colour and nothing else.
+ */
+@media (min-width: 768px) {
+  .shell-sidebar {
+    overflow: hidden;
+    transition: width var(--dur-enter) var(--ease-in-out);
+  }
+
+  .rail-fade,
+  .nav-count {
+    transition: opacity var(--dur-hover) var(--ease-hover);
+  }
+
+  .rail-gone {
+    transition:
+      opacity var(--dur-hover) var(--ease-hover),
+      display var(--dur-hover) allow-discrete;
+  }
+
+  [data-sidebar="rail"] .shell-sidebar {
+    width: var(--spacing-rail);
+  }
+
+  [data-sidebar="rail"] .shell-sidebar .rail-fade {
+    opacity: 0;
+  }
+
+  [data-sidebar="rail"] .shell-sidebar .rail-gone {
+    display: none;
+    opacity: 0;
+  }
+
+  [data-sidebar="rail"] .rail-only {
+    display: flex;
+  }
+
+  /* Counts don't fit. Unread keeps the river's dot: there is something new. */
+  [data-sidebar="rail"] .nav-row {
+    position: relative;
+  }
+
+  [data-sidebar="rail"] .shell-sidebar .nav-count {
+    position: absolute;
+    top: 2px;
+    left: 24px;
+    width: 6px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    opacity: 0;
+  }
+
+  [data-sidebar="rail"] .shell-sidebar .nav-count > [aria-hidden] {
+    display: none;
+  }
+
+  [data-sidebar="rail"] .shell-sidebar [href="/unread"] .nav-count {
+    background-color: var(--text-2);
+    opacity: 1;
+  }
+
+  [data-sidebar="rail"] .search-page-box {
+    display: block;
+  }
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
+  .shell-sidebar {
     transition: none;
   }
 }

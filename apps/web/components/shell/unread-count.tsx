@@ -24,7 +24,7 @@ export function UnreadCount(props: UnreadCountProps) {
     ) ?? 0;
   if (count === 0) return null;
   return (
-    <span className="text-text-3 ml-auto shrink-0 text-xs tabular-nums">
+    <span className="nav-count text-text-3 ml-auto shrink-0 text-xs tabular-nums">
       <span aria-hidden>{count > 999 ? "999+" : count}</span>
       <span className="sr-only">{count} unread</span>
     </span>

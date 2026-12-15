@@ -65,6 +65,12 @@
   color: var(--danger-ink);
 }
 
+@media (pointer: coarse) {
+  .kit-menu-item {
+    height: 44px;
+  }
+}
+
 .kit-menu-label {
   padding: 6px 8px;
   color: var(--text-3);

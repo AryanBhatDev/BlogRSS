@@ -37,7 +37,7 @@ export function Breadcrumb() {
   if (postId) return <PostBreadcrumb postId={postId} />;
   return (
     <nav aria-label="Breadcrumb" className="min-w-0">
-      <ol className="flex min-w-0 items-center gap-1.5 text-sm">
+      <ol className="crumbs flex min-w-0 items-center gap-1.5 text-sm">
         {view.kind === "feed" ? (
           <>
             <Parent href="/">All</Parent>
@@ -86,12 +86,12 @@ export function Breadcrumb() {
 function Parent({ href, children }: { href: string; children: ReactNode }) {
   return (
     <>
-      <li className="max-w-20 min-w-0 shrink-0 md:max-w-40">
+      <li className="crumb-parent max-w-20 min-w-0 shrink-0 md:max-w-40">
         <Link href={href} dir="auto" className="crumb-link text-text-3 block truncate rounded-xs">
           {children}
         </Link>
       </li>
-      <li aria-hidden className="text-text-4">
+      <li aria-hidden className="crumb-sep text-text-4">
         /
       </li>
     </>
@@ -144,15 +144,15 @@ function PostBreadcrumb({ postId }: { postId: string }) {
   const title = useFeedTitle(feedId ?? "");
   return (
     <nav aria-label="Breadcrumb" className="min-w-0">
-      <ol className="flex min-w-0 items-center gap-1.5 text-sm">
+      <ol className="crumbs flex min-w-0 items-center gap-1.5 text-sm">
         <li className="shrink-0">
-          <Link href="/" className="crumb-link text-text-3 rounded-xs">
+          <Link href="/" className="crumb-link text-text-3 block rounded-xs">
             All
           </Link>
         </li>
         {feedId && title && (
           <>
-            <li aria-hidden className="text-text-4">
+            <li aria-hidden className="crumb-sep text-text-4">
               /
             </li>
             <li className="min-w-0">

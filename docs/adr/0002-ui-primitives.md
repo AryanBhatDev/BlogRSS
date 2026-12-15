@@ -18,3 +18,7 @@ The web app needs accessible menus, dialogs, popovers, tooltips, tabs and select
 
 - Kit components animate on `[data-state]` with CSS transitions using the motion tokens, and popovers scale from `var(--radix-popover-content-transform-origin)`. The Cmd+K palette uses Radix Dialog with no animation.
 - No feature imports Radix directly; features import from `components/kit/`.
+
+## Amendment: the phone drawer (2026-12-15, ticket #12)
+
+The sidebar's drawer is not built on Radix Dialog or Vaul. Both mount their content in a portal when they open, which would mean a second copy of the sidebar, or a remount, and the shell must do neither (`DESIGN-DIRECTIONS.md` section 10). Instead `components/shell/shell-frame.tsx` turns the sidebar that is already there into a `role="dialog"`, makes the page behind it `inert`, and moves focus; `use-drawer-swipe.ts` adds the swipe. Other phone sheets, whose content can mount on opening, still use Vaul.

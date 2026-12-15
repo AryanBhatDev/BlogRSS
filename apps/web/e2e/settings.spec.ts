@@ -160,7 +160,7 @@ test("the saved palette, mode and article type are in the first paint", async ({
   // The server sends the cookie back, or Safari would drop it after 7 days.
   const reloaded = await page.reload();
   expect((await reloaded?.allHeaders())?.["set-cookie"]).toMatch(
-    /blogrss_prefs=moss\.dark\.lg\.narrow\.serif\.on;.*Max-Age=34560000/i,
+    /blogrss_prefs=moss\.dark\.lg\.narrow\.serif\.on\.full;.*Max-Age=34560000/i,
   );
   await expectBackground(page, PALETTES.Moss.dark);
   for (const [group, name] of [

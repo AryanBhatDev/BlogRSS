@@ -1,6 +1,5 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AddBlog } from "@/components/add-blog/add-blog";
@@ -9,7 +8,8 @@ import { Providers } from "@/components/providers";
 import { SearchLink } from "@/components/search/search-link";
 import { Breadcrumb } from "@/components/shell/breadcrumb";
 import { CurrentPathProvider } from "@/components/shell/current-path";
-import { SettingsIcon } from "@/components/shell/settings-icon";
+import { OpenMenuButton } from "@/components/shell/drawer-buttons";
+import { ShellFrame } from "@/components/shell/shell-frame";
 import { Sidebar } from "@/components/shell/sidebar";
 import { MarkAllRead } from "@/components/views/mark-all-read";
 import { getFolders, getSignedInUser, getSubscriptions } from "@/lib/api/server";
@@ -43,28 +43,22 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <Providers>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <CurrentPathProvider>
-          <div className="flex h-dvh overflow-hidden">
-            <Sidebar />
-            <div className="bg-bg-1 border-line-1 md:my-panel-inset md:mr-panel-inset flex min-w-0 flex-1 flex-col overflow-hidden md:rounded-lg md:border">
-              <header className="h-header border-line-1 relative flex shrink-0 items-center justify-between gap-4 border-b px-4 md:px-6">
+          <ShellFrame sidebar={<Sidebar />}>
+            <header className="h-header border-line-1 relative flex shrink-0 items-center justify-between gap-4 border-b px-4 md:px-6">
+              <div className="flex min-w-0 items-center gap-2 pointer-coarse:max-md:gap-5">
+                <OpenMenuButton />
                 <Breadcrumb />
-                <div className="flex shrink-0 items-center gap-2 lg:min-w-0 lg:shrink">
-                  <MarkAllRead />
-                  <AddBlog />
-                  {/* Phones have no sidebar until the drawer (#12). */}
-                  <SearchLink />
-                  <Link
-                    href="/settings"
-                    aria-label="Settings"
-                    className="size-control grid place-items-center rounded-md md:hidden"
-                  >
-                    <SettingsIcon />
-                  </Link>
-                </div>
-              </header>
-              <main className="scrollbar-stable min-h-0 flex-1 overflow-y-auto">{children}</main>
-            </div>
-          </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2 lg:min-w-0 lg:shrink pointer-coarse:gap-3">
+                <MarkAllRead />
+                <AddBlog />
+                <SearchLink />
+              </div>
+            </header>
+            <main className="scrollbar-stable min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {children}
+            </main>
+          </ShellFrame>
           <CommandPalette />
         </CurrentPathProvider>
       </HydrationBoundary>

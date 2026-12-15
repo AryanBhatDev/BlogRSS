@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { usedKeyboard } from "./input-modality";
 import {
   PREFERENCES_COOKIE,
   PREFERENCES_MAX_AGE,
@@ -35,18 +36,24 @@ export function setPreference<K extends keyof Preferences>(key: K, value: Prefer
   current = next;
   // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API isn't in every browser yet.
   document.cookie = `${PREFERENCES_COOKIE}=${serializePreferences(next)}; path=/; max-age=${PREFERENCES_MAX_AGE}; samesite=lax`;
-  withoutTransitions(() => {
+  const apply = () => {
     for (const [name, attribute] of Object.entries(preferenceAttributes(next))) {
       if (attribute === undefined) document.documentElement.removeAttribute(name);
       else document.documentElement.setAttribute(name, attribute);
     }
-  });
+  };
+  // Collapsing the sidebar is the one change that moves, unless a key did it.
+  if (key === "sidebar" && !usedKeyboard()) apply();
+  else withoutTransitions(apply);
   for (const listener of listeners) listener();
 }
 
-function subscribe(listener: () => void) {
+/** Calls back after any preference has been applied to the page. */
+export function onPreferenceChange(listener: () => void) {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /**
@@ -55,7 +62,7 @@ function subscribe(listener: () => void) {
  */
 export function usePreference<K extends keyof Preferences>(key: K, initial: Preferences[K]) {
   return useSyncExternalStore(
-    subscribe,
+    onPreferenceChange,
     () => {
       current ??= savedPreferences();
       return current[key];

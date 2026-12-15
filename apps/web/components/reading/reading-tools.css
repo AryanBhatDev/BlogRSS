@@ -19,6 +19,10 @@
   text-underline-offset: 0.2em;
 }
 
+.post-nav-link:active {
+  background-color: var(--bg-active);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .post-nav-link:hover {
     background-color: var(--bg-hover);
@@ -31,6 +35,7 @@
 /* Grows the row to the 44px touch target (--hit). */
 @media (pointer: coarse) {
   .attachment-name {
+    min-width: 44px;
     padding-block: var(--space-3);
   }
 }

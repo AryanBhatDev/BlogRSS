@@ -354,6 +354,7 @@
   --spacing-header: 48px;
   --spacing-sidebar: 240px;
   --spacing-rail: 48px;
+  --spacing-drawer: 288px;
   --spacing-panel-inset: 8px;
   --spacing-control-sm: 28px;
   --spacing-control: 32px;
@@ -484,6 +485,8 @@
     font-family: var(--font-sans);
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    /* The app scrolls inside its panel: no pull-to-refresh or page bounce. */
+    overscroll-behavior: none;
   }
 
   body {
@@ -491,6 +494,14 @@
     font-size: var(--text-sm);
     line-height: var(--text-sm--line-height);
     letter-spacing: var(--text-sm--letter-spacing);
+  }
+
+  /* Never wait to see whether a tap becomes a double tap. */
+  a,
+  button,
+  label,
+  summary {
+    touch-action: manipulation;
   }
 
   :focus-visible {
@@ -513,4 +524,20 @@
 /* A scroll container whose content doesn't shift when its scrollbar appears. */
 @utility scrollbar-stable {
   scrollbar-gutter: stable;
+}
+
+/*
+ * A 44px touch target (--hit) around a control that keeps its size. It grows
+ * only the sides that fall short, so a wide control never widens the page.
+ */
+@utility touch-target {
+  position: relative;
+
+  @media (pointer: coarse) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc((100% - 44px) / 2));
+    }
+  }
 }

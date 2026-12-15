@@ -17,7 +17,7 @@ export function SearchView({ query, scope }: { query: string; scope: SearchScope
     <>
       <h1 className="sr-only">{query ? `Search results for ${query}` : "Search"}</h1>
       <div className="border-line-1 flex flex-col gap-3 border-b px-4 py-3 md:px-6">
-        <div className="md:hidden">
+        <div className="search-page-box md:hidden">
           <SearchBox onPage />
         </div>
         <ScopeSelect query={query} scope={scope} />

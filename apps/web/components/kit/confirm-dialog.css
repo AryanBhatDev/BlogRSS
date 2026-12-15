@@ -8,7 +8,7 @@
 
 .kit-confirm {
   position: fixed;
-  top: 14vh;
+  top: 14dvh;
   left: 0;
   right: 0;
   z-index: var(--z-overlay);

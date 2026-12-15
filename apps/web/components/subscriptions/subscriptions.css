@@ -160,3 +160,19 @@
     inset: -8px;
   }
 }
+
+@media (pointer: coarse) {
+  .sub-group {
+    min-height: 44px;
+  }
+
+  .sub-colours {
+    grid-template-rows: repeat(5, 44px);
+  }
+}
+
+/* Pressed: the only feedback where there is no hover. */
+.sub-row-inner:has(.sub-title:active),
+.sub-colour:active {
+  background-color: var(--bg-active);
+}

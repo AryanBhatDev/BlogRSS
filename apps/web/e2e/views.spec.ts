@@ -284,12 +284,15 @@ test("on a phone the header's controls don't overlap and the report is visible",
 
   const markAll = page.getByRole("button", { name: "Mark all as read" });
   const markBox = await markAll.boundingBox();
-  const settingsBox = await page.getByRole("link", { name: "Settings" }).boundingBox();
+  const menuBox = await page.getByRole("button", { name: "Open menu" }).boundingBox();
+  const searchBox = await page.getByRole("link", { name: "Search" }).boundingBox();
   const crumbsBox = await breadcrumb(page).boundingBox();
-  if (!markBox || !settingsBox || !crumbsBox) throw new Error("a header control has no box");
+  if (!markBox || !menuBox || !searchBox || !crumbsBox)
+    throw new Error("a header control has no box");
+  expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(crumbsBox.x);
   expect(crumbsBox.x + crumbsBox.width).toBeLessThanOrEqual(markBox.x);
-  expect(markBox.x + markBox.width).toBeLessThanOrEqual(settingsBox.x);
-  expect(settingsBox.x + settingsBox.width).toBeLessThanOrEqual(390);
+  expect(markBox.x + markBox.width).toBeLessThanOrEqual(searchBox.x);
+  expect(searchBox.x + searchBox.width).toBeLessThanOrEqual(390);
 
   await markAll.click();
   const report = page.getByRole("banner").getByRole("status");

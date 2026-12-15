@@ -42,6 +42,10 @@
 }
 
 @media (pointer: coarse) {
+  .kit-segmented-item {
+    min-width: 44px;
+  }
+
   .kit-segmented-item::before {
     content: "";
     position: absolute;

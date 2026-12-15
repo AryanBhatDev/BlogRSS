@@ -18,15 +18,18 @@ export function SubscriptionList() {
   const ids = useSubscriptions((subs) => subs.filter((s) => !s.folderId).map((s) => s.id)) ?? [];
   if (ids.length === 0 && folderIds.length === 0) return null;
   return (
-    <section aria-labelledby="sidebar-subscriptions" className="mt-4 flex flex-col gap-0.5">
-      <div className="flex items-baseline justify-between px-2 pb-1 text-xs">
+    <section
+      aria-labelledby="sidebar-subscriptions"
+      className="rail-gone mt-4 flex flex-col gap-0.5"
+    >
+      <div className="subscriptions-heading flex items-baseline justify-between px-2 pb-1 text-xs">
         <h2 id="sidebar-subscriptions" className="text-text-3 font-medium">
           Subscriptions
         </h2>
         <Link
           href="/subscriptions"
           aria-label="Manage subscriptions"
-          className="crumb-link text-text-3 rounded-xs"
+          className="crumb-link manage-link text-text-3 rounded-xs"
         >
           Manage
         </Link>

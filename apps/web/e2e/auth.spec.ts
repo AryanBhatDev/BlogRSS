@@ -25,12 +25,15 @@ async function logIn(page: Page, reader: Pick<Reader, "email" | "password">) {
 // Next.js also keeps a role="alert" route announcer, outside main.
 const formError = (page: Page) => page.getByRole("main").getByRole("alert");
 
-// Every signed-in page has the shell, with its way to the settings.
+// Every signed-in page has the shell, with its way to the settings: in the
+// sidebar, or on a phone in the drawer.
 const settingsLink = (page: Page) => page.getByRole("link", { name: "Settings" });
-// The first is the sidebar's: until the styles load, the phone's shows as well.
-const signedIn = (page: Page, _reader: Reader) => expect(settingsLink(page).first()).toBeVisible();
+const signedIn = (page: Page, _reader: Reader) =>
+  expect(page.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
 
 async function signOut(page: Page) {
+  const menu = page.getByRole("button", { name: "Open menu" });
+  if (await menu.isVisible()) await menu.click();
   await settingsLink(page).click();
   await page.getByRole("button", { name: "Sign out" }).click();
 }

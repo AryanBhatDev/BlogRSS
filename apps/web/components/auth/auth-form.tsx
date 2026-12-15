@@ -116,7 +116,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
           {text.switchPrompt}{" "}
           <Link
             href={switchHref}
-            className="text-accent-text font-medium underline-offset-2 hover:underline"
+            className="touch-target text-accent-text font-medium underline-offset-2 hover:underline"
           >
             {text.switchLabel}
           </Link>

@@ -34,6 +34,11 @@
   }
 }
 
+/* Pressed: the only feedback where there is no hover. */
+.river-row:has(.river-title:active) {
+  background-color: var(--bg-active);
+}
+
 /* The leading 16px slot: a 6px dot on unread rows, empty on read ones. */
 .river-unread {
   display: grid;

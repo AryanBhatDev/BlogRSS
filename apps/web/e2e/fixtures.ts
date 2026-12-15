@@ -37,8 +37,11 @@ export interface Feeds {
 }
 
 interface Fixtures {
-  /** Runs axe at 1440 and 390 wide, in light and dark, and expects no violations. */
-  expectAccessible: (page: Page) => Promise<void>;
+  /**
+   * Runs axe at 1440 and 390 wide, in light and dark, and expects no
+   * violations. Pass `widths` for something that exists at one width only.
+   */
+  expectAccessible: (page: Page, widths?: readonly number[]) => Promise<void>;
   feeds: Feeds;
 }
 
@@ -58,10 +61,10 @@ export const test = base.extend<Fixtures>({
 
   // biome-ignore lint/correctness/noEmptyPattern: Playwright reads fixture dependencies from this pattern.
   expectAccessible: async ({}, use) => {
-    await use(async (page) => {
+    await use(async (page, widths = WIDTHS) => {
       const height = page.viewportSize()?.height ?? 900;
       const found: string[] = [];
-      for (const width of WIDTHS) {
+      for (const width of widths) {
         for (const colorScheme of SCHEMES) {
           await page.setViewportSize({ width, height });
           await page.emulateMedia({ colorScheme });

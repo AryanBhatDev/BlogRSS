@@ -142,3 +142,12 @@
     transition: none;
   }
 }
+
+/* Fingers get a 44px target; the button keeps its size (.touch-target). */
+@media (pointer: coarse) {
+  .kit-button::before {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+  }
+}
