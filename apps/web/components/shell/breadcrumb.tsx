@@ -2,56 +2,95 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useFeedTitle } from "@/components/feed/feed-title";
+import { useFolderName } from "@/lib/queries/folders";
 import { postQuery } from "@/lib/queries/post";
+import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
+import { type View, viewAt } from "@/lib/views";
 import { useCurrentPath } from "./current-path";
 
-const FEED_PATH = /^\/feeds\/([^/]+)$/;
 const POST_PATH = /^\/posts\/([^/]+)$/;
 
-/** Where the reader is. Parents link back; the current page is last. */
+/**
+ * Where the reader is. Parents link back; the current page is last: All,
+ * Unread, Saved, All / folder, All / feed, or All / folder / feed.
+ */
 export function Breadcrumb() {
   useRenderCount("Breadcrumb");
-  const feedId = useCurrentPath((path) => FEED_PATH.exec(path)?.[1] ?? null);
   const postId = useCurrentPath((path) => POST_PATH.exec(path)?.[1] ?? null);
+  // A string, so the store hands back the same value until the view changes.
+  const key = useCurrentPath((path) => JSON.stringify(viewAt(path) ?? { kind: "all" }));
+  const view = JSON.parse(key) as View;
   if (postId) return <PostBreadcrumb postId={postId} />;
   return (
     <nav aria-label="Breadcrumb" className="min-w-0">
       <ol className="flex min-w-0 items-center gap-1.5 text-sm">
-        {feedId ? (
+        {view.kind === "feed" ? (
           <>
-            <li className="shrink-0">
-              <Link href="/" className="crumb-link text-text-3 rounded-xs">
-                All
-              </Link>
-            </li>
-            <li aria-hidden className="text-text-4">
-              /
-            </li>
-            <li className="min-w-0">
-              <FeedCrumb feedId={feedId} />
-            </li>
+            <Parent href="/">All</Parent>
+            <FeedFolderCrumb feedId={view.feedId} />
+            <Current>
+              <FeedName feedId={view.feedId} />
+            </Current>
+          </>
+        ) : view.kind === "folder" ? (
+          <>
+            <Parent href="/">All</Parent>
+            <Current>
+              <FolderName folderId={view.folderId} />
+            </Current>
           </>
         ) : (
-          <li>
-            <span aria-current="page" className="text-text-1 font-medium">
-              All
-            </span>
-          </li>
+          <Current>
+            {view.kind === "unread" ? "Unread" : view.kind === "saved" ? "Saved" : "All"}
+          </Current>
         )}
       </ol>
     </nav>
   );
 }
 
-function FeedCrumb({ feedId }: { feedId: string }) {
-  const title = useFeedTitle(feedId) ?? "Feed";
+function Parent({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <span aria-current="page" dir="auto" className="text-text-1 block truncate font-medium">
-      {title}
-    </span>
+    <>
+      <li className="max-w-20 min-w-0 shrink-0 md:max-w-40">
+        <Link href={href} dir="auto" className="crumb-link text-text-3 block truncate rounded-xs">
+          {children}
+        </Link>
+      </li>
+      <li aria-hidden className="text-text-4">
+        /
+      </li>
+    </>
   );
+}
+
+function Current({ children }: { children: ReactNode }) {
+  return (
+    <li className="min-w-0">
+      <span aria-current="page" dir="auto" className="text-text-1 block truncate font-medium">
+        {children}
+      </span>
+    </li>
+  );
+}
+
+/** The folder a feed sits in, as a parent crumb; nothing at the top level. */
+function FeedFolderCrumb({ feedId }: { feedId: string }) {
+  const folderId = useSubscriptions((subs) => subs.find((s) => s.feed.id === feedId)?.folderId);
+  const name = useFolderName(folderId ?? "");
+  if (!folderId || !name) return null;
+  return <Parent href={`/folders/${folderId}`}>{name}</Parent>;
+}
+
+function FeedName({ feedId }: { feedId: string }) {
+  return useFeedTitle(feedId) ?? "Feed";
+}
+
+function FolderName({ folderId }: { folderId: string }) {
+  return useFolderName(folderId) ?? "Folder";
 }
 
 /** A post sits under its feed: All / Feed, both links back. */

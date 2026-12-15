@@ -1,14 +1,16 @@
 import { FeedTitle } from "@/components/feed/feed-title";
+import { River } from "@/components/river/river";
 
-// One feed's view. Its river comes with ticket #6.
+/** One feed's view: its posts only. */
 export default async function FeedPage({ params }: { params: Promise<{ feedId: string }> }) {
   const { feedId } = await params;
   return (
-    <div className="max-w-text px-6 py-8">
-      <h1 dir="auto" className="text-title text-text-1 font-semibold break-words">
+    <>
+      {/* The breadcrumb is the visible title (DESIGN-DIRECTIONS.md 3.3). */}
+      <h1 dir="auto" className="sr-only">
         <FeedTitle feedId={feedId} />
       </h1>
-      <p className="text-text-3 mt-1">This blog's posts will appear here.</p>
-    </div>
+      <River filter={{ feedId }} />
+    </>
   );
 }

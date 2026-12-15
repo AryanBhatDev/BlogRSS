@@ -14,7 +14,13 @@ import { scrollParent } from "./scroll-parent";
  * A river of posts, newest first, loading the next page as the reader nears
  * the end. It renders the list of ids only; each row reads its own post.
  */
-export function River({ filter }: { filter: RiverFilter }) {
+export function River({
+  filter,
+  emptyText = "No posts here yet.",
+}: {
+  filter: RiverFilter;
+  emptyText?: string;
+}) {
   useRenderCount("River");
   const query = useRiverPostIds(filter);
   const ids = query.data;
@@ -34,7 +40,7 @@ export function River({ filter }: { filter: RiverFilter }) {
     <>
       <NewPosts filter={filter} onShow={arrival.prepare} />
       {ids.length === 0 ? (
-        <p className="text-text-3 px-4 py-6 md:px-6">No posts here yet.</p>
+        <p className="text-text-3 px-4 py-6 md:px-6">{emptyText}</p>
       ) : (
         // Focusable by script only: focus lands here when the pill goes away.
         <ul ref={arrival.listRef} aria-label="Posts" tabIndex={-1} className="outline-none">
