@@ -4,7 +4,7 @@ import "./button.css";
 export type ButtonState = "idle" | "pending" | "success";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "danger";
   size?: "md" | "lg";
   /** Async feedback (DESIGN-DIRECTIONS.md 4.1): idle → pending → success. */
   state?: ButtonState;

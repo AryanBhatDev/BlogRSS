@@ -1,6 +1,7 @@
 "use client";
 
 import { QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
 import { TooltipProvider } from "@/components/kit/tooltip";
 import { getQueryClient } from "@/lib/queries/query-client";
@@ -10,7 +11,9 @@ export function Providers({ children }: { children: ReactNode }) {
   const queryClient = getQueryClient();
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>{children}</TooltipProvider>
+      <MotionConfig reducedMotion="user">
+        <TooltipProvider>{children}</TooltipProvider>
+      </MotionConfig>
     </QueryClientProvider>
   );
 }
