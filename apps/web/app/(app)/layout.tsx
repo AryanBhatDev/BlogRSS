@@ -54,8 +54,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
                 <AddBlog />
                 <SearchLink />
               </div>
-              {/* As wide as the scrollbar below, so both right edges line up. */}
-              <div aria-hidden className="scrollbar-stable -ml-4 h-0 shrink-0 overflow-hidden" />
+              {/* As wide as the scrollbar below, so both right edges line up. Phones'
+                  scrollbars take no room, and a narrow header has none to spare. */}
+              <div
+                aria-hidden
+                className="scrollbar-stable -ml-4 h-0 shrink-0 overflow-hidden max-md:hidden"
+              />
             </header>
             <main className="scrollbar-stable min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {children}

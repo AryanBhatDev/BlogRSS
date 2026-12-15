@@ -560,7 +560,7 @@ Variants: **primary** (`--primary` fill, `--on-primary` text), **secondary** (da
 - The window is 100dvh with **no document scroll**. The panel scrolls inside, with `scrollbar-gutter: stable`.
 - Nav rows: 28px, radius 6, 13px (510 and `--text-1` when active, 400 and `--text-2` when idle), with a 2px gap between rows.
 - Panel header: 48px, with the breadcrumb on the left (parents `--text-3`, current page `--text-1`) and page actions on the right.
-- The header keeps the scrollbar's width free on the right, so its actions line up with the rows below. On phones its actions are plain icons, like the menu and search beside them.
+- From 768px up, the header keeps the scrollbar's width free on the right, so its actions line up with the rows below. On phones its actions are plain icons, like the menu and search beside them.
 - The sidebar collapses to a 48px icon rail over 220ms (its `width` is the one layout property that transitions here; at once from the keyboard). Under 1024px the panel goes full bleed. Under 768px the sidebar becomes a left drawer opened from the header.
 - The rail shows search, All, Unread (with a dot when there is something new), Saved and Settings, each named by a tooltip. Feeds and folders wait in the full sidebar: in 48px a feed would be a colour with no name.
 - The drawer is the sidebar's own element moved by CSS, never a second copy, so opening it renders nothing. It is 288px, at least 56px short of the screen, follows the finger to the left, and closes on a flick or past 40%.
