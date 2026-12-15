@@ -45,8 +45,9 @@
   }
 
   .crumb-link {
-    margin: calc(-1 * var(--space-3));
-    padding: var(--space-3);
+    /* 12px above and below a 20px line, 14px beside the shortest crumb: 44px. */
+    margin: calc(-1 * var(--space-3)) calc((var(--spacing-icon) - var(--spacing-hit)) / 2);
+    padding: var(--space-3) calc((var(--spacing-hit) - var(--spacing-icon)) / 2);
   }
 
   .manage-link {
