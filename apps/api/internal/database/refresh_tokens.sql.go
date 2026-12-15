@@ -13,14 +13,13 @@ import (
 )
 
 const createRefreshToken = `-- name: CreateRefreshToken :exec
-INSERT INTO refresh_tokens (id, user_id, family_id, token_hash, expires_at, user_agent)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO refresh_tokens (id, user_id, token_hash, expires_at, user_agent)
+VALUES ($1, $2, $3, $4, $5)
 `
 
 type CreateRefreshTokenParams struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID
-	FamilyID  uuid.UUID
 	TokenHash string
 	ExpiresAt time.Time
 	UserAgent string
@@ -30,7 +29,6 @@ func (q *Queries) CreateRefreshToken(ctx context.Context, arg CreateRefreshToken
 	_, err := q.db.ExecContext(ctx, createRefreshToken,
 		arg.ID,
 		arg.UserID,
-		arg.FamilyID,
 		arg.TokenHash,
 		arg.ExpiresAt,
 		arg.UserAgent,
@@ -38,55 +36,30 @@ func (q *Queries) CreateRefreshToken(ctx context.Context, arg CreateRefreshToken
 	return err
 }
 
-const deleteExpiredRefreshTokens = `-- name: DeleteExpiredRefreshTokens :exec
-DELETE FROM refresh_tokens WHERE expires_at < NOW() - INTERVAL '7 days'
+const deleteRefreshToken = `-- name: DeleteRefreshToken :exec
+DELETE FROM refresh_tokens WHERE token_hash = $1
 `
 
-func (q *Queries) DeleteExpiredRefreshTokens(ctx context.Context) error {
-	_, err := q.db.ExecContext(ctx, deleteExpiredRefreshTokens)
+func (q *Queries) DeleteRefreshToken(ctx context.Context, tokenHash string) error {
+	_, err := q.db.ExecContext(ctx, deleteRefreshToken, tokenHash)
 	return err
 }
 
-const getRefreshToken = `-- name: GetRefreshToken :one
-SELECT id, user_id, family_id, token_hash, created_at, expires_at, revoked_at, user_agent FROM refresh_tokens WHERE token_hash = $1
+const extendRefreshToken = `-- name: ExtendRefreshToken :one
+UPDATE refresh_tokens SET expires_at = $2
+WHERE token_hash = $1 AND expires_at > NOW()
+RETURNING user_id
 `
 
-func (q *Queries) GetRefreshToken(ctx context.Context, tokenHash string) (RefreshToken, error) {
-	row := q.db.QueryRowContext(ctx, getRefreshToken, tokenHash)
-	var i RefreshToken
-	err := row.Scan(
-		&i.ID,
-		&i.UserID,
-		&i.FamilyID,
-		&i.TokenHash,
-		&i.CreatedAt,
-		&i.ExpiresAt,
-		&i.RevokedAt,
-		&i.UserAgent,
-	)
-	return i, err
+type ExtendRefreshTokenParams struct {
+	TokenHash string
+	ExpiresAt time.Time
 }
 
-const revokeRefreshToken = `-- name: RevokeRefreshToken :execrows
-UPDATE refresh_tokens SET revoked_at = NOW()
-WHERE id = $1 AND revoked_at IS NULL
-`
-
-// Revokes one token if it is still active; 0 rows means someone else used it first.
-func (q *Queries) RevokeRefreshToken(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.ExecContext(ctx, revokeRefreshToken, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
-const revokeRefreshTokenFamily = `-- name: RevokeRefreshTokenFamily :exec
-UPDATE refresh_tokens SET revoked_at = NOW()
-WHERE family_id = $1 AND revoked_at IS NULL
-`
-
-func (q *Queries) RevokeRefreshTokenFamily(ctx context.Context, familyID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, revokeRefreshTokenFamily, familyID)
-	return err
+// Finds nothing if the session has expired or was signed out.
+func (q *Queries) ExtendRefreshToken(ctx context.Context, arg ExtendRefreshTokenParams) (uuid.UUID, error) {
+	row := q.db.QueryRowContext(ctx, extendRefreshToken, arg.TokenHash, arg.ExpiresAt)
+	var user_id uuid.UUID
+	err := row.Scan(&user_id)
+	return user_id, err
 }

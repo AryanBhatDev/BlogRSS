@@ -5,17 +5,21 @@ import { spendLoginLimit } from "./login-limit";
 // The browser calls the API on the web app's own origin; these run fetch() in
 // the page, as the app's client code will.
 async function call(page: Page, method: string, path: string, body?: unknown) {
+  const csrf = (await page.context().cookies()).find((c) => c.name === "blogrss_csrf")?.value;
   return page.evaluate(
-    async ({ method, path, body }) => {
+    async ({ method, path, body, csrf }) => {
       const res = await fetch(path, {
         method,
-        headers: body === undefined ? {} : { "Content-Type": "application/json" },
+        headers: {
+          ...(body !== undefined && { "Content-Type": "application/json" }),
+          ...(csrf && { "X-CSRF-Token": csrf }),
+        },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       const text = await res.text();
       return { status: res.status, body: text ? JSON.parse(text) : null };
     },
-    { method, path, body },
+    { method, path, body, csrf },
   );
 }
 
@@ -41,6 +45,10 @@ test("session cookies pass through the /api proxy in both directions", async ({
     httpOnly: true,
   });
   expect(cookies.some((c) => c.name === "blogrss_refresh")).toBe(true);
+  expect(
+    cookies.find((c) => c.name === "blogrss_csrf"),
+    "CSRF cookie the page can read",
+  ).toMatchObject({ path: "/", httpOnly: false });
 
   const me = await call(page, "GET", "/api/v1/me");
   expect(me).toEqual({ status: 200, body: expect.objectContaining({ email: reader.email }) });

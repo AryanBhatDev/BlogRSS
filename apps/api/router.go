@@ -29,31 +29,37 @@ func newRouter(apiCfg *apiConfig) http.Handler {
 		r.Post("/auth/login", apiCfg.handlerLogin)
 	})
 	v1Router.Post("/auth/refresh", apiCfg.handlerRefresh)
-	v1Router.Post("/auth/logout", apiCfg.handlerLogout)
 
-	v1Router.Get("/me", apiCfg.middleware(apiCfg.handlerGetUser))
+	// Everything past signing in and refreshing needs the CSRF token to write.
+	v1Router.Group(func(r chi.Router) {
+		r.Use(requireCSRFToken)
 
-	v1Router.Get("/subscriptions", apiCfg.middleware(apiCfg.handlerListSubscriptions))
-	v1Router.Post("/subscriptions", apiCfg.middleware(apiCfg.handlerCreateSubscription))
-	v1Router.Patch("/subscriptions/{subscriptionId}", apiCfg.middleware(apiCfg.handlerUpdateSubscription))
-	v1Router.Delete("/subscriptions/{subscriptionId}", apiCfg.middleware(apiCfg.handlerDeleteSubscription))
+		r.Post("/auth/logout", apiCfg.handlerLogout)
 
-	v1Router.Get("/folders", apiCfg.middleware(apiCfg.handlerListFolders))
-	v1Router.Post("/folders", apiCfg.middleware(apiCfg.handlerCreateFolder))
-	v1Router.Patch("/folders/{folderId}", apiCfg.middleware(apiCfg.handlerRenameFolder))
-	v1Router.Delete("/folders/{folderId}", apiCfg.middleware(apiCfg.handlerDeleteFolder))
+		r.Get("/me", apiCfg.middleware(apiCfg.handlerGetUser))
 
-	v1Router.Get("/posts", apiCfg.middleware(apiCfg.handlerListPosts))
-	v1Router.Post("/posts/mark-read", apiCfg.middleware(apiCfg.handlerMarkRead))
-	v1Router.Get("/posts/{postId}", apiCfg.middleware(apiCfg.handlerGetPost))
-	v1Router.Put("/posts/{postId}/read", apiCfg.middleware(apiCfg.handlerSetPostState("read", true)))
-	v1Router.Delete("/posts/{postId}/read", apiCfg.middleware(apiCfg.handlerSetPostState("read", false)))
-	v1Router.Put("/posts/{postId}/saved", apiCfg.middleware(apiCfg.handlerSetPostState("saved", true)))
-	v1Router.Delete("/posts/{postId}/saved", apiCfg.middleware(apiCfg.handlerSetPostState("saved", false)))
-	v1Router.Post("/posts/{postId}/full-content", apiCfg.middleware(apiCfg.handlerLoadFullContent))
+		r.Get("/subscriptions", apiCfg.middleware(apiCfg.handlerListSubscriptions))
+		r.Post("/subscriptions", apiCfg.middleware(apiCfg.handlerCreateSubscription))
+		r.Patch("/subscriptions/{subscriptionId}", apiCfg.middleware(apiCfg.handlerUpdateSubscription))
+		r.Delete("/subscriptions/{subscriptionId}", apiCfg.middleware(apiCfg.handlerDeleteSubscription))
 
-	v1Router.Get("/opml", apiCfg.middleware(apiCfg.handlerExportOPML))
-	v1Router.Post("/opml", apiCfg.middleware(apiCfg.handlerImportOPML))
+		r.Get("/folders", apiCfg.middleware(apiCfg.handlerListFolders))
+		r.Post("/folders", apiCfg.middleware(apiCfg.handlerCreateFolder))
+		r.Patch("/folders/{folderId}", apiCfg.middleware(apiCfg.handlerRenameFolder))
+		r.Delete("/folders/{folderId}", apiCfg.middleware(apiCfg.handlerDeleteFolder))
+
+		r.Get("/posts", apiCfg.middleware(apiCfg.handlerListPosts))
+		r.Post("/posts/mark-read", apiCfg.middleware(apiCfg.handlerMarkRead))
+		r.Get("/posts/{postId}", apiCfg.middleware(apiCfg.handlerGetPost))
+		r.Put("/posts/{postId}/read", apiCfg.middleware(apiCfg.handlerSetPostState("read", true)))
+		r.Delete("/posts/{postId}/read", apiCfg.middleware(apiCfg.handlerSetPostState("read", false)))
+		r.Put("/posts/{postId}/saved", apiCfg.middleware(apiCfg.handlerSetPostState("saved", true)))
+		r.Delete("/posts/{postId}/saved", apiCfg.middleware(apiCfg.handlerSetPostState("saved", false)))
+		r.Post("/posts/{postId}/full-content", apiCfg.middleware(apiCfg.handlerLoadFullContent))
+
+		r.Get("/opml", apiCfg.middleware(apiCfg.handlerExportOPML))
+		r.Post("/opml", apiCfg.middleware(apiCfg.handlerImportOPML))
+	})
 
 	router.Mount("/api/v1", v1Router)
 	return router

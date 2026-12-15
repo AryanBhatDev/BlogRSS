@@ -63,7 +63,7 @@ func (apiCfg *apiConfig) handlerRegister(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if err := apiCfg.startSession(r.Context(), w, r, user.ID, uuid.New()); err != nil {
+	if err := apiCfg.startSession(r.Context(), w, r, user.ID); err != nil {
 		respondWithError(w, 500, fmt.Sprintf("Error while starting session: %v", err))
 		return
 	}
@@ -96,16 +96,15 @@ func (apiCfg *apiConfig) handlerLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := apiCfg.startSession(r.Context(), w, r, user.ID, uuid.New()); err != nil {
+	if err := apiCfg.startSession(r.Context(), w, r, user.ID); err != nil {
 		respondWithError(w, 500, fmt.Sprintf("Error while starting session: %v", err))
 		return
 	}
 	respondWithJson(w, 200, databaseUserToUser(user))
 }
 
-// handlerRefresh swaps a refresh token for a new pair. Each refresh token
-// works once: presenting one that was already used means it was copied, so
-// every session descended from the same login is revoked.
+// handlerRefresh issues a new access token and extends the session to 30 days
+// from now.
 func (apiCfg *apiConfig) handlerRefresh(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie(refreshCookieName)
 	if err != nil || cookie.Value == "" {
@@ -113,56 +112,49 @@ func (apiCfg *apiConfig) handlerRefresh(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	stored, err := apiCfg.DB.GetRefreshToken(r.Context(), hashToken(cookie.Value))
+	userID, err := apiCfg.DB.ExtendRefreshToken(r.Context(), database.ExtendRefreshTokenParams{
+		TokenHash: hashToken(cookie.Value),
+		ExpiresAt: time.Now().Add(refreshTokenTTL),
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		apiCfg.clearSession(w)
+		respondWithError(w, 401, errInvalidToken.Error())
+		return
+	}
 	if err != nil {
-		apiCfg.clearSession(w)
-		respondWithError(w, 401, capitalize(errInvalidToken.Error()))
+		respondWithError(w, 500, fmt.Sprintf("Error while extending session: %v", err))
 		return
 	}
 
-	if stored.RevokedAt.Valid {
-		_ = apiCfg.DB.RevokeRefreshTokenFamily(r.Context(), stored.FamilyID)
-		apiCfg.clearSession(w)
-		respondWithError(w, 401, capitalize(errInvalidToken.Error()))
-		return
-	}
-	if time.Now().After(stored.ExpiresAt) {
-		apiCfg.clearSession(w)
-		respondWithError(w, 401, capitalize(errInvalidToken.Error()))
-		return
-	}
-
-	revoked, err := apiCfg.DB.RevokeRefreshToken(r.Context(), stored.ID)
+	user, err := apiCfg.DB.GetUserByID(r.Context(), userID)
 	if err != nil {
-		respondWithError(w, 500, fmt.Sprintf("Error while rotating session: %v", err))
-		return
-	}
-	if revoked == 0 {
-		// Another request rotated this token a moment ago.
-		_ = apiCfg.DB.RevokeRefreshTokenFamily(r.Context(), stored.FamilyID)
-		apiCfg.clearSession(w)
-		respondWithError(w, 401, capitalize(errInvalidToken.Error()))
+		respondWithError(w, 500, fmt.Sprintf("Error while looking up user: %v", err))
 		return
 	}
 
-	user, err := apiCfg.DB.GetUserByID(r.Context(), stored.UserID)
-	if err != nil {
-		apiCfg.clearSession(w)
-		respondWithError(w, 401, capitalize(errInvalidToken.Error()))
-		return
+	// Open tabs go on using the CSRF token they have.
+	var csrf string
+	if c, err := r.Cookie(csrfCookieName); err == nil {
+		csrf = c.Value
 	}
-
-	if err := apiCfg.startSession(r.Context(), w, r, user.ID, stored.FamilyID); err != nil {
-		respondWithError(w, 500, fmt.Sprintf("Error while starting session: %v", err))
+	if csrf == "" {
+		if csrf, err = randomToken(); err != nil {
+			respondWithError(w, 500, fmt.Sprintf("Error while refreshing session: %v", err))
+			return
+		}
+	}
+	if err := apiCfg.setSessionCookies(w, userID, cookie.Value, csrf); err != nil {
+		respondWithError(w, 500, fmt.Sprintf("Error while refreshing session: %v", err))
 		return
 	}
 	respondWithJson(w, 200, databaseUserToUser(user))
 }
 
 func (apiCfg *apiConfig) handlerLogout(w http.ResponseWriter, r *http.Request) {
-	if cookie, err := r.Cookie(refreshCookieName); err == nil && cookie.Value != "" {
-		if stored, err := apiCfg.DB.GetRefreshToken(r.Context(), hashToken(cookie.Value)); err == nil {
-			_ = apiCfg.DB.RevokeRefreshTokenFamily(r.Context(), stored.FamilyID)
+	if cookie, err := r.Cookie(refreshCookieName); err == nil {
+		if err := apiCfg.DB.DeleteRefreshToken(r.Context(), hashToken(cookie.Value)); err != nil {
+			respondWithError(w, 500, fmt.Sprintf("Error while signing out: %v", err))
+			return
 		}
 	}
 	apiCfg.clearSession(w)

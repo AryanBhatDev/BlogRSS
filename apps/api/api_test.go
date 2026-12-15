@@ -104,6 +104,9 @@ func (c *client) do(method, path string, body any, out any) int {
 	if _, isString := body.(string); body != nil && !isString {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	if csrf := c.cookie(csrfCookieName); csrf != nil {
+		req.Header.Set("X-CSRF-Token", csrf.Value)
+	}
 	resp, err := c.http.Do(req)
 	if err != nil {
 		c.t.Fatal(err)
@@ -161,30 +164,120 @@ func TestAuthFlow(t *testing.T) {
 	expectStatus(t, "login", other.do("POST", "/auth/login",
 		map[string]string{"email": "ADA@example.com", "password": "correct horse"}, nil), 200)
 
-	// Rotation: a refresh token works once. Replaying an old one revokes
-	// the whole session family, including the token that replaced it.
-	stolen := c.cookie(refreshCookieName)
-	if stolen == nil {
-		t.Fatal("no refresh cookie after register")
-	}
-	expectStatus(t, "refresh", c.do("POST", "/auth/refresh", nil, nil), 200)
-	if c.cookie(refreshCookieName).Value == stolen.Value {
-		t.Fatal("refresh token was not rotated")
-	}
-	current := c.cookie(refreshCookieName)
-
-	attacker := newClient(t, srv)
-	u, _ := url.Parse(attacker.base + "/auth/refresh")
-	attacker.http.Jar.SetCookies(u, []*http.Cookie{{Name: refreshCookieName, Value: stolen.Value, Path: refreshCookiePath}})
-	expectStatus(t, "replayed refresh token", attacker.do("POST", "/auth/refresh", nil, nil), 401)
-
-	victim := newClient(t, srv)
-	victim.http.Jar.SetCookies(u, []*http.Cookie{{Name: refreshCookieName, Value: current.Value, Path: refreshCookiePath}})
-	expectStatus(t, "family revoked after replay", victim.do("POST", "/auth/refresh", nil, nil), 401)
-
 	expectStatus(t, "logout", other.do("POST", "/auth/logout", nil, nil), 204)
 	expectStatus(t, "me after logout", other.do("GET", "/me", nil, nil), 401)
 	expectStatus(t, "refresh after logout", other.do("POST", "/auth/refresh", nil, nil), 401)
+}
+
+func TestWritesNeedTheCSRFToken(t *testing.T) {
+	srv, _ := newTestAPI(t)
+	c := newClient(t, srv)
+	expectStatus(t, "register", c.do("POST", "/auth/register",
+		map[string]string{"name": "Ada", "email": "ada@example.com", "password": "correct horse"}, nil), 201)
+
+	// The session cookies always go along, as they would from another site.
+	send := func(method, path, body, token string) int {
+		t.Helper()
+		req, _ := http.NewRequest(method, c.base+path, strings.NewReader(body))
+		if token != "" {
+			req.Header.Set("X-CSRF-Token", token)
+		}
+		resp, err := c.http.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		var answer struct{ Error string }
+		if resp.StatusCode == 403 && (json.NewDecoder(resp.Body).Decode(&answer) != nil || answer.Error == "") {
+			t.Errorf("%s %s: 403 without an error message", method, path)
+		}
+		return resp.StatusCode
+	}
+
+	post := "/posts/" + uuid.NewString()
+	for _, write := range [][2]string{
+		{"POST", "/folders"}, {"PUT", post + "/read"}, {"PATCH", "/folders/" + uuid.NewString()},
+		{"DELETE", post + "/saved"}, {"POST", "/opml"}, {"POST", "/auth/logout"},
+	} {
+		expectStatus(t, write[0]+" "+write[1]+" without a token", send(write[0], write[1], "{}", ""), 403)
+		expectStatus(t, write[0]+" "+write[1]+" with a wrong token", send(write[0], write[1], "{}", "wrong"), 403)
+	}
+	expectStatus(t, "read without a token", send("GET", "/folders", "", ""), 200)
+
+	token := c.cookie(csrfCookieName).Value
+	expectStatus(t, "write with the token", send("POST", "/folders", `{"name":"News"}`, token), 201)
+
+	// Refresh needs no token and keeps the one open tabs are using.
+	expectStatus(t, "refresh without a token", send("POST", "/auth/refresh", "", ""), 200)
+	expectStatus(t, "write after a refresh", send("POST", "/folders", `{"name":"Later"}`, token), 201)
+
+	// A session that has lost its token gets one from refresh.
+	u, _ := url.Parse(c.base)
+	c.http.Jar.SetCookies(u, []*http.Cookie{{Name: csrfCookieName, Path: "/", MaxAge: -1}})
+	expectStatus(t, "write with no cookie to match", send("POST", "/folders", `{"name":"Lost"}`, token), 403)
+	expectStatus(t, "refresh", send("POST", "/auth/refresh", "", ""), 200)
+	expectStatus(t, "write with the new token",
+		send("POST", "/folders", `{"name":"Found"}`, c.cookie(csrfCookieName).Value), 201)
+}
+
+func TestRefreshExtendsTheSession(t *testing.T) {
+	srv, db := newTestAPI(t)
+	registered := sessionCookies(t, srv, "/auth/register",
+		`{"name":"Ada","email":"ada@example.com","password":"correct horse"}`, nil)
+	token := registered[refreshCookieName]
+	refresh := func(what string) {
+		t.Helper()
+		got := sessionCookies(t, srv, "/auth/refresh", "", token)
+		if got[accessCookieName] == nil || got[accessCookieName].Value == "" {
+			t.Errorf("%s: no new access token", what)
+		}
+		if c := got[refreshCookieName]; c == nil || c.Value != token.Value || c.MaxAge != 30*24*60*60 {
+			t.Errorf("%s: refresh cookie %v, want the same token for 30 more days", what, c)
+		}
+	}
+
+	refresh("first")
+	refresh("second")
+
+	// Two tabs at once.
+	var tabs sync.WaitGroup
+	for range 2 {
+		tabs.Go(func() { refresh("at the same time") })
+	}
+	tabs.Wait()
+
+	// A session about to end is extended, not just given a new cookie.
+	setExpiry := func(interval string) {
+		t.Helper()
+		if _, err := db.Exec("UPDATE refresh_tokens SET expires_at = NOW() + $1::interval", interval); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setExpiry("1 second")
+	refresh("just before expiry")
+	time.Sleep(1100 * time.Millisecond)
+	refresh("after the old expiry")
+
+	setExpiry("-1 second")
+	expired := newClient(t, srv)
+	u, _ := url.Parse(expired.base + "/auth/refresh")
+	expired.http.Jar.SetCookies(u, []*http.Cookie{{Name: refreshCookieName, Value: token.Value, Path: refreshCookiePath}})
+	expectStatus(t, "expired session", expired.do("POST", "/auth/refresh", nil, nil), 401)
+}
+
+func TestSignedOutSessionCannotRefresh(t *testing.T) {
+	srv, _ := newTestAPI(t)
+	c := newClient(t, srv)
+	expectStatus(t, "register", c.do("POST", "/auth/register",
+		map[string]string{"name": "Ada", "email": "ada@example.com", "password": "correct horse"}, nil), 201)
+	token := c.cookie(refreshCookieName)
+	expectStatus(t, "logout", c.do("POST", "/auth/logout", nil, nil), 204)
+
+	// Someone who kept the cookie gets nowhere with it.
+	kept := newClient(t, srv)
+	u, _ := url.Parse(kept.base + "/auth/refresh")
+	kept.http.Jar.SetCookies(u, []*http.Cookie{{Name: refreshCookieName, Value: token.Value, Path: refreshCookiePath}})
+	expectStatus(t, "refresh after logout", kept.do("POST", "/auth/refresh", nil, nil), 401)
 }
 
 // sessionCookies sends a request with the given refresh cookie (if any) and
@@ -200,6 +293,8 @@ func sessionCookies(t *testing.T, srv *httptest.Server, path, body string, refre
 	if refresh != nil {
 		req.AddCookie(refresh)
 	}
+	req.AddCookie(&http.Cookie{Name: csrfCookieName, Value: "token"})
+	req.Header.Set("X-CSRF-Token", "token")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -214,13 +309,16 @@ func sessionCookies(t *testing.T, srv *httptest.Server, path, body string, refre
 
 // The web app's server must see the access cookie on page requests to know
 // a reader is signed in, so it is scoped to the whole site. The refresh
-// token is only ever needed by the auth endpoints.
+// token is only ever needed by the auth endpoints. The CSRF token is the one
+// cookie the web app's scripts read.
 func TestSessionCookieScope(t *testing.T) {
 	srv, _ := newTestAPI(t)
 
 	check := func(what string, cookies map[string]*http.Cookie, cleared bool) {
 		t.Helper()
-		for name, path := range map[string]string{accessCookieName: "/", refreshCookieName: "/api/v1/auth"} {
+		for name, path := range map[string]string{
+			accessCookieName: "/", refreshCookieName: "/api/v1/auth", csrfCookieName: "/",
+		} {
 			c := cookies[name]
 			if c == nil {
 				t.Fatalf("%s: no %s cookie", what, name)
@@ -228,8 +326,11 @@ func TestSessionCookieScope(t *testing.T) {
 			if c.Path != path {
 				t.Errorf("%s: %s path %q, want %q", what, name, c.Path, path)
 			}
-			if !c.HttpOnly || c.SameSite != http.SameSiteLaxMode {
-				t.Errorf("%s: %s must be httpOnly and SameSite=Lax", what, name)
+			if c.SameSite != http.SameSiteLaxMode {
+				t.Errorf("%s: %s must be SameSite=Lax", what, name)
+			}
+			if readable := name == csrfCookieName; c.HttpOnly == readable {
+				t.Errorf("%s: %s httpOnly=%v", what, name, c.HttpOnly)
 			}
 			if gone := c.MaxAge < 0; gone != cleared {
 				t.Errorf("%s: %s MaxAge %d, cleared=%v", what, name, c.MaxAge, cleared)

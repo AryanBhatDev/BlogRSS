@@ -62,8 +62,10 @@ CI/CD and deployment come after the product is built.
 ## Auth
 
 - Email and password, hashed with bcrypt.
-- A short-lived access JWT (15 minutes) and a rotating refresh token stored server-side, so it can be revoked.
+- An access JWT that lasts 15 minutes and a refresh token that lasts 30 days. The server stores the refresh token's hash.
+- `/auth/refresh` issues a new access JWT and extends the same refresh token to 30 days from now. Signing out deletes it.
 - Both are sent as `httpOnly`, `Secure`, `SameSite=Lax` cookies.
+- CSRF: double submit. A random token in the `blogrss_csrf` cookie, which scripts can read, must be repeated in an `X-CSRF-Token` header on every POST, PUT, PATCH and DELETE except login, register and refresh. Otherwise the API answers 403.
 - API keys are removed.
 - Deferred: OAuth, email verification and password reset. The schema leaves room for them.
 
