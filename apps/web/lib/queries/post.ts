@@ -33,9 +33,8 @@ type Pages = InfiniteData<PostPage, string | null>;
 
 /**
  * Writes a read or saved change into every cache that shows the post: the
- * reading view, every river (gaps.md, "#5/#7 optimistic read/saved") and,
- * for read changes, its feed's unread count. Untouched objects stay the
- * same, so only what shows this post re-renders.
+ * reading view, every river and, for read changes, its feed's unread count.
+ * Untouched objects stay the same, so only what shows this post re-renders.
  */
 function patchPost(queryClient: QueryClient, post: PostFlags, patch: Patch) {
   queryClient.setQueryData<Post>(postKey(post.id), (old) => old && { ...old, ...patch });
@@ -73,7 +72,11 @@ function useFlag(path: "read" | "saved", field: "readAt" | "savedAt") {
     mutationFn: ({ post, on }: { post: PostFlags; on: boolean }) =>
       on ? api.put(`/posts/${post.id}/${path}`) : api.delete(`/posts/${post.id}/${path}`),
     onMutate: async ({ post, on }) => {
-      await queryClient.cancelQueries({ queryKey: postKey(post.id) });
+      // An answer from before this change must not overwrite it.
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: postKey(post.id) }),
+        path === "read" && queryClient.cancelQueries({ queryKey: SUBSCRIPTIONS_KEY }),
+      ]);
       const before = queryClient.getQueryData<Post>(postKey(post.id)) ?? post;
       patchPost(queryClient, before, { [field]: on ? new Date().toISOString() : null });
       return { before };

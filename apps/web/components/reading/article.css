@@ -10,11 +10,7 @@
   overflow-wrap: break-word;
 }
 
-.article > :first-child {
-  margin-top: 0;
-}
-
-.article :where(p, ul, ol, blockquote, pre, figure, table, img, video, hr) {
+.article :where(p, ul, ol, blockquote, pre, figure, table, video, hr) {
   margin-block: 1em;
 }
 
@@ -70,8 +66,7 @@
 
 /* Images and video fit the column and keep their aspect ratio; the width
    and height attributes reserve the space before they load. */
-.article :where(img, video, iframe) {
-  display: block;
+.article :where(img, video) {
   max-width: 100%;
   height: auto;
   border-radius: var(--radius-sm);
@@ -86,6 +81,17 @@
   padding: 0.1em 0.3em;
   border-radius: var(--radius-xs);
   background-color: var(--bg-well);
+}
+
+/* Small images, such as emoji, stay in their line of text. */
+.article :where(img) {
+  display: inline;
+  vertical-align: middle;
+}
+
+.article > img {
+  display: block;
+  margin-block: 1em;
 }
 
 /* Code blocks and tables scroll sideways in their own box, never the page. */
@@ -110,7 +116,6 @@
   padding: var(--space-1-5) var(--space-3);
   border-bottom: 1px solid var(--line-1);
   text-align: start;
-  white-space: nowrap;
 }
 
 .article th {
@@ -127,4 +132,15 @@
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);
   color: var(--text-3);
+}
+
+/* Last, so they win over the margins above. */
+.article > :first-child,
+.article :where(blockquote, li, td, figure) > :first-child {
+  margin-top: 0;
+}
+
+.article > :last-child,
+.article :where(blockquote, li, td, figure) > :last-child {
+  margin-bottom: 0;
 }

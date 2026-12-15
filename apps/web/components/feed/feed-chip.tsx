@@ -25,7 +25,7 @@ export function FeedChip({ color, title }: { color: string; title: string }) {
     <span
       dir="auto"
       data-feed-color={color}
-      className={`inline-block max-w-full truncate rounded-sm px-1.5 align-top text-xs font-medium ${tone}`}
+      className={`inline-block max-w-full truncate rounded-sm px-1.5 py-0.5 align-top text-xs font-medium ${tone}`}
     >
       {title}
     </span>

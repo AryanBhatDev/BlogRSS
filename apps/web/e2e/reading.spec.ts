@@ -170,3 +170,46 @@ test("the article fits the panel at 1440 and 390: images shrink, code and tables
     });
   }
 });
+
+test("a save the API turns down is put back and explained", async ({ page, feeds }) => {
+  await signUp(page);
+  const name = await feeds.create("json", "Field Notes");
+  await feeds.publish(name, { title: "Pressing flowers", content: "<p>Slowly.</p>" });
+  await page.request.post("/api/v1/subscriptions", { data: { url: feeds.url(name) } });
+  await page.goto("/");
+  await page.getByRole("main").getByRole("link", { name: "Pressing flowers" }).click();
+
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("**/api/v1/posts/*/saved", async (route) => {
+    await held;
+    await route.fulfill({ status: 500, json: { error: "Something went wrong on our side" } });
+  });
+  const save = page.getByRole("main").getByRole("button", { name: "Save" });
+  await save.click();
+  // Saved at once, before the API has answered.
+  await expect(save).toHaveAttribute("aria-pressed", "true");
+  answer();
+  await expect(save).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Couldn't save the post");
+  await expect(announcer(page)).toBeEmpty();
+});
+
+test("a post opened from far down the river starts at its top", async ({ page, feeds }) => {
+  await signUp(page);
+  const name = await feeds.create("json", "Field Notes");
+  for (let i = 1; i <= 25; i++) {
+    await feeds.publish(name, {
+      title: `Note ${i}`,
+      content: "<p>A line.</p>".repeat(60),
+      publishedAt: new Date(Date.UTC(2026, 10, i)).toISOString(),
+    });
+  }
+  await page.request.post("/api/v1/subscriptions", { data: { url: feeds.url(name) } });
+  await page.goto("/");
+  await page.getByRole("main").getByRole("link", { name: "Note 1", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Note 1" })).toBeInViewport();
+  expect(await page.getByRole("main").evaluate((main) => main.scrollTop)).toBeLessThan(50);
+});
