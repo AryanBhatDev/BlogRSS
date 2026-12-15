@@ -1,0 +1,172 @@
+import type { Page } from "@playwright/test";
+import type { Subscription } from "@repo/api-types";
+import { expect, type Feeds, test } from "./fixtures";
+
+/** A new reader, signed in through the API (the page shares its cookies). */
+async function signUp(page: Page) {
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const res = await page.request.post("/api/v1/auth/register", {
+    data: { name: "Ada Lovelace", email: `ada-${id}@example.com`, password: "correct horse" },
+  });
+  expect(res.status(), await res.text()).toBe(201);
+}
+
+const LONG_LINE = `const river = ${"posts.filter(Boolean).map(String) + ".repeat(8)}"";`;
+
+/** An article with every element the reading view must fit to the panel. */
+function richContent(feeds: Feeds) {
+  const cells = (tag: string, n: number) =>
+    Array.from(
+      { length: 12 },
+      (_, i) => `<${tag}>${tag === "th" ? "Column" : "Value"} ${n}.${i + 1}</${tag}>`,
+    ).join("");
+  return `
+    <p>Pressing a flower takes <a href="https://example.com/presses">a heavy book</a> and time.</p>
+    <img src="${feeds.imageUrl("poppy")}" width="1600" height="1600" alt="A pressed poppy">
+    <h2>What you need</h2>
+    <ul><li>Blotting paper</li><li>A heavy book</li></ul>
+    <ol><li>Pick the flowers dry</li><li>Wait two weeks</li></ol>
+    <blockquote><p>Patience is a flower that grows not in every garden.</p></blockquote>
+    <p>Run <code>press --days 14</code> to begin.</p>
+    <pre><code>${LONG_LINE}</code></pre>
+    <table><thead><tr>${cells("th", 0)}</tr></thead><tbody><tr>${cells("td", 1)}</tr></tbody></table>
+  `;
+}
+
+const sidebar = (page: Page) => page.getByRole("navigation", { name: "Feeds" });
+const announcer = (page: Page) => page.getByRole("main").getByRole("status");
+
+test("opening a post shows it, marks it read, and saves, unsaves and marks it unread", async ({
+  page,
+  feeds,
+  expectAccessible,
+}) => {
+  await signUp(page);
+  const name = await feeds.create("atom", "Field Notes");
+  await feeds.publish(name, { title: "An older note", publishedAt: "2026-11-30T09:00:00Z" });
+  await feeds.publish(name, {
+    title: "Pressing flowers",
+    author: "Mary Delany",
+    content: richContent(feeds),
+    url: "https://example.com/pressing-flowers",
+    publishedAt: "2026-12-01T10:30:00Z",
+  });
+  const res = await page.request.post("/api/v1/subscriptions", { data: { url: feeds.url(name) } });
+  expect(res.status(), await res.text()).toBe(201);
+  const sub = (await res.json()) as Subscription;
+
+  await page.goto("/");
+  await expect(sidebar(page).getByRole("link", { name: "Field Notes 2 unread" })).toBeVisible();
+
+  // Open: the reading view shows the post and marks it read.
+  await page.getByRole("main").getByRole("link", { name: "Pressing flowers" }).click();
+  await expect(page).toHaveURL(/\/posts\/[0-9a-f-]+$/);
+  const postId = page.url().split("/").pop();
+  const view = page.getByRole("main");
+  await expect(view.getByRole("heading", { level: 1, name: "Pressing flowers" })).toBeVisible();
+  await expect(view.getByText("Field Notes", { exact: true })).toBeVisible();
+  await expect(view.getByText("Mary Delany")).toBeVisible();
+  await expect(view.locator("time")).toHaveAttribute("datetime", "2026-12-01T10:30:00Z");
+  await expect(view.getByRole("heading", { level: 2, name: "What you need" })).toBeVisible();
+  await expect(sidebar(page).getByRole("link", { name: "Field Notes 1 unread" })).toBeVisible();
+  await expect(announcer(page)).toHaveText("Marked as read");
+  await expect(view.getByRole("button", { name: "Mark unread" })).toBeVisible();
+
+  // Links in the article and to the original open in a new tab, safely.
+  const inArticle = view.getByRole("link", { name: "a heavy book" });
+  await expect(inArticle).toHaveAttribute("target", "_blank");
+  await expect(inArticle).toHaveAttribute("rel", /noopener/);
+  const original = view.getByRole("link", { name: "Open original" });
+  await expect(original).toHaveAttribute("href", "https://example.com/pressing-flowers");
+  await expect(original).toHaveAttribute("target", "_blank");
+  await expect(original).toHaveAttribute("rel", /noopener/);
+
+  // Save, survive a reload, unsave.
+  const save = view.getByRole("button", { name: "Save" });
+  await expect(save).toHaveAttribute("aria-pressed", "false");
+  await save.click();
+  await expect(save).toHaveAttribute("aria-pressed", "true");
+  await expect(announcer(page)).toHaveText("Saved");
+  await expect
+    .poll(async () => (await (await page.request.get(`/api/v1/posts/${postId}`)).json()).savedAt)
+    .not.toBeNull();
+  await page.reload();
+  await expect(save).toHaveAttribute("aria-pressed", "true");
+  await save.click();
+  await expect(save).toHaveAttribute("aria-pressed", "false");
+  await expect(announcer(page)).toHaveText("Removed from saved");
+  await expect
+    .poll(async () => (await (await page.request.get(`/api/v1/posts/${postId}`)).json()).savedAt)
+    .toBeNull();
+  await page.reload();
+  await expect(save).toHaveAttribute("aria-pressed", "false");
+
+  // Mark unread restores the count, and the river shows it unread.
+  await view.getByRole("button", { name: "Mark unread" }).click();
+  await expect(announcer(page)).toHaveText("Marked as unread");
+  await expect(view.getByRole("button", { name: "Mark read" })).toBeVisible();
+  await expect(sidebar(page).getByRole("link", { name: "Field Notes 2 unread" })).toBeVisible();
+  await expect
+    .poll(async () => (await (await page.request.get(`/api/v1/posts/${postId}`)).json()).readAt)
+    .toBeNull();
+  await expect
+    .poll(async () => {
+      const subs = (await (
+        await page.request.get("/api/v1/subscriptions")
+      ).json()) as Subscription[];
+      return subs.find((s) => s.id === sub.id)?.unreadCount;
+    })
+    .toBe(2);
+
+  await expectAccessible(page);
+});
+
+test("the article fits the panel at 1440 and 390: images shrink, code and tables scroll in their own box", async ({
+  page,
+  feeds,
+}) => {
+  await signUp(page);
+  const name = await feeds.create("json", "Field Notes");
+  await feeds.publish(name, { title: "Pressing flowers", content: richContent(feeds) });
+  await page.request.post("/api/v1/subscriptions", { data: { url: feeds.url(name) } });
+  await page.goto("/");
+  await page.getByRole("main").getByRole("link", { name: "Pressing flowers" }).click();
+  const article = page.getByRole("main").getByRole("article");
+  await expect(article.getByRole("img", { name: "A pressed poppy" })).toBeVisible();
+
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const fit = await page.getByRole("main").evaluate((main) => {
+      const body = main.querySelector("[data-article-body]") as HTMLElement;
+      const box = body.getBoundingClientRect();
+      const within = (el: Element | null) => {
+        const r = (el as HTMLElement).getBoundingClientRect();
+        return r.left >= box.left - 0.5 && r.right <= box.right + 0.5;
+      };
+      const scrolls = (sel: string) => {
+        const el = body.querySelector(sel) as HTMLElement;
+        return el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === "auto";
+      };
+      return {
+        mainOverflows: main.scrollWidth > main.clientWidth,
+        bodyWithinMain: box.right <= main.getBoundingClientRect().right,
+        image: within(body.querySelector("img")),
+        imageSquare:
+          Math.abs(
+            (body.querySelector("img") as HTMLElement).getBoundingClientRect().width -
+              (body.querySelector("img") as HTMLElement).getBoundingClientRect().height,
+          ) < 1,
+        pre: within(body.querySelector("pre")) && scrolls("pre"),
+        table: within(body.querySelector("table")) && scrolls("table"),
+      };
+    });
+    expect(fit, `${width}px`).toEqual({
+      mainOverflows: false,
+      bodyWithinMain: true,
+      image: true,
+      imageSquare: true,
+      pre: true,
+      table: true,
+    });
+  }
+});
