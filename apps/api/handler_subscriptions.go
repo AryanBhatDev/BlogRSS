@@ -104,7 +104,7 @@ func (apiCfg *apiConfig) findOrCreateFeed(ctx context.Context, rawURL string) (d
 		name = found.Feed.SiteURL
 	}
 	now := time.Now()
-	interval := feed.NextInterval(found.Feed.PublishedTimes(), found.Feed.TTL, found.Response.MaxAge)
+	interval := orFixed(feed.NextInterval(found.Feed.PublishedTimes(), found.Feed.TTL, found.Response.MaxAge), apiCfg.FeedRefresh)
 	created, err := apiCfg.DB.CreateFeed(ctx, database.CreateFeedParams{
 		ID:                   uuid.New(),
 		CreatedAt:            now,

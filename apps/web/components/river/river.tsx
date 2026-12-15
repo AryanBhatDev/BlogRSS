@@ -3,10 +3,13 @@
 import { useEffect, useState } from "react";
 import { type RiverFilter, useRiverPostIds } from "@/lib/queries/posts";
 import { useRenderCount } from "@/lib/render-probe";
+import { useArrivalMotion } from "./arrival-motion";
+import { NewPosts } from "./new-posts";
 import { RiverEmpty } from "./river-empty";
 import { RiverError } from "./river-error";
 import { RiverRow } from "./river-row";
 import { RiverSkeleton } from "./river-skeleton";
+import { scrollParent } from "./scroll-parent";
 
 /**
  * A river of posts, newest first, loading the next page as the reader nears
@@ -22,6 +25,7 @@ export function River({
   useRenderCount("River");
   const query = useRiverPostIds(filter);
   const ids = query.data;
+  const arrival = useArrivalMotion(ids);
   // Fields are read only where they're shown: TanStack Query re-renders for
   // the fields read, so a background refresh that changes no ids doesn't
   // re-render the river.
@@ -35,10 +39,12 @@ export function River({
 
   return (
     <>
+      <NewPosts filter={filter} onShow={arrival.prepare} />
       {ids.length === 0 ? (
         <RiverEmpty text={emptyText} />
       ) : (
-        <ul aria-label="Posts">
+        // Focusable by script only: focus lands here when the pill goes away.
+        <ul ref={arrival.listRef} aria-label="Posts" tabIndex={-1} className="outline-none">
           {ids.map((id) => (
             <RiverRow key={id} filter={filter} id={id} />
           ))}
@@ -69,14 +75,6 @@ function RiverEnd({ filter }: { filter: RiverFilter }) {
       <div ref={nearEnd.ref} aria-hidden />
     </>
   );
-}
-
-/** The nearest ancestor that scrolls: the shell's content panel. */
-function scrollParent(el: HTMLElement): HTMLElement | null {
-  for (let p = el.parentElement; p; p = p.parentElement) {
-    if (/(auto|scroll)/.test(getComputedStyle(p).overflowY)) return p;
-  }
-  return null;
 }
 
 /** Whether the end of the list is within a screen of coming into view. */

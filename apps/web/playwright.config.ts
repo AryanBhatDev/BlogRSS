@@ -39,6 +39,8 @@ export default defineConfig({
         COOKIE_SECURE: "false",
         ALLOW_PRIVATE_FEEDS: "true",
         TRUSTED_PROXIES: "127.0.0.1,::1",
+        // Published test posts reach the river within a second or two.
+        FEED_REFRESH_INTERVAL: "1s",
       },
       timeout: 120_000,
       reuseExistingServer: false,
@@ -48,8 +50,9 @@ export default defineConfig({
       // A production build: the /api rewrite target is fixed at build time.
       command: `pnpm exec next build && pnpm exec next start --port ${WEB_PORT}`,
       url: WEB_ORIGIN,
-      // NEXT_PUBLIC_RENDER_PROBE counts shell renders (lib/render-probe.ts).
-      env: { API_ORIGIN, NEXT_PUBLIC_RENDER_PROBE: "1" },
+      // NEXT_PUBLIC_RENDER_PROBE counts shell renders (lib/render-probe.ts);
+      // NEXT_PUBLIC_RIVER_POLL_MS: the river looks for new posts every second.
+      env: { API_ORIGIN, NEXT_PUBLIC_RENDER_PROBE: "1", NEXT_PUBLIC_RIVER_POLL_MS: "1000" },
       timeout: 240_000,
       reuseExistingServer: false,
     },

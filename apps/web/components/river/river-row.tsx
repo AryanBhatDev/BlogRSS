@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { type CSSProperties, useRef } from "react";
 import { FeedDot } from "@/components/feed/feed-dot";
 import { isTruncated, Tooltip } from "@/components/kit/tooltip";
 import { type RiverFilter, useRiverPost } from "@/lib/queries/posts";
@@ -38,7 +38,12 @@ export function RiverRow({ filter, id }: { filter: RiverFilter; id: string }) {
   const time = post.publishedAt ?? post.sortAt;
 
   return (
-    <li className="river-row" data-unread={unread || undefined}>
+    <li
+      className="river-row"
+      data-post-id={id}
+      data-unread={unread || undefined}
+      style={{ "--river-feed": `var(--feed-${feed.color}-dot, var(--text-4))` } as CSSProperties}
+    >
       <span className="river-unread" aria-hidden={!unread}>
         {unread && <span className="sr-only">Unread</span>}
       </span>
