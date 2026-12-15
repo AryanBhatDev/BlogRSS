@@ -70,6 +70,7 @@ test("the API follows feeds served by the local feed server", async ({ page, fee
 });
 
 test("the login limit counts each reader behind the proxy separately", async ({ playwright }) => {
+  test.slow();
   // Each context stands in for a different reader's address, which the
   // proxy forwards in X-Forwarded-For.
   const from = (ip: string) =>

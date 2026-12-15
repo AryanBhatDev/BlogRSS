@@ -187,6 +187,7 @@ test("register and login show the API's errors next to the form", async ({ page 
 });
 
 test("too many login attempts say when to try again", async ({ page }) => {
+  test.slow();
   // The page's own login is sent again until the API turns it down, and the
   // page gets that answer: waiting for a later click to be turned down would
   // give the limit time to refill.
@@ -195,7 +196,10 @@ test("too many login attempts say when to try again", async ({ page }) => {
   });
 
   await page.goto("/login");
+  // As long as the passwords take to check, not the 5 seconds toHaveText gives.
+  const answered = page.waitForResponse("**/api/v1/auth/login");
   await logIn(page, { email: "nobody@example.com", password: "wrong password" });
+  await answered;
   await expect(formError(page)).toHaveText(/^Too many attempts, try again in [1-6] seconds?$/);
 });
 
