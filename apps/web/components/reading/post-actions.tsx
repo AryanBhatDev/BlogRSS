@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/kit/button";
 import { Kbd } from "@/components/kit/kbd";
+import { errorMessage } from "@/lib/api/error-message";
 import { type PostFlags, usePost, useSetRead, useSetSaved } from "@/lib/queries/post";
 import { useRenderCount } from "@/lib/render-probe";
 import { useShortcutName, useShortcuts } from "@/lib/shortcuts";
@@ -44,7 +45,7 @@ export function PostActions({ id }: { id: string }) {
       {
         onError: (e) => {
           announce("");
-          setError(`Couldn't ${describe(flag, on)}. ${e.message}`);
+          setError(`Couldn't ${describe(flag, on)}. ${errorMessage(e)}`);
         },
       },
     );
@@ -69,7 +70,7 @@ export function PostActions({ id }: { id: string }) {
   if (!post) return null;
 
   return (
-    <div className="mt-4">
+    <div className="relative mt-4">
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="secondary"
@@ -120,7 +121,11 @@ export function PostActions({ id }: { id: string }) {
         )}
       </div>
       {error && (
-        <p role="alert" className="text-danger-ink mt-2">
+        // In the gap above the article, which it must not move. It fits two lines.
+        <p
+          role="alert"
+          className="bg-bg-1 text-danger-ink absolute inset-x-0 top-full pt-1 text-xs max-sm:pt-0.5"
+        >
           {error}
         </p>
       )}

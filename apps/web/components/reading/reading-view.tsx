@@ -55,7 +55,7 @@ export function ReadingView({ id }: { id: string }) {
                 <bdi>{head.author}</bdi>
                 {/* Wraps after the dot, never before it. */}
                 <span aria-hidden className="text-text-4">
-                  {"\u00a0\u00a0· "}
+                  {"\u00a0\u00a0·\u00a0 "}
                 </span>
               </>
             )}

@@ -2,6 +2,7 @@
 
 import { AnimatePresence, LayoutGroup } from "motion/react";
 import { useRef, useState } from "react";
+import { FirstBlog } from "@/components/add-blog/first-blog";
 import { useFolders } from "@/lib/queries/folders";
 import { useFetchingPoll, useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
@@ -59,9 +60,7 @@ export function SubscriptionManager() {
           <AnimatePresence initial={false}>{items}</AnimatePresence>
         </LayoutGroup>
       </ul>
-      {subs.length === 0 && (
-        <p className="text-text-3 px-4 py-6 text-sm md:px-6">You don't follow any blogs.</p>
-      )}
+      {subs.length === 0 && <FirstBlog />}
     </div>
   );
 }

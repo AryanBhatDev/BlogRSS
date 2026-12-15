@@ -38,6 +38,8 @@ test("a reader with no blogs sees an empty state whose action opens Add blog", a
 
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { name: "Follow your first blog" })).toBeVisible();
+  // Nothing to mark yet.
+  await expect(page.getByRole("button", { name: "Mark all as read" })).toHaveCount(0);
   await expectAccessible(page);
 
   await page.setViewportSize({ width: 1440, height: 900 });

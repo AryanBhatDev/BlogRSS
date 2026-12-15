@@ -186,10 +186,14 @@ test("unsubscribing asks first, then removes the blog everywhere", async ({ page
   await page.getByRole("button", { name: "Actions for Weekly Digest" }).click();
   await page.getByRole("menuitem", { name: "Unsubscribe" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Unsubscribe" }).click();
-  await expect(page.getByRole("main").getByText("You don't follow any blogs")).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("heading", { name: "Follow your first blog" }),
+  ).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole("main").getByText("You don't follow any blogs")).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("heading", { name: "Follow your first blog" }),
+  ).toBeVisible();
 });
 
 test("each feed shows when it last updated, why it failed, or that it's being fetched", async ({

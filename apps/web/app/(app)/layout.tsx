@@ -45,7 +45,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <CurrentPathProvider>
           <ShellFrame sidebar={<Sidebar />}>
             <header className="h-header border-line-1 relative flex shrink-0 items-center justify-between gap-4 border-b px-4 md:px-6">
-              <div className="flex min-w-0 items-center gap-2 pointer-coarse:max-md:gap-5">
+              <div className="mr-auto flex min-w-0 items-center gap-2 pointer-coarse:max-md:gap-5">
                 <OpenMenuButton />
                 <Breadcrumb />
               </div>
@@ -54,6 +54,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
                 <AddBlog />
                 <SearchLink />
               </div>
+              {/* As wide as the scrollbar below, so both right edges line up. */}
+              <div aria-hidden className="scrollbar-stable -ml-4 h-0 shrink-0 overflow-hidden" />
             </header>
             <main className="scrollbar-stable min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {children}

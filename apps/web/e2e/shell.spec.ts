@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type { PostPage, Subscription } from "@repo/api-types";
 import { expect, type Feeds, test } from "./fixtures";
 
@@ -76,6 +76,21 @@ test("a long subscription name is truncated and shown in full in a tooltip", asy
   await nav.getByRole("link", { name: "Short 1 unread" }).hover();
   await page.waitForTimeout(800);
   await expect(page.getByRole("tooltip")).toHaveCount(0);
+});
+
+test("the header's actions line up with the list below them", async ({ page, feeds }) => {
+  await signUp(page);
+  const name = await feeds.create("rss", "Field Notes");
+  await feeds.publish(name, { title: "Pressing flowers" });
+  await page.request.post("/api/v1/subscriptions", { data: { url: feeds.url(name) } });
+  await page.goto("/");
+  const right = (el: Locator) => el.evaluate((node) => node.getBoundingClientRect().right);
+  const main = page.getByRole("main");
+  // Where the scrollbar takes up room, the header leaves the same room.
+  const time = main.getByRole("listitem").first().locator("time");
+  expect(await right(page.getByRole("banner").getByRole("button", { name: "Add blog" }))).toBe(
+    await right(time),
+  );
 });
 
 test("the header breadcrumb follows the route", async ({ page, feeds }) => {

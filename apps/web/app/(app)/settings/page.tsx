@@ -17,7 +17,8 @@ export default async function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-10 px-4 py-8 md:px-6 md:py-12">
-      <h1 className="text-page max-w-text mx-auto w-full font-semibold">Settings</h1>
+      {/* The breadcrumb is the visible title, as on every other page. */}
+      <h1 className="sr-only">Settings</h1>
 
       <Section id="appearance" title="Appearance">
         <PalettePicker initial={preferences.palette} />

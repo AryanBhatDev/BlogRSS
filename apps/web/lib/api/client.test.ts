@@ -189,4 +189,26 @@ describe("the API client", () => {
     expect(await file.text()).toBe('{"path":"/api/v1/opml"}');
     expect(api.calls).toContain("POST /api/v1/auth/refresh");
   });
+
+  it("says the API couldn't be reached, not what the browser calls it", async () => {
+    const fetch = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    const client = createApiClient({ fetch, onSessionLost: vi.fn() });
+
+    const failed = await client.get("/posts").catch((e: unknown) => e);
+
+    expect(failed).toBeInstanceOf(ApiError);
+    expect(failed).toMatchObject({
+      status: 0,
+      message: "Couldn't reach BlogRSS. Check your connection and try again.",
+    });
+  });
+
+  it("leaves a cancelled request as the cancellation it is", async () => {
+    const cancelled = new DOMException("The user aborted a request.", "AbortError");
+    const client = createApiClient({
+      fetch: vi.fn().mockRejectedValue(cancelled),
+      onSessionLost: vi.fn(),
+    });
+    await expect(client.post("/subscriptions", {})).rejects.toBe(cancelled);
+  });
 });

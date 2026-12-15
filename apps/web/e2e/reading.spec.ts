@@ -219,14 +219,38 @@ test("a save the API turns down is put back and explained", async ({ page, feeds
     await held;
     await route.fulfill({ status: 500, json: { error: "Something went wrong on our side" } });
   });
-  const save = page.getByRole("main").getByRole("button", { name: "Save" });
+  const main = page.getByRole("main");
+  const save = main.getByRole("button", { name: "Save" });
+  const article = page.locator("[data-article-body]");
+  const top = async () => (await article.boundingBox())?.y;
+  const before = await top();
   await save.click();
   // Saved at once, before the API has answered.
   await expect(save).toHaveAttribute("aria-pressed", "true");
   answer();
   await expect(save).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("Couldn't save the post");
+  await expect(main.getByRole("alert")).toContainText("Couldn't save the post");
   await expect(announcer(page)).toBeEmpty();
+  // The article stays where the reader's eyes are.
+  expect(await top()).toBe(before);
+
+  // Nor does the error cover it when the API can't be reached at all, even
+  // where it takes two lines.
+  await page.unroute("**/api/v1/posts/*/saved");
+  await page.route("**/api/v1/posts/*/saved", (route) => route.abort());
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await save.click();
+    await expect(main.getByRole("alert")).toContainText("Couldn't reach BlogRSS.");
+    const clear = await article.evaluate((el) => {
+      const text = document.createRange();
+      text.selectNodeContents(el.querySelector("p") as Element);
+      const alert = document.createRange();
+      alert.selectNodeContents(document.querySelector("main [role=alert]") as Element);
+      return text.getBoundingClientRect().top - alert.getBoundingClientRect().bottom;
+    });
+    expect(clear, `between error and text at ${width}px`).toBeGreaterThanOrEqual(0);
+  }
 });
 
 test("a post opened from far down the river starts at its top", async ({ page, feeds }) => {

@@ -131,6 +131,16 @@
   scale: var(--press-scale);
 }
 
+/* On a phone the header's actions are icons like the menu and search beside
+   them, so they look the same: no outline until pressed. */
+@media (width < 48rem) {
+  .kit-button.header-action[data-state="idle"] {
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--text-3);
+  }
+}
+
 /* ---------------------------------------------------------------- drawer */
 
 .shell-scrim {

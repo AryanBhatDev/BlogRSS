@@ -13,6 +13,7 @@
 export class ApiError extends Error {
   constructor(
     message: string,
+    /** 0 when the API couldn't be reached at all. */
     readonly status: number,
     /** Seconds until the API accepts another attempt (429 only). */
     readonly retryAfter?: number,
@@ -27,6 +28,9 @@ export interface ApiClientOptions {
   /** The session is gone: send the reader to login. */
   onSessionLost: () => void;
 }
+
+/** When nothing better can be said. */
+export const GENERIC_ERROR = "Something went wrong. Try again.";
 
 const BASE = "/api/v1";
 // Endpoints whose 401 means "wrong credentials" or "no session", not "renew".
@@ -49,6 +53,10 @@ export function createApiClient({ fetch: fetchImpl = fetch, onSessionLost }: Api
       body: json ? JSON.stringify(body) : (body as Blob | undefined),
       credentials: "same-origin",
       signal,
+    }).catch((e: unknown) => {
+      // Cancelled on purpose: the caller knows.
+      if (e instanceof DOMException && e.name === "AbortError") throw e;
+      throw new ApiError("Couldn't reach BlogRSS. Check your connection and try again.", 0);
     });
   }
 
@@ -110,7 +118,7 @@ export function createApiClient({ fetch: fetchImpl = fetch, onSessionLost }: Api
 export type ApiClient = ReturnType<typeof createApiClient>;
 
 async function toError(res: Response): Promise<ApiError> {
-  let message = "Something went wrong. Try again.";
+  let message = GENERIC_ERROR;
   try {
     const body = (await res.json()) as { error?: unknown };
     if (typeof body.error === "string" && body.error) message = body.error;

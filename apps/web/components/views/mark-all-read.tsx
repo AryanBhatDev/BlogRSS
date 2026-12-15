@@ -6,9 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { Button, type ButtonState } from "@/components/kit/button";
 import { useCurrentPath } from "@/components/shell/current-path";
 import { api } from "@/lib/api/browser";
+import { errorMessage } from "@/lib/api/error-message";
 import { duration } from "@/lib/design/motion";
 import { POSTS_KEY } from "@/lib/queries/posts";
-import { SUBSCRIPTIONS_KEY } from "@/lib/queries/subscriptions";
+import { SUBSCRIPTIONS_KEY, useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
 import { markReadScope, viewAt } from "@/lib/views";
 import "./mark-all-read.css";
@@ -18,7 +19,7 @@ type Scope = NonNullable<ReturnType<typeof markReadScope>>;
 /**
  * "Mark all as read" for the view on screen: the whole river, a feed or a
  * folder. A header leaf that re-renders only when the scope changes; none in
- * Saved, where it has nothing to act on.
+ * Saved or before the first blog, where it has nothing to act on.
  */
 export function MarkAllRead() {
   useRenderCount("MarkAllRead");
@@ -26,7 +27,8 @@ export function MarkAllRead() {
     const s = markReadScope(viewAt(path));
     return s && JSON.stringify(s);
   });
-  if (!scope) return null;
+  const follows = useSubscriptions((subs) => subs.length > 0);
+  if (!scope || !follows) return null;
   // A new scope starts clean: no leftover report from the last view.
   return <MarkAllReadButton key={scope} scope={JSON.parse(scope) as Scope} />;
 }
@@ -57,7 +59,7 @@ function MarkAllReadButton({ scope }: { scope: Scope }) {
       result = await api.post<MarkReadResult>("/posts/mark-read", scope);
     } catch (e) {
       setState("idle");
-      setError(`Couldn't mark posts as read. ${e instanceof Error ? e.message : ""}`.trim());
+      setError(`Couldn't mark posts as read. ${errorMessage(e)}`);
       later(HOLD_ERROR_MS, () => setError(null));
       return;
     }
@@ -89,7 +91,12 @@ function MarkAllReadButton({ scope }: { scope: Scope }) {
           {error}
         </p>
       )}
-      <Button variant="secondary" state={state} onClick={markAll} className="shrink-0">
+      <Button
+        variant="secondary"
+        state={state}
+        onClick={markAll}
+        className="header-action shrink-0"
+      >
         <CheckAllIcon />
         <span className="max-md:sr-only">Mark all as read</span>
       </Button>

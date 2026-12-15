@@ -9,7 +9,7 @@ import { DialogActions } from "@/components/kit/dialog";
 import { Field, SelectField } from "@/components/kit/field";
 import { setFolderOpen } from "@/components/shell/open-folders";
 import { api } from "@/lib/api/browser";
-import { ApiError } from "@/lib/api/client";
+import { errorMessage } from "@/lib/api/error-message";
 import { useFolders } from "@/lib/queries/folders";
 import { POSTS_KEY } from "@/lib/queries/posts";
 import { SUBSCRIPTIONS_KEY } from "@/lib/queries/subscriptions";
@@ -72,7 +72,7 @@ export function AddBlogForm() {
       if (!controller.signal.aborted) closeAddBlog();
     } catch (e) {
       if (controller.signal.aborted) return;
-      fail(e instanceof ApiError ? e.message : "Couldn't reach BlogRSS. Try again.");
+      fail(errorMessage(e));
     }
   }
 

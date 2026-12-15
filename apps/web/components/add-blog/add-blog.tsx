@@ -16,7 +16,7 @@ export function AddBlog() {
       <Button
         ref={button}
         variant="secondary"
-        className="shrink-0"
+        className="header-action shrink-0"
         onClick={(event) => openAddBlog(event.currentTarget)}
       >
         <PlusIcon />

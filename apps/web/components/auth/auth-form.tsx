@@ -5,7 +5,7 @@ import { type FormEvent, useState } from "react";
 import { Button, type ButtonState } from "@/components/kit/button";
 import { Field } from "@/components/kit/field";
 import { api } from "@/lib/api/browser";
-import { ApiError } from "@/lib/api/client";
+import { errorMessage } from "@/lib/api/error-message";
 import { returnPath } from "@/lib/api/return-path";
 
 // Long enough for the tick to draw (--dur-enter) and be seen before the page changes.
@@ -67,7 +67,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
       setTimeout(() => window.location.assign(destination), SUCCESS_HOLD_MS);
     } catch (e) {
       setState("idle");
-      setError(e instanceof ApiError ? e.message : "Couldn't reach BlogRSS. Try again.");
+      setError(errorMessage(e));
     }
   }
 

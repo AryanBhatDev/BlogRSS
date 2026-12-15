@@ -208,7 +208,7 @@ test("with reduced motion nothing in the app moves, it only fades", async ({ pag
   const confirm = page.getByRole("alertdialog");
   await expect.poll(() => opacity(confirm)).toBe(1);
   await confirm.getByRole("button", { name: "Unsubscribe" }).click();
-  await expect(page.getByText("You don't follow any blogs.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Follow your first blog" })).toBeVisible();
 
   // The drawer.
   await page.setViewportSize({ width: 390, height: 844 });

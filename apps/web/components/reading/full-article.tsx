@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/kit/button";
-import { ApiError } from "@/lib/api/client";
+import { ApiError, GENERIC_ERROR } from "@/lib/api/client";
 import { useLoadFullArticle, usePost } from "@/lib/queries/post";
 import { looksLikeExcerpt } from "@/lib/reading/excerpt";
 import { announce } from "./announcer";
@@ -44,7 +44,7 @@ export function FullArticle({ id, bodyId }: { id: string; bodyId: string }) {
 
 function explain(error: Error) {
   const failed = "Couldn't load the full article";
-  if (!(error instanceof ApiError)) return `${failed}. Check your connection and try again.`;
+  if (!(error instanceof ApiError)) return `${failed}. ${GENERIC_ERROR}`;
   // The page was read, but there's no article in it.
   if (error.status === 422) return `${error.message}. Open the original to read it.`;
   // The API gives every 5xx one generic sentence; a 502 is the post's site.

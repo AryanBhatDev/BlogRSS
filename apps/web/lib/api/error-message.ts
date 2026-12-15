@@ -1,8 +1,6 @@
-import { ApiError } from "./client";
+import { ApiError, GENERIC_ERROR } from "./client";
 
-/** The API's own sentence, or ours when it couldn't be reached. */
-export function errorMessage(error: Error) {
-  return error instanceof ApiError
-    ? error.message
-    : "Couldn't reach BlogRSS. Check your connection and try again.";
+/** What to tell the reader: the API client's sentence, never the browser's own. */
+export function errorMessage(error: unknown) {
+  return error instanceof ApiError ? error.message : GENERIC_ERROR;
 }
