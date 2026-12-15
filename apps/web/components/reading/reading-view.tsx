@@ -1,0 +1,96 @@
+"use client";
+
+import { FeedChip } from "@/components/feed/feed-chip";
+import { usePost } from "@/lib/queries/post";
+import { useSubscriptions } from "@/lib/queries/subscriptions";
+import { useRenderCount } from "@/lib/render-probe";
+import { PostActions } from "./post-actions";
+import "./article.css";
+
+const longDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long" });
+
+/**
+ * One post in the reading view (direction.md, "Read" mode): the feed chip,
+ * title, author and date in the app's sans, then the article in the
+ * reader's type. Title and article share one column, so they line up.
+ */
+export function ReadingView({ id }: { id: string }) {
+  useRenderCount("ReadingView");
+  const head = usePost(id, (p) => ({
+    title: p.title,
+    summary: p.summary,
+    feedId: p.feedId,
+    author: p.author,
+    time: p.publishedAt ?? p.sortAt,
+  }));
+  if (!head) return null;
+  const untitled = head.title === "";
+
+  return (
+    <div className="px-4 py-8 md:px-6 md:py-12">
+      <article
+        aria-labelledby="post-title"
+        className="max-w-measure-default text-article-md mx-auto"
+      >
+        <header className="text-sm">
+          <PostFeed feedId={head.feedId} />
+          <h1
+            id="post-title"
+            dir="auto"
+            className={
+              untitled
+                ? "sr-only"
+                : "text-page text-text-1 font-display mt-3 text-balance break-words"
+            }
+          >
+            {untitled ? head.summary || "Untitled post" : head.title}
+          </h1>
+          <p className="text-text-3 mt-2 flex flex-wrap items-center gap-x-1.5">
+            {head.author && (
+              <>
+                <span dir="auto">{head.author}</span>
+                <span aria-hidden className="text-text-4">
+                  ·
+                </span>
+              </>
+            )}
+            {/* Formatted in the reader's time zone, which the server can't know. */}
+            <time dateTime={head.time} suppressHydrationWarning>
+              {longDate.format(new Date(head.time))}
+            </time>
+          </p>
+          <PostActions id={id} />
+        </header>
+        <ArticleBody id={id} />
+      </article>
+    </div>
+  );
+}
+
+function PostFeed({ feedId }: { feedId: string }) {
+  const feed = useSubscriptions((subs) => {
+    const sub = subs.find((s) => s.feed.id === feedId);
+    return sub ? { title: sub.title, color: sub.color } : null;
+  });
+  return <FeedChip title={feed?.title ?? "Unfollowed blog"} color={feed?.color ?? ""} />;
+}
+
+/** Code blocks and tables scroll sideways, so keyboard readers must reach them. */
+function focusableScrollers(html: string) {
+  return html.replace(/<(pre|table)(?=[\s>])/gi, '<$1 tabindex="0"');
+}
+
+/** The article: the full text once loaded, else what the feed sent. */
+function ArticleBody({ id }: { id: string }) {
+  const html = usePost(id, (p) => focusableScrollers(p.fullContent ?? p.content));
+  return (
+    <div
+      data-article-body
+      dir="auto"
+      className="article mt-8"
+      // The API sanitises every post's HTML before storing it (internal/feed/sanitize.go).
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitised by the API.
+      dangerouslySetInnerHTML={{ __html: html ?? "" }}
+    />
+  );
+}
