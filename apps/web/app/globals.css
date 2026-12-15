@@ -1,0 +1,460 @@
+/*
+ * BlogRSS design tokens. Values come from docs/design/DESIGN-DIRECTIONS.md
+ * section 3 (decided in docs/adr/0001-visual-system.md). Every colour is
+ * light-dark(<light>, <dark>), so the scheme follows `color-scheme`:
+ * the system by default, or data-color-scheme="light|dark" on any element.
+ * The palette is data-palette="tide|graphite|paper|moss|dusk" on <html>.
+ * lib/design/contrast.test.ts and lib/design/motion.test.ts guard this file.
+ */
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-color-scheme="dark"], [data-color-scheme="dark"] *));
+
+/* ---------------------------------------------------------------- scheme */
+
+:root {
+  color-scheme: light dark;
+}
+
+[data-color-scheme="light"] {
+  color-scheme: light;
+}
+
+[data-color-scheme="dark"] {
+  color-scheme: dark;
+}
+
+/* -------------------------------------------------------------- palettes */
+
+:root,
+[data-palette="tide"] {
+  --bg-0: light-dark(#ecf5fa, #081013);
+  --bg-1: light-dark(#f9fcfe, #0d1519);
+  --bg-2: light-dark(#ffffff, #131b1f);
+  --bg-3: light-dark(#ffffff, #1a2226);
+  --bg-well: light-dark(#e6f0f6, #1a2226);
+  --edge: light-dark(#7c888f, #6a777d);
+  --text-1: light-dark(#0e181c, #f2f6f8);
+  --text-2: light-dark(#374247, #ced5d9);
+  --text-3: light-dark(#576268, #929da3);
+  --text-4: light-dark(#7c868c, #6a757a);
+  --accent: light-dark(#0575a2, #3fb1ea);
+  --accent-text: light-dark(#03658e, #77c9f7);
+  --accent-tint: light-dark(#def2fe, #162e3c);
+  --accent-solid: light-dark(#046b96, #046b96);
+  --primary: light-dark(#0e181c, #e3e9ec);
+  --on-primary: light-dark(#ffffff, #081013);
+  --primary-hover: light-dark(#283237, #fafcfd);
+}
+
+[data-palette="graphite"] {
+  --bg-0: light-dark(#f2f3f6, #0d0e10);
+  --bg-1: light-dark(#fbfcfd, #131416);
+  --bg-2: light-dark(#ffffff, #18191c);
+  --bg-3: light-dark(#ffffff, #1f2023);
+  --bg-well: light-dark(#edeef1, #1f2023);
+  --edge: light-dark(#84868a, #737478);
+  --text-1: light-dark(#151619, #f4f5f6);
+  --text-2: light-dark(#3e4043, #d3d4d6);
+  --text-3: light-dark(#5f6064, #9a9b9f);
+  --text-4: light-dark(#838588, #717376);
+  --accent: light-dark(#2963d6, #72a3fe);
+  --accent-text: light-dark(#1a53c5, #9bbeff);
+  --accent-tint: light-dark(#e6efff, #1d2b45);
+  --accent-solid: light-dark(#2059cb, #2059cb);
+  --primary: light-dark(#151619, #e7e8e9);
+  --on-primary: light-dark(#ffffff, #0d0e10);
+  --primary-hover: light-dark(#2f3033, #fbfcfc);
+}
+
+[data-palette="paper"] {
+  --bg-0: light-dark(#f8f2eb, #120d08);
+  --bg-1: light-dark(#fdfbf9, #18130d);
+  --bg-2: light-dark(#ffffff, #1d1912);
+  --bg-3: light-dark(#ffffff, #252019);
+  --bg-well: light-dark(#f4ede5, #252019);
+  --edge: light-dark(#8d857a, #7b7369);
+  --text-1: light-dark(#1b150d, #f7f5f2);
+  --text-2: light-dark(#453f36, #d8d3cd);
+  --text-3: light-dark(#665f56, #a19a91);
+  --text-4: light-dark(#8a847b, #797269);
+  --accent: light-dark(#ac4a11, #e7885d);
+  --accent-text: light-dark(#993d00, #f6a885);
+  --accent-tint: light-dark(#ffe9e0, #3c251b);
+  --accent-solid: light-dark(#a24100, #a24100);
+  --primary: light-dark(#1b150d, #ebe7e3);
+  --on-primary: light-dark(#ffffff, #120d08);
+  --primary-hover: light-dark(#352f27, #fdfbfa);
+}
+
+[data-palette="moss"] {
+  --bg-0: light-dark(#eef6ef, #0a100b);
+  --bg-1: light-dark(#fafdfa, #0f1610);
+  --bg-2: light-dark(#ffffff, #151b16);
+  --bg-3: light-dark(#ffffff, #1c221d);
+  --bg-well: light-dark(#e9f1ea, #1c221d);
+  --edge: light-dark(#7f8980, #6d786f);
+  --text-1: light-dark(#111812, #f3f6f3);
+  --text-2: light-dark(#3a423b, #d0d6d1);
+  --text-3: light-dark(#5a635b, #959e96);
+  --text-4: light-dark(#7f8780, #6d766e);
+  --accent: light-dark(#048149, #60bb83);
+  --accent-text: light-dark(#02703f, #8ad0a3);
+  --accent-tint: light-dark(#e1f4e7, #1c3123);
+  --accent-solid: light-dark(#057743, #057743);
+  --primary: light-dark(#111812, #e5e9e5);
+  --on-primary: light-dark(#ffffff, #0a100b);
+  --primary-hover: light-dark(#2a332c, #fbfcfb);
+}
+
+[data-palette="dusk"] {
+  --bg-0: light-dark(#f5f2fc, #0f0d15);
+  --bg-1: light-dark(#fcfbff, #15121a);
+  --bg-2: light-dark(#ffffff, #1b1820);
+  --bg-3: light-dark(#ffffff, #221f27);
+  --bg-well: light-dark(#f0ecf8, #221f27);
+  --edge: light-dark(#888491, #76727f);
+  --text-1: light-dark(#17141e, #f5f4f8);
+  --text-2: light-dark(#413e49, #d5d3db);
+  --text-3: light-dark(#625e6a, #9d99a5);
+  --text-4: light-dark(#86838e, #74717c);
+  --accent: light-dark(#7552bf, #ac8ff8);
+  --accent-text: light-dark(#6742af, #c3affe);
+  --accent-tint: light-dark(#efecfe, #2d273f);
+  --accent-solid: light-dark(#6d49b5, #6d49b5);
+  --primary: light-dark(#17141e, #e8e7ed);
+  --on-primary: light-dark(#ffffff, #0f0d15);
+  --primary-hover: light-dark(#322e39, #fcfbfd);
+}
+
+/* ----------------------------------- shared colours: status, feed, white */
+
+:root {
+  --success: light-dark(#048149, #59c886);
+  --success-tint: light-dark(#e0f5e6, #182f20);
+  --success-ink: light-dark(#036639, #59c886);
+  --danger: light-dark(#c9302d, #f5746d);
+  --danger-tint: light-dark(#fee9e6, #3c201d);
+  --danger-ink: light-dark(#a92321, #f5746d);
+  --danger-solid: light-dark(#c9302d, #c9302d);
+  --warning: light-dark(#ae6700, #edb755);
+  --warning-tint: light-dark(#fbecd9, #362913);
+  --warning-ink: light-dark(#894c06, #edb755);
+  --feed-red-dot: light-dark(#d24c49, #f47b74);
+  --feed-red-tint: light-dark(#fee9e7, #41211e);
+  --feed-red-ink: light-dark(#823330, #febfb9);
+  --feed-orange-dot: light-dark(#c85d02, #ee8545);
+  --feed-orange-tint: light-dark(#feeadf, #3f2313);
+  --feed-orange-ink: light-dark(#7e3a06, #ffc2a0);
+  --feed-amber-dot: light-dark(#a87504, #d79700);
+  --feed-amber-tint: light-dark(#fcecd5, #39280a);
+  --feed-amber-ink: light-dark(#6a4903, #f2ca8d);
+  --feed-lime-dot: light-dark(#659003, #89b645);
+  --feed-lime-tint: light-dark(#e8f3db, #243014);
+  --feed-lime-ink: light-dark(#3e5a04, #c0dd9d);
+  --feed-green-dot: light-dark(#059a46, #53be70);
+  --feed-green-tint: light-dark(#dff6e2, #17321e);
+  --feed-green-ink: light-dark(#10602d, #a7e2b2);
+  --feed-teal-dot: light-dark(#0b9488, #08beaf);
+  --feed-teal-tint: light-dark(#d6f7f1, #02332f);
+  --feed-teal-ink: light-dark(#065d55, #89e5d9);
+  --feed-cyan-dot: light-dark(#0090a8, #0bb8d6);
+  --feed-cyan-tint: light-dark(#d5f5fd, #02313b);
+  --feed-cyan-ink: light-dark(#005a6a, #88e0f6);
+  --feed-blue-dot: light-dark(#377ee3, #68a5ff);
+  --feed-blue-tint: light-dark(#e5effe, #1b2c44);
+  --feed-blue-ink: light-dark(#264f8b, #b6d3fe);
+  --feed-violet-dot: light-dark(#8a66d9, #ac8ff8);
+  --feed-violet-tint: light-dark(#efecfe, #2d2642);
+  --feed-violet-ink: light-dark(#554185, #d4c8fe);
+  --feed-pink-dot: light-dark(#c74c8e, #e97ab2);
+  --feed-pink-tint: light-dark(#ffe7f1, #3e202f);
+  --feed-pink-ink: light-dark(#7a3258, #febad9);
+  --on-solid: light-dark(#ffffff, #ffffff);
+}
+
+/*
+ * Derived from the active palette. Declared wherever a palette or scheme
+ * can change, so var(--text-1) resolves to that subtree's palette.
+ */
+:root,
+[data-palette],
+[data-color-scheme] {
+  --bg-hover: color-mix(in oklab, var(--text-1) 4%, transparent);
+  --bg-active: color-mix(in oklab, var(--text-1) 7%, transparent);
+  --line-1: color-mix(in oklab, var(--text-1) 7%, transparent);
+  --line-2: light-dark(
+    color-mix(in oklab, var(--text-1) 10%, transparent),
+    color-mix(in oklab, var(--text-1) 11%, transparent)
+  );
+  --scrim: light-dark(color-mix(in oklab, var(--text-1) 32%, transparent), rgb(0 0 0 / 0.6));
+
+  /* Elevation: light uses outer rings and soft shadows, dark an inset ring and deeper shadows. */
+  --elev-1:
+    0 0 0 1px light-dark(var(--line-2), transparent),
+    inset 0 0 0 1px light-dark(transparent, var(--line-2)),
+    0 1px 2px light-dark(rgb(11 13 18 / 0.04), transparent);
+  --elev-2:
+    0 0 0 1px light-dark(rgb(11 13 18 / 0.08), transparent),
+    inset 0 0 0 1px light-dark(transparent, rgb(255 255 255 / 0.08)),
+    0 2px 6px light-dark(rgb(50 50 93 / 0.08), rgb(0 0 0 / 0.35)),
+    0 12px 32px -8px light-dark(transparent, rgb(0 0 0 / 0.6)),
+    0 16px 32px -8px light-dark(rgb(50 50 93 / 0.16), transparent);
+  --elev-3:
+    0 0 0 1px light-dark(rgb(11 13 18 / 0.08), transparent),
+    inset 0 0 0 1px light-dark(transparent, rgb(255 255 255 / 0.08)),
+    0 24px 64px -12px light-dark(transparent, rgb(0 0 0 / 0.7)),
+    0 8px 16px -8px light-dark(transparent, rgb(0 0 0 / 0.5)),
+    0 30px 60px -12px light-dark(rgb(50 50 93 / 0.25), transparent),
+    0 18px 36px -18px light-dark(rgb(0 0 0 / 0.3), transparent);
+}
+
+/* ------------------------------------------------- spacing, layout, motion */
+
+:root {
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+  --space-32: 128px;
+
+  --gutter: 16px;
+  --section-y: 72px;
+
+  --z-raised: 10;
+  --z-sticky: 20;
+  --z-header: 30;
+  --z-overlay: 40;
+  --z-toast: 50;
+
+  /* Motion (section 3.7). Mirrored in lib/design/motion.ts. */
+  --dur-instant: 0ms;
+  --dur-hover: 120ms;
+  --dur-press: 140ms;
+  --dur-exit: 140ms;
+  --dur-pop: 180ms;
+  --dur-enter: 220ms;
+  --dur-sheet: 320ms;
+  --dur-sheet-exit: 220ms;
+  --dur-toast: 400ms;
+  --dur-success: 1200ms;
+  --dur-reveal: 600ms;
+  --stagger: 40ms;
+  --press-scale: 0.97;
+  --press-scale-row: 0.98;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --gutter: 24px;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --section-y: 96px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --gutter: 32px;
+    --section-y: 128px;
+  }
+}
+
+/* Reduced motion keeps opacity and colour changes but nothing scales. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --press-scale: 1;
+    --press-scale-row: 1;
+  }
+}
+
+/* ------------------------------------------------------ Tailwind theme */
+
+@theme {
+  --*: initial;
+
+  --spacing: 0.25rem;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 510;
+  --font-weight-semibold: 590;
+  --font-weight-display: 540;
+
+  /* App scale (section 3.3), 1rem = 16px. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-2xs--letter-spacing: 0.01em;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-sm--letter-spacing: -0.005em;
+  --text-md: 0.875rem;
+  --text-md--line-height: 1.25rem;
+  --text-md--letter-spacing: -0.006em;
+  --text-lg: 0.9375rem;
+  --text-lg--line-height: 1.5rem;
+  --text-lg--letter-spacing: -0.011em;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.75rem;
+  --text-title--letter-spacing: -0.012em;
+  --text-page: 1.5rem;
+  --text-page--line-height: 2rem;
+  --text-page--letter-spacing: -0.015em;
+  --text-article-sm: 1rem;
+  --text-article-sm--line-height: 1.75rem;
+  --text-article-md: 1.125rem;
+  --text-article-md--line-height: 1.875rem;
+  --text-article-lg: 1.25rem;
+  --text-article-lg--line-height: 2rem;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-full: 9999px;
+
+  --container-page: 1248px;
+  --container-wide: 1344px;
+  --container-text: 640px;
+  --container-measure-narrow: 60ch;
+  --container-measure-default: 68ch;
+  --container-measure-wide: 76ch;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-hover: ease;
+}
+
+/* Tokens that point at other variables, inlined so subtrees resolve their own values. */
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --spacing-header: 48px;
+  --spacing-sidebar: 240px;
+  --spacing-rail: 48px;
+  --spacing-panel-inset: 8px;
+  --spacing-control-sm: 28px;
+  --spacing-control: 32px;
+  --spacing-control-lg: 40px;
+  --spacing-row: 44px;
+  --spacing-row-dense: 36px;
+  --spacing-nav-row: 28px;
+  --spacing-hit: 44px;
+  --spacing-gutter: var(--gutter);
+  --spacing-section-y: var(--section-y);
+
+  --shadow-elev-1: var(--elev-1);
+  --shadow-elev-2: var(--elev-2);
+  --shadow-elev-3: var(--elev-3);
+
+  --color-bg-0: var(--bg-0);
+  --color-bg-1: var(--bg-1);
+  --color-bg-2: var(--bg-2);
+  --color-bg-3: var(--bg-3);
+  --color-bg-well: var(--bg-well);
+  --color-bg-hover: var(--bg-hover);
+  --color-bg-active: var(--bg-active);
+  --color-edge: var(--edge);
+  --color-text-1: var(--text-1);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-text-4: var(--text-4);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-tint: var(--accent-tint);
+  --color-accent-solid: var(--accent-solid);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-solid: var(--on-solid);
+  --color-line-1: var(--line-1);
+  --color-line-2: var(--line-2);
+  --color-scrim: var(--scrim);
+  --color-success: var(--success);
+  --color-success-tint: var(--success-tint);
+  --color-success-ink: var(--success-ink);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-solid: var(--danger-solid);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-warning-ink: var(--warning-ink);
+  --color-feed-red-dot: var(--feed-red-dot);
+  --color-feed-red-tint: var(--feed-red-tint);
+  --color-feed-red-ink: var(--feed-red-ink);
+  --color-feed-orange-dot: var(--feed-orange-dot);
+  --color-feed-orange-tint: var(--feed-orange-tint);
+  --color-feed-orange-ink: var(--feed-orange-ink);
+  --color-feed-amber-dot: var(--feed-amber-dot);
+  --color-feed-amber-tint: var(--feed-amber-tint);
+  --color-feed-amber-ink: var(--feed-amber-ink);
+  --color-feed-lime-dot: var(--feed-lime-dot);
+  --color-feed-lime-tint: var(--feed-lime-tint);
+  --color-feed-lime-ink: var(--feed-lime-ink);
+  --color-feed-green-dot: var(--feed-green-dot);
+  --color-feed-green-tint: var(--feed-green-tint);
+  --color-feed-green-ink: var(--feed-green-ink);
+  --color-feed-teal-dot: var(--feed-teal-dot);
+  --color-feed-teal-tint: var(--feed-teal-tint);
+  --color-feed-teal-ink: var(--feed-teal-ink);
+  --color-feed-cyan-dot: var(--feed-cyan-dot);
+  --color-feed-cyan-tint: var(--feed-cyan-tint);
+  --color-feed-cyan-ink: var(--feed-cyan-ink);
+  --color-feed-blue-dot: var(--feed-blue-dot);
+  --color-feed-blue-tint: var(--feed-blue-tint);
+  --color-feed-blue-ink: var(--feed-blue-ink);
+  --color-feed-violet-dot: var(--feed-violet-dot);
+  --color-feed-violet-tint: var(--feed-violet-tint);
+  --color-feed-violet-ink: var(--feed-violet-ink);
+  --color-feed-pink-dot: var(--feed-pink-dot);
+  --color-feed-pink-tint: var(--feed-pink-tint);
+  --color-feed-pink-ink: var(--feed-pink-ink);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+}
+
+/* --------------------------------------------------------------- base */
+
+@layer base {
+  html {
+    background-color: var(--bg-0);
+    color: var(--text-1);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    letter-spacing: var(--text-sm--letter-spacing);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
