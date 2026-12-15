@@ -52,14 +52,20 @@ type ipRateLimiter struct {
 	burst    int
 	// trustedProxies may name the real client in X-Forwarded-For.
 	trustedProxies []netip.Prefix
+	now            func() time.Time
 }
 
-func newIPRateLimiter(every time.Duration, burst int, trustedProxies []netip.Prefix) *ipRateLimiter {
+// newIPRateLimiter tells the time with now, or time.Now when it is nil.
+func newIPRateLimiter(every time.Duration, burst int, trustedProxies []netip.Prefix, now func() time.Time) *ipRateLimiter {
+	if now == nil {
+		now = time.Now
+	}
 	l := &ipRateLimiter{
 		limiters:       map[string]*rate.Limiter{},
 		every:          every,
 		burst:          burst,
 		trustedProxies: trustedProxies,
+		now:            now,
 	}
 	go func() {
 		for range time.Tick(10 * time.Minute) {
@@ -80,9 +86,10 @@ func (l *ipRateLimiter) allow(ip string) (bool, time.Duration) {
 		lim = rate.NewLimiter(rate.Every(l.every), l.burst)
 		l.limiters[ip] = lim
 	}
-	res := lim.Reserve()
-	if wait := res.Delay(); wait > 0 {
-		res.Cancel()
+	now := l.now()
+	res := lim.ReserveN(now, 1)
+	if wait := res.DelayFrom(now); wait > 0 {
+		res.CancelAt(now)
 		return false, wait
 	}
 	return true, 0

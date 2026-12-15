@@ -12,8 +12,8 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
-	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -247,6 +247,30 @@ func TestSessionCookieScope(t *testing.T) {
 	check("logout", sessionCookies(t, srv, "/auth/logout", "", refreshed[refreshCookieName]), true)
 }
 
+// stoppedClock moves only when told to. The login limit refills with time, and
+// checking a password is slow on purpose: on a busy machine, ten real logins
+// take long enough to earn an eleventh.
+type stoppedClock struct {
+	mu  sync.Mutex
+	now time.Time
+}
+
+func newStoppedClock() *stoppedClock {
+	return &stoppedClock{now: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)}
+}
+
+func (c *stoppedClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+func (c *stoppedClock) Advance(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(d)
+}
+
 // loginAs makes one wrong-password login attempt, as if from the client the proxy
 // names in X-Forwarded-For (no header when forwardedFor is empty).
 func loginAs(t *testing.T, srv *httptest.Server, forwardedFor string) *http.Response {
@@ -266,10 +290,12 @@ func loginAs(t *testing.T, srv *httptest.Server, forwardedFor string) *http.Resp
 }
 
 func TestLoginRateLimitBehindTrustedProxy(t *testing.T) {
+	clock := newStoppedClock()
 	// The test client connects from loopback, standing in for the web app's
 	// proxy, so loopback is the trusted proxy.
 	srv, _ := newTestAPI(t, func(c *apiConfig) {
 		c.TrustedProxies = mustParsePrefixes(t, "127.0.0.1/32,::1/128")
+		c.Now = clock.Now
 	})
 
 	for i := range 10 {
@@ -277,9 +303,9 @@ func TestLoginRateLimitBehindTrustedProxy(t *testing.T) {
 	}
 	limited := loginAs(t, srv, "203.0.113.7")
 	expectStatus(t, "11th attempt from the same client", limited.StatusCode, 429)
-	// The limit refills one attempt every 6 seconds, so the wait is at most that.
-	if wait, err := strconv.Atoi(limited.Header.Get("Retry-After")); err != nil || wait < 1 || wait > 6 {
-		t.Errorf("Retry-After %q, want 1 to 6 seconds", limited.Header.Get("Retry-After"))
+	// No time has passed, and the limit refills one attempt every 6 seconds.
+	if wait := limited.Header.Get("Retry-After"); wait != "6" {
+		t.Errorf("Retry-After %q, want 6 seconds", wait)
 	}
 
 	// Another reader behind the same proxy is not locked out.
@@ -287,10 +313,17 @@ func TestLoginRateLimitBehindTrustedProxy(t *testing.T) {
 	// A client cannot dodge the limit by prepending a made-up address: the
 	// proxy appends the real one, and that is the one counted.
 	expectStatus(t, "spoofed first hop", loginAs(t, srv, "192.0.2.1, 203.0.113.7").StatusCode, 429)
+
+	// Waiting as long as told gives one attempt back, and only one.
+	clock.Advance(6*time.Second - time.Millisecond)
+	expectStatus(t, "just before the refill", loginAs(t, srv, "203.0.113.7").StatusCode, 429)
+	clock.Advance(time.Millisecond)
+	expectStatus(t, "after the refill", loginAs(t, srv, "203.0.113.7").StatusCode, 401)
+	expectStatus(t, "second attempt after the refill", loginAs(t, srv, "203.0.113.7").StatusCode, 429)
 }
 
 func TestLoginRateLimitIgnoresForwardedForFromUntrustedPeers(t *testing.T) {
-	srv, _ := newTestAPI(t)
+	srv, _ := newTestAPI(t, func(c *apiConfig) { c.Now = newStoppedClock().Now })
 
 	for i := range 10 {
 		expectStatus(t, fmt.Sprintf("attempt %d", i+1),

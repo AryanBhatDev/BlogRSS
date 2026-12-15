@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { spendLoginLimit } from "./login-limit";
 
 function newReader() {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -186,15 +187,16 @@ test("register and login show the API's errors next to the form", async ({ page 
 });
 
 test("too many login attempts say when to try again", async ({ page }) => {
-  await page.goto("/login");
-  const wrong = { email: "nobody@example.com", password: "wrong password" };
-  // This test is its own reader to the limit (fixtures.ts): spend its 10 attempts.
-  for (let i = 0; i < 10; i++) {
-    expect((await page.request.post("/api/v1/auth/login", { data: wrong })).status()).toBe(401);
-  }
+  // The page's own login is sent again until the API turns it down, and the
+  // page gets that answer: waiting for a later click to be turned down would
+  // give the limit time to refill.
+  await page.route("**/api/v1/auth/login", async (route) => {
+    await route.fulfill({ response: await spendLoginLimit(() => route.fetch()) });
+  });
 
-  await logIn(page, wrong);
-  await expect(formError(page)).toHaveText(/^Too many attempts, try again in \d+ seconds?$/);
+  await page.goto("/login");
+  await logIn(page, { email: "nobody@example.com", password: "wrong password" });
+  await expect(formError(page)).toHaveText(/^Too many attempts, try again in [1-6] seconds?$/);
 });
 
 /** Holds the page's scripts back, as a slow network would, until released. */

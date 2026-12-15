@@ -50,7 +50,9 @@ export const test = base.extend<Fixtures>({
   // it the whole suite would share one limit of 10 logins a minute.
   extraHTTPHeaders: async ({ extraHTTPHeaders }, use, testInfo) => {
     testsInWorker += 1;
-    const ip = `198.18.${testInfo.parallelIndex}.${testsInWorker % 256}`;
+    // Not parallelIndex: the worker that replaces one after a failure has the
+    // same, and would start again on addresses with attempts already spent.
+    const ip = `198.18.${testInfo.workerIndex % 256}.${testsInWorker % 256}`;
     await use({ "X-Forwarded-For": ip, ...extraHTTPHeaders });
   },
 

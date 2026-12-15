@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { spendLoginLimit } from "./login-limit";
 
 // The browser calls the API on the web app's own origin; these run fetch() in
 // the page, as the app's client code will.
@@ -78,12 +79,11 @@ test("the login limit counts each reader behind the proxy separately", async ({ 
     });
   const login = { email: "nobody@example.com", password: "wrong password" };
 
-  const guesser = await from("203.0.113.50");
-  for (let i = 0; i < 10; i++) {
-    expect((await guesser.post("/api/v1/auth/login", { data: login })).status()).toBe(401);
-  }
-  expect((await guesser.post("/api/v1/auth/login", { data: login })).status()).toBe(429);
+  // New addresses each run, so a repeat doesn't start with a spent limit.
+  const host = () => 1 + Math.floor(Math.random() * 254);
+  const guesser = await from(`100.64.${host()}.${host()}`);
+  await spendLoginLimit(() => guesser.post("/api/v1/auth/login", { data: login }));
 
-  const reader = await from("198.51.100.50");
+  const reader = await from(`100.65.${host()}.${host()}`);
   expect((await reader.post("/api/v1/auth/login", { data: login })).status()).toBe(401);
 });
