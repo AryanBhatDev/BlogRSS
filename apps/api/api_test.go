@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"os"
 	"strings"
@@ -26,7 +27,7 @@ import (
 // databases (the dev database from docker-compose works), and are skipped
 // without it.
 
-func newTestAPI(t *testing.T) (*httptest.Server, *sql.DB) {
+func newTestAPI(t *testing.T, configure ...func(*apiConfig)) (*httptest.Server, *sql.DB) {
 	t.Helper()
 	adminURL := os.Getenv("TEST_DATABASE_URL")
 	if adminURL == "" {
@@ -60,6 +61,9 @@ func newTestAPI(t *testing.T) (*httptest.Server, *sql.DB) {
 		DB:        database.New(conn),
 		Fetcher:   feed.NewTestFetcher(),
 		JWTSecret: []byte(strings.Repeat("s", 32)),
+	}
+	for _, f := range configure {
+		f(apiCfg)
 	}
 	srv := httptest.NewServer(newRouter(apiCfg))
 
@@ -180,6 +184,66 @@ func TestAuthFlow(t *testing.T) {
 	expectStatus(t, "logout", other.do("POST", "/auth/logout", nil, nil), 204)
 	expectStatus(t, "me after logout", other.do("GET", "/me", nil, nil), 401)
 	expectStatus(t, "refresh after logout", other.do("POST", "/auth/refresh", nil, nil), 401)
+}
+
+// loginAs makes one wrong-password login attempt, as if from the client the proxy
+// names in X-Forwarded-For (no header when forwardedFor is empty).
+func loginAs(t *testing.T, srv *httptest.Server, forwardedFor string) *http.Response {
+	t.Helper()
+	req, _ := http.NewRequest("POST", srv.URL+"/api/v1/auth/login",
+		strings.NewReader(`{"email":"nobody@example.com","password":"wrong password"}`))
+	req.Header.Set("Content-Type", "application/json")
+	if forwardedFor != "" {
+		req.Header.Set("X-Forwarded-For", forwardedFor)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	return resp
+}
+
+func TestLoginRateLimitBehindTrustedProxy(t *testing.T) {
+	// The test client connects from loopback, standing in for the web app's
+	// proxy, so loopback is the trusted proxy.
+	srv, _ := newTestAPI(t, func(c *apiConfig) {
+		c.TrustedProxies = mustParsePrefixes(t, "127.0.0.1/32,::1/128")
+	})
+
+	for i := range 10 {
+		expectStatus(t, fmt.Sprintf("attempt %d", i+1), loginAs(t, srv, "203.0.113.7").StatusCode, 401)
+	}
+	limited := loginAs(t, srv, "203.0.113.7")
+	expectStatus(t, "11th attempt from the same client", limited.StatusCode, 429)
+	if limited.Header.Get("Retry-After") == "" {
+		t.Error("429 without Retry-After")
+	}
+
+	// Another reader behind the same proxy is not locked out.
+	expectStatus(t, "another client", loginAs(t, srv, "198.51.100.4").StatusCode, 401)
+	// A client cannot dodge the limit by prepending a made-up address: the
+	// proxy appends the real one, and that is the one counted.
+	expectStatus(t, "spoofed first hop", loginAs(t, srv, "192.0.2.1, 203.0.113.7").StatusCode, 429)
+}
+
+func TestLoginRateLimitIgnoresForwardedForFromUntrustedPeers(t *testing.T) {
+	srv, _ := newTestAPI(t)
+
+	for i := range 10 {
+		expectStatus(t, fmt.Sprintf("attempt %d", i+1),
+			loginAs(t, srv, fmt.Sprintf("203.0.113.%d", i+1)).StatusCode, 401)
+	}
+	expectStatus(t, "new forwarded address, same peer", loginAs(t, srv, "203.0.113.99").StatusCode, 429)
+}
+
+func mustParsePrefixes(t *testing.T, s string) []netip.Prefix {
+	t.Helper()
+	p, err := parseTrustedProxies(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }
 
 // feedSite serves a small blog: an HTML home page that links to an RSS feed

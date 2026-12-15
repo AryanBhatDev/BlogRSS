@@ -73,7 +73,7 @@ type Enclosure struct {
 // Post is a single post with its sanitised HTML.
 type Post struct {
 	PostSummary `tstype:",extends"`
-	Content string `json:"content"`
+	Content     string `json:"content"`
 	// FullContent is the article fetched from the post's page on request;
 	// null until then.
 	FullContent *string     `json:"fullContent"`

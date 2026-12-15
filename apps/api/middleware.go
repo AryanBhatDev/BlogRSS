@@ -1,8 +1,11 @@
 package main
 
 import (
+	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
+	"strings"
 	"sync"
 	"time"
 
@@ -45,10 +48,17 @@ type ipRateLimiter struct {
 	limiters map[string]*rate.Limiter
 	every    time.Duration
 	burst    int
+	// trustedProxies may name the real client in X-Forwarded-For.
+	trustedProxies []netip.Prefix
 }
 
-func newIPRateLimiter(every time.Duration, burst int) *ipRateLimiter {
-	l := &ipRateLimiter{limiters: map[string]*rate.Limiter{}, every: every, burst: burst}
+func newIPRateLimiter(every time.Duration, burst int, trustedProxies []netip.Prefix) *ipRateLimiter {
+	l := &ipRateLimiter{
+		limiters:       map[string]*rate.Limiter{},
+		every:          every,
+		burst:          burst,
+		trustedProxies: trustedProxies,
+	}
 	go func() {
 		for range time.Tick(10 * time.Minute) {
 			l.mu.Lock()
@@ -72,15 +82,76 @@ func (l *ipRateLimiter) allow(ip string) bool {
 
 func (l *ipRateLimiter) handler(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ip, _, err := net.SplitHostPort(r.RemoteAddr)
-		if err != nil {
-			ip = r.RemoteAddr
-		}
-		if !l.allow(ip) {
+		if !l.allow(l.clientIP(r)) {
 			w.Header().Set("Retry-After", "60")
 			respondWithError(w, 429, "Too many attempts, try again in a minute")
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// clientIP is the address the request came from. Behind a trusted proxy (the
+// web app's /api rewrite, or nginx) that is the rightmost X-Forwarded-For
+// entry the proxies did not add themselves: entries further left are
+// whatever the client chose to send.
+func (l *ipRateLimiter) clientIP(r *http.Request) string {
+	peer, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		peer = r.RemoteAddr
+	}
+	if !l.trusted(peer) {
+		return peer
+	}
+	hops := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+	for i := len(hops) - 1; i >= 0; i-- {
+		hop := strings.TrimSpace(hops[i])
+		if hop == "" {
+			continue
+		}
+		if !l.trusted(hop) {
+			return hop
+		}
+		peer = hop
+	}
+	return peer
+}
+
+func (l *ipRateLimiter) trusted(ip string) bool {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return false
+	}
+	addr = addr.Unmap()
+	for _, p := range l.trustedProxies {
+		if p.Contains(addr) {
+			return true
+		}
+	}
+	return false
+}
+
+// parseTrustedProxies reads TRUSTED_PROXIES: comma-separated IPs or CIDRs.
+func parseTrustedProxies(s string) ([]netip.Prefix, error) {
+	var prefixes []netip.Prefix
+	for _, part := range strings.Split(s, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		if !strings.Contains(part, "/") {
+			addr, err := netip.ParseAddr(part)
+			if err != nil {
+				return nil, fmt.Errorf("TRUSTED_PROXIES: %q is not an IP or CIDR", part)
+			}
+			prefixes = append(prefixes, netip.PrefixFrom(addr, addr.BitLen()))
+			continue
+		}
+		p, err := netip.ParsePrefix(part)
+		if err != nil {
+			return nil, fmt.Errorf("TRUSTED_PROXIES: %q is not an IP or CIDR", part)
+		}
+		prefixes = append(prefixes, p.Masked())
+	}
+	return prefixes, nil
 }

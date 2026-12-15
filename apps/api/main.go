@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"log"
 	"net/http"
+	"net/netip"
 	"os"
 	"time"
 
@@ -21,6 +22,9 @@ type apiConfig struct {
 	// SecureCookies sets the Secure flag on session cookies. Off only for
 	// local development over plain http.
 	SecureCookies bool
+	// TrustedProxies are the reverse proxies (the web app's /api rewrite,
+	// nginx) whose X-Forwarded-For names the real client for rate limiting.
+	TrustedProxies []netip.Prefix
 }
 
 func main() {
@@ -45,11 +49,25 @@ func main() {
 	}
 	queries := database.New(conn)
 
+	trustedProxies, err := parseTrustedProxies(os.Getenv("TRUSTED_PROXIES"))
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fetcher := feed.NewFetcher()
+	if os.Getenv("ALLOW_PRIVATE_FEEDS") == "true" {
+		// Development and end-to-end tests only: lets the API follow feeds
+		// served from this machine.
+		log.Print("ALLOW_PRIVATE_FEEDS=true: feeds on private and loopback addresses are allowed")
+		fetcher = feed.NewTestFetcher()
+	}
+
 	apiCfg := &apiConfig{
-		DB:            queries,
-		Fetcher:       feed.NewFetcher(),
-		JWTSecret:     []byte(jwtSecret),
-		SecureCookies: os.Getenv("COOKIE_SECURE") != "false",
+		DB:             queries,
+		Fetcher:        fetcher,
+		JWTSecret:      []byte(jwtSecret),
+		SecureCookies:  os.Getenv("COOKIE_SECURE") != "false",
+		TrustedProxies: trustedProxies,
 	}
 
 	go scrapeForever(queries, apiCfg.Fetcher, 10, 30*time.Second)
