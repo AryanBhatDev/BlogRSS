@@ -13,14 +13,15 @@ import { UnreadCount } from "./unread-count";
 
 /**
  * A folder in the sidebar: a link to its view with its unread count, and a
- * chevron that shows or hides its subscriptions. Starts collapsed.
+ * chevron that shows or hides its subscriptions. Open or closed as it was
+ * last left on this device (`initiallyOpen`, from the server).
  */
-export function FolderGroup({ id }: { id: string }) {
+export function FolderGroup({ id, initiallyOpen }: { id: string; initiallyOpen: boolean }) {
   useRenderCount(`FolderGroup:${id}`);
   const name = useFolders((folders) => folders.find((f) => f.id === id)?.name);
   const subIds =
     useSubscriptions((subs) => subs.filter((s) => s.folderId === id).map((s) => s.id)) ?? [];
-  const open = useFolderOpen(id);
+  const open = useFolderOpen(id, initiallyOpen);
   const listId = useId();
   const nameRef = useRef<HTMLSpanElement>(null);
   if (name === undefined) return null;

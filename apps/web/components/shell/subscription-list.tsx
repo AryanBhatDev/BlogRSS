@@ -10,9 +10,10 @@ import { SubscriptionLink } from "./subscription-link";
 /**
  * The sidebar's folders, then the subscriptions outside any folder. Selects
  * only their ids, so it re-renders when one is added, removed or moved,
- * never when a title or a count changes.
+ * never when a title or a count changes. `openFolders` are the folders open
+ * on this device when the page loaded.
  */
-export function SubscriptionList() {
+export function SubscriptionList({ openFolders }: { openFolders: string[] }) {
   useRenderCount("SubscriptionList");
   const folderIds = useFolders((folders) => folders.map((f) => f.id)) ?? [];
   const ids = useSubscriptions((subs) => subs.filter((s) => !s.folderId).map((s) => s.id)) ?? [];
@@ -37,7 +38,7 @@ export function SubscriptionList() {
       <ul className="flex flex-col gap-0.5">
         {folderIds.map((id) => (
           <li key={id}>
-            <FolderGroup id={id} />
+            <FolderGroup id={id} initiallyOpen={openFolders.includes(id)} />
           </li>
         ))}
         {ids.map((id) => (

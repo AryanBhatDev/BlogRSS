@@ -1,5 +1,7 @@
+import { cookies } from "next/headers";
 import { SearchBox } from "@/components/search/search-box";
 import { SearchLink } from "@/components/search/search-link";
+import { OPEN_FOLDERS_COOKIE, parseOpenFolders } from "@/lib/open-folders";
 import { getPreferences } from "@/lib/preferences-server";
 import { CloseMenuButton } from "./drawer-buttons";
 import { NavLink } from "./nav-link";
@@ -16,6 +18,7 @@ import { AllIcon, SavedIcon, UnreadIcon } from "./view-icons";
  */
 export async function Sidebar() {
   const { sidebar } = await getPreferences();
+  const openFolders = parseOpenFolders((await cookies()).get(OPEN_FOLDERS_COOKIE)?.value);
   return (
     <>
       <div className="h-header flex shrink-0 items-center justify-between px-2">
@@ -54,7 +57,7 @@ export async function Sidebar() {
             <span className="rail-fade min-w-0 flex-1 truncate">Saved</span>
           </NavLink>
         </RailTooltip>
-        <SubscriptionList />
+        <SubscriptionList openFolders={openFolders} />
       </nav>
       <div className="border-line-1 shrink-0 border-t p-2">
         <RailTooltip label="Settings">
