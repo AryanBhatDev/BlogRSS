@@ -1,0 +1,19 @@
+# Only what the two Dockerfiles copy matters; keep the build context small.
+**/node_modules
+**/.next
+**/.turbo
+**/bin
+**/coverage
+**/test-results
+**/playwright-report
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.claude
+.agents
+docs
+deploy
+**/.DS_Store
+**/*.pem

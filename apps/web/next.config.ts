@@ -6,6 +6,8 @@ import type { NextConfig } from "next";
 const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:8080";
 
 const nextConfig: NextConfig = {
+  // A self-contained server for the Docker image (apps/web/Dockerfile).
+  output: "standalone",
   reactCompiler: true,
   // Adding a blog can take the API up to 45s. The proxy's default of 30s would
   // cut it off before the API can say the site took too long.
