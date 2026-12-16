@@ -314,6 +314,11 @@
   color: var(--text-3);
 }
 
+/* Each fact breaks whole. */
+.lp-fact span {
+  white-space: nowrap;
+}
+
 .lp-hero .lp-wrap-wide {
   margin-top: var(--space-16);
 }
@@ -342,8 +347,10 @@
 }
 
 /* The product frame. Desktop: the shell at real size. Phones: a portrait frame. */
+/* Above the rails, which the frame is wider than. */
 .lp-demo-wrap {
   position: relative;
+  z-index: 1;
 }
 
 .lp-frame {
@@ -700,9 +707,11 @@
   box-shadow: var(--elev-1);
 }
 
+/* Fragments grow downward from a fixed top, so a loop never re-centres them. */
 .lp-cell-stage {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  padding-top: var(--space-4);
   justify-content: center;
   min-height: 160px;
   flex: 1;
@@ -734,6 +743,18 @@
   height: var(--spacing-control);
   padding-inline: var(--space-2);
   border-radius: var(--radius-sm);
+}
+
+.lp-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--spacing-control);
+  margin-bottom: var(--space-1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-0);
+  box-shadow: var(--elev-1);
 }
 
 .lp-frag-indent {
@@ -937,9 +958,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-2) var(--space-4);
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--line-1);
+}
+
+/* A label and its control wrap together. */
+.lp-split-tool {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .lp-split-article {

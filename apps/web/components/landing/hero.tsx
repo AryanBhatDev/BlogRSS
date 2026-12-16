@@ -22,7 +22,8 @@ export function Hero() {
           </a>
         </div>
         <p className="lp-fact" data-enter="2">
-          Free · RSS, Atom and JSON Feed · OPML import and export
+          <span>Free</span> · <span>RSS, Atom and JSON Feed</span> ·{" "}
+          <span>OPML import and export</span>
         </p>
       </div>
       <div className="lp-wrap-wide" data-enter="3">

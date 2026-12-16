@@ -108,30 +108,34 @@ export function ReadingSplit() {
       </ul>
       <div className="lp-split-view">
         <div className="lp-split-tools">
-          <span id={sizeLabel} className="text-text-3 text-xs">
-            Text size
-          </span>
-          <Segmented
-            labelledBy={sizeLabel}
-            value={size}
-            options={SIZES}
-            onChange={(v) => {
-              take();
-              setSize(v);
-            }}
-          />
-          <span id={fontLabel} className="text-text-3 ml-2 text-xs">
-            Font
-          </span>
-          <Segmented
-            labelledBy={fontLabel}
-            value={font}
-            options={FONTS}
-            onChange={(v) => {
-              take();
-              setFont(v);
-            }}
-          />
+          <div className="lp-split-tool">
+            <span id={sizeLabel} className="text-text-3 text-xs">
+              Text size
+            </span>
+            <Segmented
+              labelledBy={sizeLabel}
+              value={size}
+              options={SIZES}
+              onChange={(v) => {
+                take();
+                setSize(v);
+              }}
+            />
+          </div>
+          <div className="lp-split-tool">
+            <span id={fontLabel} className="text-text-3 text-xs">
+              Font
+            </span>
+            <Segmented
+              labelledBy={fontLabel}
+              value={font}
+              options={FONTS}
+              onChange={(v) => {
+                take();
+                setFont(v);
+              }}
+            />
+          </div>
         </div>
         {current && (
           <article
