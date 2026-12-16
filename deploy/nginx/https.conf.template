@@ -1,0 +1,48 @@
+# HTTPS with the Let's Encrypt certificate for ${DOMAIN} (the default,
+# NGINX_CONF=https). Port 80 only serves the ACME challenge and the
+# healthcheck, and redirects everything else to HTTPS.
+# The nginx image fills in ${DOMAIN} when the container starts.
+
+include /etc/nginx/blogrss/common.conf;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAIN};
+
+    # certbot renew (webroot) answers the challenge from here.
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    # The container healthcheck (wget http://127.0.0.1/healthz).
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${DOMAIN};
+
+    ssl_certificate /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    include /etc/nginx/blogrss/security-headers.conf;
+
+    include /etc/nginx/blogrss/locations.conf;
+}

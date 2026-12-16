@@ -1,0 +1,100 @@
+# Production stack for BlogRSS on one EC2 instance. The database is Neon
+# (DATABASE_URL), so nothing here stores data except the TLS certificates on
+# the host.
+#
+# On the server this file is /opt/blogrss/docker-compose.yml, next to the
+# nginx/ folder and the root-only .env (see .env.prod.example). The deploy
+# workflow sets IMAGE_TAG in .env and runs `docker compose pull && up -d`.
+name: blogrss
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  api:
+    image: ${ECR_REGISTRY:?set ECR_REGISTRY in .env}/blogrss-api:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      # Neon's pooled connection string, for the app.
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+      # Neon's direct connection string, for goose on startup.
+      DATABASE_URL_UNPOOLED: ${DATABASE_URL_UNPOOLED:-}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      # nginx's fixed address below: only its X-Forwarded-For is believed.
+      TRUSTED_PROXIES: 172.30.0.10
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/v1/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      # Migrations run first, against a Neon compute that may be waking up.
+      start_period: 90s
+    networks:
+      app:
+    logging: *logging
+
+  web:
+    image: ${ECR_REGISTRY}/blogrss-web:${IMAGE_TAG}
+    restart: unless-stopped
+    environment:
+      # Server-side calls from Next to the API (lib/api/server.ts).
+      API_ORIGIN: http://api:8080
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      app:
+    logging: *logging
+
+  nginx:
+    image: nginx:1.30-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      # https (the default) once the certificate exists; NGINX_CONF=http before.
+      - ./nginx/${NGINX_CONF:-https}.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx/common.conf:/etc/nginx/blogrss/common.conf:ro
+      - ./nginx/locations.conf:/etc/nginx/blogrss/locations.conf:ro
+      - ./nginx/security-headers.conf:/etc/nginx/blogrss/security-headers.conf:ro
+      - ./certbot-www:/var/www/certbot:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      app:
+        ipv4_address: 172.30.0.10
+    logging: *logging
+
+networks:
+  app:
+    ipam:
+      config:
+        # Fixed so the API can name nginx in TRUSTED_PROXIES. Doesn't overlap
+        # the default VPC (172.31.0.0/16).
+        - subnet: 172.30.0.0/24

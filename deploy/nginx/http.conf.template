@@ -1,0 +1,27 @@
+# Plain HTTP, for the first start before the Let's Encrypt certificate exists
+# (NGINX_CONF=http in .env). Serves the ACME challenge and the app on port 80.
+# Sign-in won't work here: session cookies are Secure. Switch to
+# https.conf.template (NGINX_CONF=https) once the certificate is issued.
+# The nginx image fills in ${DOMAIN} when the container starts.
+
+include /etc/nginx/blogrss/common.conf;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAIN};
+
+    include /etc/nginx/blogrss/security-headers.conf;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    include /etc/nginx/blogrss/locations.conf;
+}
