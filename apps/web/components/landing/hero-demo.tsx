@@ -126,7 +126,11 @@ export function HeroDemo() {
           onClick={() => setPaused((p) => !p)}
         >
           {paused ? <PlayGlyph /> : <PauseGlyph />}
-          <span>{paused ? "Play demo" : "Pause demo"}</span>
+          {/* Both labels hold the width, so the button doesn't resize under the finger. */}
+          <span className="lp-demo-pause-label">
+            <span data-off={!paused || undefined}>Play demo</span>
+            <span data-off={paused || undefined}>Pause demo</span>
+          </span>
         </button>
       )}
     </div>

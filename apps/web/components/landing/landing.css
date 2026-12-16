@@ -467,6 +467,19 @@
   }
 }
 
+.lp-demo-pause-label {
+  display: grid;
+}
+
+.lp-demo-pause-label > span {
+  grid-area: 1 / 1;
+}
+
+/* The other label keeps its room but isn't seen or read. */
+.lp-demo-pause-label > [data-off] {
+  visibility: hidden;
+}
+
 .lp-demo-pause:active {
   scale: var(--press-scale);
 }
