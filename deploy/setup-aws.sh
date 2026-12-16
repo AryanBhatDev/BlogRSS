@@ -436,7 +436,7 @@ pause
 
 # ── 7 ─────────────────────────────────────────────────────────────────────
 stage "Deploy role for GitHub Actions"
-say "Assumable only by .github/workflows/deploy.yml on master in $GH_REPO. It may push the two"
+say "Assumable only by GitHub Actions on master in $GH_REPO. It may push the two"
 say "ECR repositories and send commands to $EC2_INSTANCE_ID, nothing else."
 deploy_role=blogrss-github-deploy
 if aws iam get-role --role-name "$deploy_role" > /dev/null 2>&1; then

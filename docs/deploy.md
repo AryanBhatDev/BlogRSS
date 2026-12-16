@@ -101,9 +101,8 @@ creates anything and never deletes anything. The steps it walks through:
    The wizard waits until the SSM agent reports in.
 6. **Elastic IP**, tagged `Name=blogrss`, attached to the instance.
 7. **Deploy role** `blogrss-github-deploy` for GitHub Actions. Its trust policy
-   (`deploy/aws/github-oidc-trust-policy.json`) accepts only
-   `.github/workflows/deploy.yml` running on `master` of
-   `AryanBhatDev/BlogRssBackend`. Its permissions
+   (`deploy/aws/github-oidc-trust-policy.json`) accepts only GitHub Actions
+   workflows running on `master` of `AryanBhatDev/BlogRssBackend`. Its permissions
    (`deploy/aws/github-deploy-role-policy.json`): push to the two ECR
    repositories, `ssm:SendCommand` on this instance with `AWS-RunShellScript`,
    and `ssm:GetCommandInvocation` (which AWS doesn't scope to a resource).
