@@ -184,6 +184,7 @@ for (const [size, use] of Object.entries(SIZES)) {
         await settle(page);
         await score(page, `${where} (${size})`);
       };
+      await visit("landing", "/");
       await visit("login", "/login");
       await visit("register", "/register");
 

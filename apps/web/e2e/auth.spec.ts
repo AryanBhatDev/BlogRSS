@@ -57,12 +57,13 @@ test("a visitor registers, signs out and logs back in", async ({ page, expectAcc
   await expect(page).toHaveURL(/\/login/);
   await expectAccessible(page);
 
-  // Back goes to an earlier signed-in page, which now asks for a login.
+  // Back goes to the river's address, which signed out is the landing page.
   await page.goBack();
-  await expect(page).toHaveURL(/\/login\?next=%2F$/);
+  await expect(page).toHaveURL("/");
   await expect(settingsLink(page)).toHaveCount(0);
-  await openSignedOut(page, "/");
-  await expect(page).toHaveURL(/\/login\?next=%2F$/);
+  await expect(page.getByRole("heading", { level: 1, name: /A feed reader/ })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "Log in" }).first().click();
+  await expect(page).toHaveURL("/login");
 
   await logIn(page, reader);
   await expect(page).toHaveURL("/");
@@ -78,10 +79,11 @@ test("an app page opened without a session goes to login and comes back after it
   await signedIn(page, reader);
   await page.context().clearCookies();
 
-  await openSignedOut(page, "/?from=bookmark");
-  await expect(page).toHaveURL(/\/login\?next=%2F%3Ffrom%3Dbookmark$/);
+  // (/ itself is the landing page for a visitor with no session.)
+  await openSignedOut(page, "/saved?from=bookmark");
+  await expect(page).toHaveURL(/\/login\?next=%2Fsaved%3Ffrom%3Dbookmark$/);
   await logIn(page, reader);
-  await expect(page).toHaveURL("/?from=bookmark");
+  await expect(page).toHaveURL("/saved?from=bookmark");
   await signedIn(page, reader);
 });
 
@@ -116,18 +118,18 @@ test("a page still open when the session is lost doesn't take over from the page
 }) => {
   const answerRenewal = await loseSession(page);
 
-  // The reader opens a bookmark, and it's slow to answer. Meanwhile the old
+  // The reader opens a bookmark (an app page: / would be the landing page), and it's slow to answer. Meanwhile the old
   // page finds out that the session is gone.
   let answerBookmark = () => {};
   const bookmark = new Promise<void>((resolve) => {
     answerBookmark = resolve;
   });
-  await page.route("/?from=bookmark", async (route) => {
+  await page.route("/saved?from=bookmark", async (route) => {
     await bookmark;
     await route.continue();
   });
-  const asked = page.waitForRequest("/?from=bookmark");
-  const opening = page.goto("/?from=bookmark").catch(() => null);
+  const asked = page.waitForRequest("/saved?from=bookmark");
+  const opening = page.goto("/saved?from=bookmark").catch(() => null);
   await asked;
   const turnedDown = page.waitForResponse("**/api/v1/auth/refresh");
   answerRenewal();
@@ -136,7 +138,7 @@ test("a page still open when the session is lost doesn't take over from the page
   await page.waitForTimeout(500);
   answerBookmark();
   await opening;
-  await expect(page).toHaveURL(/\/login\?next=%2F%3Ffrom%3Dbookmark$/);
+  await expect(page).toHaveURL(/\/login\?next=%2Fsaved%3Ffrom%3Dbookmark$/);
 });
 
 test("a page still open when the session is lost goes to login if the page being opened never comes", async ({
@@ -224,8 +226,10 @@ test("signing out while the API can't be reached still signs out on this device"
   await expect(page).toHaveURL(/\/login/);
   const names = (await page.context().cookies()).map((c) => c.name);
   expect(names.filter((n) => n.startsWith("blogrss_") && n !== "blogrss_prefs")).toEqual([]);
+  // Nothing left to renew: / is the landing page.
   await page.goto("/");
-  await expect(page).toHaveURL(/\/login\?next=%2F$/);
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { level: 1, name: /A feed reader/ })).toBeVisible();
 });
 
 test("register and login show the API's errors next to the form", async ({ page }) => {

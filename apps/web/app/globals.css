@@ -304,6 +304,11 @@
   --text-body-m: 0.9375rem;
   --text-body-m--line-height: 1.5rem;
   --heading-gap: var(--space-10);
+  --container-title: 760px;
+  --container-lead: 560px;
+  /* The hero's product frame: portrait on phones, the shell at real size above. */
+  --frame-phone: 560px;
+  --frame-desktop: 640px;
 }
 
 @media (min-width: 768px) {
