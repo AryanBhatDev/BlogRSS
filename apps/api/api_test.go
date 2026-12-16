@@ -519,6 +519,9 @@ func TestReader(t *testing.T) {
 	if sub.Feed.Url != site.URL+"/rss.xml" || sub.Title != "Test Blog" || sub.UnreadCount != 3 || !isFeedColor(sub.Color) {
 		t.Fatalf("subscription = %+v", sub)
 	}
+	if sub.Feed.LastSucceededAt == nil {
+		t.Fatalf("a feed fetched on subscribing has no lastSucceededAt: %+v", sub.Feed)
+	}
 	expectStatus(t, "subscribe again", c.do("POST", "/subscriptions", map[string]string{"url": site.URL + "/rss.xml"}, &sub), 201)
 	expectStatus(t, "not a feed", c.do("POST", "/subscriptions", map[string]string{"url": site.URL + "/nothing"}, nil), 422)
 
@@ -618,6 +621,14 @@ func TestReader(t *testing.T) {
 
 	expectStatus(t, "unsubscribe", c.do("DELETE", "/subscriptions/"+sub.ID.String(), nil, nil), 204)
 	expectStatus(t, "saved post survives unsubscribing", c.do("GET", "/posts/"+first.String(), nil, &post), 200)
+	// With no subscription to name it, the post carries its feed's own title.
+	if post.FeedTitle != "Test Blog" {
+		t.Errorf("unfollowed post's feedTitle = %q, want Test Blog", post.FeedTitle)
+	}
+	expectStatus(t, "saved after unsubscribing", c.do("GET", "/posts?saved=true", nil, &page), 200)
+	if len(page.Items) != 1 || page.Items[0].FeedTitle != "Test Blog" {
+		t.Errorf("unfollowed saved posts = %+v, want feedTitle Test Blog", page.Items)
+	}
 
 	var imported OPMLImportResult
 	expectStatus(t, "import OPML", c.do("POST", "/opml", string(opml), &imported), 200)

@@ -27,8 +27,9 @@ WHERE (posts.title, posts.url, posts.summary, posts.content, posts.image_url, po
 SELECT
     p.id, p.feed_id, p.title, p.url, p.author, p.summary, p.image_url,
     p.categories, p.published_at, p.sort_at,
-    ps.read_at, ps.saved_at
+    f.name AS feed_title, ps.read_at, ps.saved_at
 FROM posts p
+JOIN feeds f ON f.id = p.feed_id
 LEFT JOIN subscriptions s ON s.feed_id = p.feed_id AND s.user_id = sqlc.arg(user_id)
 LEFT JOIN post_states ps ON ps.post_id = p.id AND ps.user_id = sqlc.arg(user_id)
 WHERE (s.id IS NOT NULL OR ps.saved_at IS NOT NULL)
@@ -43,8 +44,9 @@ ORDER BY p.sort_at DESC, p.id DESC
 LIMIT sqlc.arg(page_size);
 
 -- name: GetPostForUser :one
-SELECT sqlc.embed(p), ps.read_at, ps.saved_at
+SELECT sqlc.embed(p), f.name AS feed_title, ps.read_at, ps.saved_at
 FROM posts p
+JOIN feeds f ON f.id = p.feed_id
 LEFT JOIN subscriptions s ON s.feed_id = p.feed_id AND s.user_id = sqlc.arg(user_id)
 LEFT JOIN post_states ps ON ps.post_id = p.id AND ps.user_id = sqlc.arg(user_id)
 WHERE p.id = sqlc.arg(id) AND (s.id IS NOT NULL OR ps.saved_at IS NOT NULL);

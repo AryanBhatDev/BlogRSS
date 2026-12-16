@@ -15,8 +15,9 @@ import (
 )
 
 const getPostForUser = `-- name: GetPostForUser :one
-SELECT p.id, p.created_at, p.updated_at, p.title, p.summary, p.published_at, p.url, p.feed_id, p.guid, p.author, p.content, p.image_url, p.categories, p.enclosures, p.first_seen_at, p.sort_at, p.full_content, p.full_content_fetched_at, p.search, ps.read_at, ps.saved_at
+SELECT p.id, p.created_at, p.updated_at, p.title, p.summary, p.published_at, p.url, p.feed_id, p.guid, p.author, p.content, p.image_url, p.categories, p.enclosures, p.first_seen_at, p.sort_at, p.full_content, p.full_content_fetched_at, p.search, f.name AS feed_title, ps.read_at, ps.saved_at
 FROM posts p
+JOIN feeds f ON f.id = p.feed_id
 LEFT JOIN subscriptions s ON s.feed_id = p.feed_id AND s.user_id = $1
 LEFT JOIN post_states ps ON ps.post_id = p.id AND ps.user_id = $1
 WHERE p.id = $2 AND (s.id IS NOT NULL OR ps.saved_at IS NOT NULL)
@@ -28,9 +29,10 @@ type GetPostForUserParams struct {
 }
 
 type GetPostForUserRow struct {
-	Post    Post
-	ReadAt  sql.NullTime
-	SavedAt sql.NullTime
+	Post      Post
+	FeedTitle string
+	ReadAt    sql.NullTime
+	SavedAt   sql.NullTime
 }
 
 func (q *Queries) GetPostForUser(ctx context.Context, arg GetPostForUserParams) (GetPostForUserRow, error) {
@@ -56,6 +58,7 @@ func (q *Queries) GetPostForUser(ctx context.Context, arg GetPostForUserParams) 
 		&i.Post.FullContent,
 		&i.Post.FullContentFetchedAt,
 		&i.Post.Search,
+		&i.FeedTitle,
 		&i.ReadAt,
 		&i.SavedAt,
 	)
@@ -66,8 +69,9 @@ const listPosts = `-- name: ListPosts :many
 SELECT
     p.id, p.feed_id, p.title, p.url, p.author, p.summary, p.image_url,
     p.categories, p.published_at, p.sort_at,
-    ps.read_at, ps.saved_at
+    f.name AS feed_title, ps.read_at, ps.saved_at
 FROM posts p
+JOIN feeds f ON f.id = p.feed_id
 LEFT JOIN subscriptions s ON s.feed_id = p.feed_id AND s.user_id = $1
 LEFT JOIN post_states ps ON ps.post_id = p.id AND ps.user_id = $1
 WHERE (s.id IS NOT NULL OR ps.saved_at IS NOT NULL)
@@ -105,6 +109,7 @@ type ListPostsRow struct {
 	Categories  []string
 	PublishedAt sql.NullTime
 	SortAt      sql.NullTime
+	FeedTitle   string
 	ReadAt      sql.NullTime
 	SavedAt     sql.NullTime
 }
@@ -141,6 +146,7 @@ func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]ListPos
 			pq.Array(&i.Categories),
 			&i.PublishedAt,
 			&i.SortAt,
+			&i.FeedTitle,
 			&i.ReadAt,
 			&i.SavedAt,
 		); err != nil {
