@@ -27,7 +27,7 @@ A **reader**. Users subscribe to blogs through their RSS, Atom or JSON feeds and
 6. The frontend app screens.
 7. **Last:** the landing page, built with Rive.
 
-CI/CD and deployment come after the product is built.
+CI/CD and deployment come after the product is built; see [docs/deploy.md](deploy.md).
 
 ## Feeds
 
@@ -89,7 +89,7 @@ CI/CD and deployment come after the product is built.
 ## Development and hosting
 
 - Development: Postgres 17 in Docker (`docker-compose.yml`); Go runs natively. `.env.example` files are committed; `.env` never is.
-- Production (later): AWS, one `t4g.small` in `ap-southeast-1` running Docker Compose with nginx, web and api. Neon Postgres in the same region.
-  - One origin: nginx sends `/api/*` to Go and everything else to Next.
-  - HTTPS via Let's Encrypt, once there is a domain (none yet).
-  - GitHub Actions builds images, pushes them to GHCR and deploys over SSH. Secrets live in a root-only `.env` on the server.
+- Production: AWS, one `t3.small` running Docker Compose with nginx, web and api, and Neon Postgres in the same region. The full guide, from a fresh AWS account to a live site, is [docs/deploy.md](deploy.md).
+  - One origin: nginx sends `/api/*` to Go and everything else to Next. nginx appends `X-Forwarded-For`, and the compose network's subnet is in `TRUSTED_PROXIES`, so the API sees the real client IP.
+  - HTTPS via Let's Encrypt (certbot on the host, webroot through nginx).
+  - GitHub Actions runs CI, builds images, pushes them to ECR through GitHub OIDC and deploys through SSM Run Command. Secrets live in a root-only `.env` on the server.
