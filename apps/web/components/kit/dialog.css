@@ -39,7 +39,7 @@
     flex-direction: column-reverse;
   }
   .kit-dialog-actions > .kit-button {
-    height: 40px;
+    height: var(--spacing-control-lg);
   }
 }
 
@@ -84,8 +84,8 @@
 /* Opened from the keyboard: a short fade only. */
 .kit-dialog-overlay[data-keyboard],
 .kit-dialog[data-keyboard] {
-  transition: opacity 100ms var(--ease-out);
-  animation-duration: 100ms;
+  transition: opacity var(--dur-fade) var(--ease-out);
+  animation-duration: var(--dur-fade);
 }
 
 /* It only fades, so it closes in place: without a transition it would jump. */

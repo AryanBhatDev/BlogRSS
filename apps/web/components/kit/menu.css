@@ -9,17 +9,17 @@
 }
 
 .kit-menu {
-  min-width: 200px;
-  max-width: min(320px, 100vw - 16px);
+  min-width: var(--container-menu-min);
+  max-width: min(var(--container-menu), 100vw - var(--space-4));
   max-height: var(--radix-dropdown-menu-content-available-height);
-  padding: 4px;
+  padding: var(--space-1);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .kit-popover {
-  max-width: 360px;
-  padding: 12px;
+  max-width: var(--container-popover);
+  padding: var(--space-3);
   transform-origin: var(--radix-popover-content-transform-origin);
 }
 
@@ -51,8 +51,8 @@
 /* Opened from the keyboard: a short fade only. */
 .kit-menu[data-keyboard],
 .kit-popover[data-keyboard] {
-  transition: opacity 100ms var(--ease-out);
-  animation-duration: 100ms;
+  transition: opacity var(--dur-fade) var(--ease-out);
+  animation-duration: var(--dur-fade);
 }
 
 /* It only fades, so it closes in place: without a transition it would jump. */
@@ -64,9 +64,9 @@
 .kit-menu-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding-inline: 8px;
+  gap: var(--space-2);
+  height: var(--spacing-control);
+  padding-inline: var(--space-2);
   border-radius: var(--radius-sm);
   color: var(--text-1);
   font-size: var(--text-sm);
@@ -86,12 +86,12 @@
 
 @media (pointer: coarse) {
   .kit-menu-item {
-    height: 44px;
+    height: var(--spacing-hit);
   }
 }
 
 .kit-menu-label {
-  padding: 6px 8px;
+  padding: var(--space-1-5) var(--space-2);
   color: var(--text-3);
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
@@ -100,8 +100,8 @@
 }
 
 .kit-menu-check {
-  width: 16px;
-  height: 16px;
+  width: var(--spacing-icon);
+  height: var(--spacing-icon);
   flex-shrink: 0;
   fill: none;
   stroke: currentColor;
@@ -112,7 +112,7 @@
 
 .kit-menu-separator {
   height: 1px;
-  margin: 4px -4px;
+  margin: var(--space-1) calc(-1 * var(--space-1));
   background-color: var(--line-1);
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import type { LoginRequest, RegisterRequest } from "@repo/api-types/requests";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { Button, type ButtonState } from "@/components/kit/button";
@@ -53,11 +54,12 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
 
   async function send(form: FormData) {
     if (state !== "idle") return;
-    const body: Record<string, string> = {
+    const login: LoginRequest = {
       email: String(form.get("email") ?? ""),
       password: String(form.get("password") ?? ""),
     };
-    if (mode === "register") body.name = String(form.get("name") ?? "");
+    const body: LoginRequest | RegisterRequest =
+      mode === "register" ? { ...login, name: String(form.get("name") ?? "") } : login;
 
     setState("pending");
     setError(null);

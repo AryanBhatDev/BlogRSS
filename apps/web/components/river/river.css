@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 64px;
+  min-height: var(--space-16);
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--line-1);
 }
@@ -44,15 +44,15 @@
   display: grid;
   place-items: center;
   align-self: flex-start;
-  width: 16px;
+  width: var(--spacing-icon);
   height: 20px;
   flex-shrink: 0;
 }
 
 .river-row[data-unread] .river-unread::before {
   content: "";
-  width: 6px;
-  height: 6px;
+  width: var(--spacing-dot);
+  height: var(--spacing-dot);
   border-radius: var(--radius-full);
   background-color: var(--text-2);
 }
@@ -118,7 +118,7 @@
   justify-content: center;
   height: 0;
   /* Rests below the first row's title, so the title stays readable. */
-  margin-block: 36px -36px;
+  margin-block: var(--spacing-row-dense) calc(-1 * var(--spacing-row-dense));
 }
 
 .river-new-pill {
@@ -126,7 +126,7 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  height: 28px;
+  height: var(--spacing-control-sm);
   padding-inline: var(--space-3);
   border-radius: var(--radius-full);
   background-color: var(--bg-3);
@@ -146,7 +146,7 @@
 @starting-style {
   .river-new-pill {
     opacity: 0;
-    translate: 0 -4px;
+    translate: 0 calc(-1 * var(--space-1));
   }
 }
 
@@ -154,7 +154,7 @@
 .river-new-pill::before {
   content: "";
   position: absolute;
-  inset: -8px 0;
+  inset: calc(-1 * var(--space-2)) 0;
 }
 
 @media (hover: hover) and (pointer: fine) {

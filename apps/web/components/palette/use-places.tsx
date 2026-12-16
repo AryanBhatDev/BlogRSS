@@ -13,6 +13,7 @@ import {
 import { match, type Ranges } from "@/lib/palette/match";
 import { useFolders } from "@/lib/queries/folders";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
+import { feedHref, folderHref } from "@/lib/views";
 
 /** Somewhere the palette can go. */
 export interface Place {
@@ -44,10 +45,10 @@ const VIEWS: Place[] = [
  */
 export function usePlaces(query: string): PlaceGroup[] {
   const folders =
-    useFolders((all) => all.map(({ id, name }) => ({ name, href: `/folders/${id}` }))) ?? [];
+    useFolders((all) => all.map(({ id, name }) => ({ name, href: folderHref(id) }))) ?? [];
   const feeds =
     useSubscriptions((subs) =>
-      subs.map(({ title, color, feed }) => ({ name: title, href: `/feeds/${feed.id}`, color })),
+      subs.map(({ title, color, feed }) => ({ name: title, href: feedHref(feed.id), color })),
     ) ?? [];
 
   return [

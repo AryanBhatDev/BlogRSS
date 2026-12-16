@@ -7,7 +7,14 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { fetchPosts, LATEST_POSTS_KEY, type Pages, postsQuery, type RiverFilter } from "./posts";
+import {
+  fetchPosts,
+  LATEST_POSTS_KEY,
+  mapPosts,
+  type Pages,
+  postsQuery,
+  type RiverFilter,
+} from "./posts";
 import { SUBSCRIPTIONS_KEY } from "./subscriptions";
 
 /** How often an open river looks for new posts. The e2e build shortens it. */
@@ -46,13 +53,6 @@ function latestQuery(filter: RiverFilter, client: QueryClient) {
   });
 }
 
-function mapPosts(river: Pages, change: (post: PostSummary) => PostSummary): Pages {
-  return {
-    ...river,
-    pages: river.pages.map((page) => ({ ...page, items: page.items.map(change) })),
-  };
-}
-
 function refresh(river: Pages, before: Pages | undefined, latest: PostPage): Pages {
   const unchangedHere = new Set(before?.pages.flatMap((p) => p.items));
   const fresh = new Map(latest.items.map((p) => [p.id, p]));
@@ -62,17 +62,33 @@ function refresh(river: Pages, before: Pages | undefined, latest: PostPage): Pag
 const sortTime = (post: PostSummary) => Date.parse(post.sortAt);
 
 /**
+ * What finding new posts needs to know about a river: the posts it lists,
+ * and how far down it has loaded (the sort time of its last post when there
+ * are more pages, else -Infinity).
+ */
+interface Listed {
+  ids: string[];
+  end: number;
+}
+
+function listed(river: Pages): Listed {
+  const posts = river.pages.flatMap((p) => p.items);
+  const hasMore = river.pages.at(-1)?.nextCursor != null;
+  const last = posts.at(-1);
+  return {
+    ids: posts.map((p) => p.id),
+    end: hasMore && last ? sortTime(last) : Number.NEGATIVE_INFINITY,
+  };
+}
+
+/**
  * The latest posts the river doesn't list. A blog can be checked hours after
  * it publishes, so a new post may belong below ones already listed. Posts
  * past the last loaded page aren't new; scrolling will reach them.
  */
-function findNew(latest: PostPage, river: Pages): PostSummary[] {
-  const listed = river.pages.flatMap((p) => p.items);
-  const ids = new Set(listed.map((p) => p.id));
-  const hasMore = river.pages.at(-1)?.nextCursor != null;
-  const last = listed.at(-1);
-  const end = hasMore && last ? sortTime(last) : Number.NEGATIVE_INFINITY;
-  return latest.items.filter((p) => !ids.has(p.id) && sortTime(p) > end);
+function findNew(latest: PostPage, river: Listed): PostSummary[] {
+  const ids = new Set(river.ids);
+  return latest.items.filter((p) => !ids.has(p.id) && sortTime(p) > river.end);
 }
 
 /** Whether there may be more new posts than the latest page could hold. */
@@ -103,7 +119,9 @@ function insert(river: Pages, latest: PostPage, added: PostSummary[]): Pages {
 /** New posts found since the river loaded, held until `show` inserts them. */
 export function useNewPosts(filter: RiverFilter) {
   const client = useQueryClient();
-  const river = useInfiniteQuery({ ...postsQuery(filter), select: (data: Pages) => data }).data;
+  // Only what findNew needs, so a change to a listed post's state (read,
+  // saved) doesn't re-render the pill.
+  const river = useInfiniteQuery({ ...postsQuery(filter), select: listed }).data;
   const latest = useQuery(latestQuery(filter, client)).data;
   // A post saved in another tab isn't a new post.
   const posts = river && latest && !filter.saved ? findNew(latest, river) : [];
@@ -115,7 +133,7 @@ export function useNewPosts(filter: RiverFilter) {
       if (!latest) return;
       client.setQueryData<Pages>(
         riverKey(filter),
-        (current) => current && insert(current, latest, findNew(latest, current)),
+        (current) => current && insert(current, latest, findNew(latest, listed(current))),
       );
       client.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
     },

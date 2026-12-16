@@ -10,3 +10,6 @@ RETURNING user_id;
 
 -- name: DeleteRefreshToken :exec
 DELETE FROM refresh_tokens WHERE token_hash = $1;
+
+-- name: DeleteExpiredRefreshTokens :execrows
+DELETE FROM refresh_tokens WHERE expires_at <= NOW();

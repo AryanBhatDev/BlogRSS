@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -187,9 +188,11 @@ func TestWritesNeedTheCSRFToken(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer resp.Body.Close()
-		var answer struct{ Error string }
-		if resp.StatusCode == 403 && (json.NewDecoder(resp.Body).Decode(&answer) != nil || answer.Error == "") {
-			t.Errorf("%s %s: 403 without an error message", method, path)
+		// The web app renews the session only on this 403, so it must be
+		// told apart from any other.
+		var answer struct{ Error, Code string }
+		if resp.StatusCode == 403 && (json.NewDecoder(resp.Body).Decode(&answer) != nil || answer.Error == "" || answer.Code != "csrf") {
+			t.Errorf("%s %s: 403 without an error message and the csrf code: %+v", method, path, answer)
 		}
 		return resp.StatusCode
 	}
@@ -278,6 +281,38 @@ func TestSignedOutSessionCannotRefresh(t *testing.T) {
 	u, _ := url.Parse(kept.base + "/auth/refresh")
 	kept.http.Jar.SetCookies(u, []*http.Cookie{{Name: refreshCookieName, Value: token.Value, Path: refreshCookiePath}})
 	expectStatus(t, "refresh after logout", kept.do("POST", "/auth/refresh", nil, nil), 401)
+}
+
+func TestExpiredSessionsAreDeleted(t *testing.T) {
+	srv, db := newTestAPI(t)
+	for _, email := range []string{"ada@example.com", "grace@example.com"} {
+		c := newClient(t, srv)
+		expectStatus(t, "register "+email, c.do("POST", "/auth/register",
+			map[string]string{"name": "Someone", "email": email, "password": "correct horse"}, nil), 201)
+	}
+	if _, err := db.Exec(`UPDATE refresh_tokens SET expires_at = NOW() - interval '1 second'
+		WHERE user_id = (SELECT id FROM users WHERE email = 'ada@example.com')`); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := deleteExpiredSessions(context.Background(), database.New(db)); err != nil {
+		t.Fatal(err)
+	}
+
+	var left []string
+	rows, err := db.Query("SELECT u.email FROM refresh_tokens r JOIN users u ON u.id = r.user_id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var email string
+		rows.Scan(&email)
+		left = append(left, email)
+	}
+	if len(left) != 1 || left[0] != "grace@example.com" {
+		t.Errorf("sessions left: %v, want only grace's live one", left)
+	}
 }
 
 // sessionCookies sends a request with the given refresh cookie (if any) and
@@ -592,6 +627,37 @@ func TestReader(t *testing.T) {
 	expectStatus(t, "list subscriptions", c.do("GET", "/subscriptions", nil, &subs), 200)
 	if len(subs) != 1 || subs[0].Title != "My blog" {
 		t.Fatalf("after import = %+v", subs)
+	}
+}
+
+// Posts that arrived after the reader last looked (held behind the "N new
+// posts" pill) stay unread when they mark everything read.
+func TestMarkReadStopsAtTheNewestPostSeen(t *testing.T) {
+	srv, _ := newTestAPI(t)
+	site := feedSite(t)
+	c := newClient(t, srv)
+	expectStatus(t, "register", c.do("POST", "/auth/register",
+		map[string]string{"name": "Ada", "email": "ada@example.com", "password": "correct horse"}, nil), 201)
+	var sub Subscription
+	expectStatus(t, "subscribe", c.do("POST", "/subscriptions", map[string]string{"url": site.URL}, &sub), 201)
+
+	var page PostPage
+	expectStatus(t, "posts", c.do("GET", "/posts", nil, &page), 200)
+	if len(page.Items) != 3 {
+		t.Fatalf("posts = %d, want 3", len(page.Items))
+	}
+	// The reader has seen the second and third; the newest is behind the pill.
+	seen := page.Items[1].SortAt
+
+	var marked MarkReadResult
+	expectStatus(t, "mark read up to the newest seen", c.do("POST", "/posts/mark-read",
+		map[string]any{"upTo": seen}, &marked), 200)
+	if marked.Marked != 2 {
+		t.Errorf("marked = %d, want 2", marked.Marked)
+	}
+	expectStatus(t, "unread", c.do("GET", "/posts?unread=true", nil, &page), 200)
+	if len(page.Items) != 1 || page.Items[0].Title != "Gardening with goroutines" {
+		t.Errorf("unread after marking = %+v, want only the newest", page.Items)
 	}
 }
 

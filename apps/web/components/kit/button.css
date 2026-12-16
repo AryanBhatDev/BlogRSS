@@ -7,8 +7,8 @@
   font-weight: 510;
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);
-  height: 32px;
-  padding-inline: 12px;
+  height: var(--spacing-control);
+  padding-inline: var(--space-3);
   cursor: pointer;
   user-select: none;
   transition:
@@ -19,8 +19,8 @@
 }
 
 .kit-button[data-size="lg"] {
-  height: 40px;
-  padding-inline: 16px;
+  height: var(--spacing-control-lg);
+  padding-inline: var(--space-4);
   font-size: var(--text-lg);
   line-height: var(--text-lg--line-height);
 }
@@ -31,14 +31,14 @@
 }
 
 .kit-button[data-variant="secondary"] {
-  background-color: light-dark(#ffffff, color-mix(in oklab, #ffffff 5%, transparent));
+  background-color: var(--bg-control);
   color: var(--text-1);
   box-shadow: var(--elev-1);
 }
 
 .kit-button[data-variant="danger"] {
   background-color: var(--danger-solid);
-  color: #ffffff;
+  color: var(--on-solid);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -97,15 +97,15 @@
 
 .kit-button-spinner,
 .kit-button-check {
-  width: 14px;
-  height: 14px;
+  width: var(--spacing-icon-sm);
+  height: var(--spacing-icon-sm);
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0;
-  transition: opacity 120ms var(--ease-out);
+  transition: opacity var(--dur-hover) var(--ease-out);
 }
 
 /* Paused, not removed, so it fades out from the angle it had reached. */
@@ -126,7 +126,7 @@
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
   /* Stays drawn while the tick fades out. */
-  transition: stroke-dashoffset 0s 120ms;
+  transition: stroke-dashoffset 0s var(--dur-hover);
 }
 
 .kit-button[data-state="success"] .kit-button-check {
@@ -171,6 +171,6 @@
   .kit-button::before {
     content: "";
     position: absolute;
-    inset: min(0px, calc((100% - 44px) / 2));
+    inset: min(0px, calc((100% - var(--spacing-hit)) / 2));
   }
 }

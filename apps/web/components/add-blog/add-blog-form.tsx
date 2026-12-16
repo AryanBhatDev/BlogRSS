@@ -1,18 +1,20 @@
 "use client";
 
 import type { Subscription } from "@repo/api-types";
+import type { SubscribeRequest } from "@repo/api-types/requests";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/kit/button";
 import { DialogActions } from "@/components/kit/dialog";
 import { Field, SelectField } from "@/components/kit/field";
-import { setFolderOpen } from "@/components/shell/open-folders";
 import { api } from "@/lib/api/browser";
 import { errorMessage } from "@/lib/api/error-message";
+import { setFolderOpen } from "@/lib/open-folders";
 import { useFolders } from "@/lib/queries/folders";
 import { POSTS_KEY } from "@/lib/queries/posts";
 import { SUBSCRIPTIONS_KEY } from "@/lib/queries/subscriptions";
+import { feedHref } from "@/lib/views";
 import { closeAddBlog } from "./store";
 
 // Most sites answer well within this; past it, say why the reader is waiting.
@@ -53,8 +55,8 @@ export function AddBlogForm() {
         {
           url,
           title: String(form.get("title") ?? ""),
-          folderId: String(form.get("folderId") ?? "") || null,
-        },
+          folderId: String(form.get("folderId") ?? "") || undefined,
+        } satisfies SubscribeRequest,
         controller.signal,
       );
       // A collapsed folder would hide the blog the reader just added.
@@ -62,7 +64,7 @@ export function AddBlogForm() {
       const known = queryClient.getQueryData<Subscription[]>(SUBSCRIPTIONS_KEY);
       if (known?.some((s) => s.id === added.id)) {
         // Already followed: nothing new would appear here, so go to it.
-        router.push(`/feeds/${added.feed.id}`);
+        router.push(feedHref(added.feed.id));
       } else {
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY }),

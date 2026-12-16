@@ -11,6 +11,7 @@ import (
 
 	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
 	"github.com/AryanBhatDev/blogrss/apps/api/internal/feed"
+	"github.com/AryanBhatDev/blogrss/apps/api/internal/requests"
 	"github.com/go-chi/chi"
 	"github.com/google/uuid"
 )
@@ -32,12 +33,7 @@ func (apiCfg *apiConfig) handlerListSubscriptions(w http.ResponseWriter, r *http
 // URL or a website's. A feed nobody has added yet is discovered, validated
 // and saved with its posts first.
 func (apiCfg *apiConfig) handlerCreateSubscription(w http.ResponseWriter, r *http.Request, user database.User) {
-	type parameters struct {
-		Url      string     `json:"url"`
-		Title    string     `json:"title"`
-		FolderID *uuid.UUID `json:"folderId"`
-	}
-	params := parameters{}
+	params := requests.SubscribeRequest{}
 	if err := decodeJSON(r, &params); err != nil {
 		respondWithError(w, 400, err.Error())
 		return
@@ -159,12 +155,7 @@ func (apiCfg *apiConfig) handlerUpdateSubscription(w http.ResponseWriter, r *htt
 	if !ok {
 		return
 	}
-	type parameters struct {
-		Title    *string             `json:"title"`
-		Color    *string             `json:"color"`
-		FolderID optional[uuid.UUID] `json:"folderId"`
-	}
-	params := parameters{}
+	params := requests.UpdateSubscriptionRequest{}
 	if err := decodeJSON(r, &params); err != nil {
 		respondWithError(w, 400, err.Error())
 		return

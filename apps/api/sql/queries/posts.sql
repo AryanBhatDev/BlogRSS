@@ -62,14 +62,15 @@ ON CONFLICT (user_id, post_id) DO UPDATE
 SET saved_at = CASE WHEN sqlc.arg(saved)::bool THEN COALESCE(post_states.saved_at, NOW()) END;
 
 -- name: MarkPostsRead :execrows
--- Marks every unread post in scope as read: one feed, one folder, or all.
+-- Marks every unread post in scope as read: one feed, one folder, or all,
+-- up to up_to (the newest post the reader has seen) when it is given.
 INSERT INTO post_states (user_id, post_id, read_at)
 SELECT sqlc.arg(user_id), p.id, NOW()
 FROM posts p
 JOIN subscriptions s ON s.feed_id = p.feed_id AND s.user_id = sqlc.arg(user_id)
 WHERE (sqlc.narg(feed_id)::uuid IS NULL OR p.feed_id = sqlc.narg(feed_id))
   AND (sqlc.narg(folder_id)::uuid IS NULL OR s.folder_id = sqlc.narg(folder_id))
-  AND p.sort_at <= NOW()
+  AND p.sort_at <= LEAST(NOW(), COALESCE(sqlc.narg(up_to)::timestamptz, NOW()))
 ON CONFLICT (user_id, post_id) DO UPDATE
 SET read_at = NOW()
 WHERE post_states.read_at IS NULL;

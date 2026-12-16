@@ -1,4 +1,6 @@
-# Generates packages/api-types from the API's JSON response types (models.go).
+# Generates packages/api-types from the API's JSON types: responses
+# (models.go) and request bodies (internal/requests). Fields a request may
+# leave out are optional (`?`); in a response a missing value is null.
 packages:
   - path: "github.com/AryanBhatDev/blogrss/apps/api"
     output_path: "../../packages/api-types/src/index.ts"
@@ -10,4 +12,15 @@ packages:
       uuid.UUID: "string /* uuid */"
     frontmatter: |
       // Generated from apps/api/models.go by tygo. Do not edit by hand:
+      // run `pnpm types:generate` from the repository root.
+  - path: "github.com/AryanBhatDev/blogrss/apps/api/internal/requests"
+    output_path: "../../packages/api-types/src/requests.ts"
+    optional_type: "undefined"
+    include_files:
+      - "requests.go"
+    type_mappings:
+      time.Time: "string /* RFC 3339 */"
+      uuid.UUID: "string /* uuid */"
+    frontmatter: |
+      // Generated from apps/api/internal/requests by tygo. Do not edit by hand:
       // run `pnpm types:generate` from the repository root.

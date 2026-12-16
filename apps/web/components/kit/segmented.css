@@ -1,8 +1,8 @@
 /* DESIGN-DIRECTIONS.md 4.5. The selection doesn't slide: arrow keys move it. */
 .kit-segmented {
   display: inline-flex;
-  height: 32px;
-  padding: 2px;
+  height: var(--spacing-control);
+  padding: var(--space-0-5);
   border-radius: var(--radius-md);
   /* Dark --bg-well is the selected item's own colour, so the group goes darker. */
   background-color: light-dark(var(--bg-well), var(--bg-0));
@@ -13,7 +13,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  padding-inline: 12px;
+  padding-inline: var(--space-3);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);
@@ -43,12 +43,12 @@
 
 @media (pointer: coarse) {
   .kit-segmented-item {
-    min-width: 44px;
+    min-width: var(--spacing-hit);
   }
 
   .kit-segmented-item::before {
     content: "";
     position: absolute;
-    inset: -8px 0;
+    inset: calc(-1 * var(--space-2)) 0;
   }
 }

@@ -5,7 +5,7 @@ import { useId, useRef, useState } from "react";
 import { FeedChip } from "@/components/feed/feed-chip";
 import { FeedDot } from "@/components/feed/feed-dot";
 import { Segmented } from "@/components/kit/segmented";
-import "@/components/reading/article.css";
+import "@/components/kit/article.css";
 import { useLoopPlaying, useStepper } from "./use-loop";
 
 type Sample = {

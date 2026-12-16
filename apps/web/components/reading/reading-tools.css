@@ -39,7 +39,7 @@
 /* Grows the row to the 44px touch target (--hit). */
 @media (pointer: coarse) {
   .attachment-name {
-    min-width: 44px;
+    min-width: var(--spacing-hit);
     padding-block: var(--space-3);
   }
 }

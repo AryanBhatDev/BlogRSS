@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/subtle"
 	"fmt"
 	"math"
 	"net"
@@ -51,8 +52,14 @@ func requireCSRFToken(next http.Handler) http.Handler {
 		switch r.Method {
 		case "POST", "PUT", "PATCH", "DELETE":
 			cookie, err := r.Cookie(csrfCookieName)
-			if err != nil || cookie.Value == "" || r.Header.Get(csrfHeaderName) != cookie.Value {
-				respondWithError(w, 403, "CSRF token is missing or wrong")
+			if err != nil || cookie.Value == "" ||
+				subtle.ConstantTimeCompare([]byte(r.Header.Get(csrfHeaderName)), []byte(cookie.Value)) != 1 {
+				// The code tells the web app this 403 is the one a session
+				// renewal fixes, unlike any other.
+				respondWithJson(w, 403, struct {
+					Error string `json:"error"`
+					Code  string `json:"code"`
+				}{"CSRF token is missing or wrong", "csrf"})
 				return
 			}
 		}

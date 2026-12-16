@@ -41,21 +41,23 @@
     /* Its chevron stays in line with the icons above. */
     justify-items: start;
     width: var(--spacing-hit);
-    padding-left: 8px;
+    padding-left: var(--space-2);
   }
 
   .crumb-link {
-    margin: -12px -14px;
-    padding: 12px 14px;
+    /* 12px above and below a 20px line, 14px beside the shortest crumb: 44px. */
+    margin: calc(-1 * var(--space-3)) calc((var(--spacing-icon) - var(--spacing-hit)) / 2);
+    padding: var(--space-3) calc((var(--spacing-hit) - var(--spacing-icon)) / 2);
   }
 
   .manage-link {
-    margin-block: -14px;
-    padding-block: 14px;
+    /* Grows a 16px line to the 44px hit area. */
+    margin-block: calc((var(--spacing-icon) - var(--spacing-hit)) / 2);
+    padding-block: calc((var(--spacing-hit) - var(--spacing-icon)) / 2);
   }
 
   .crumbs {
-    gap: 12px;
+    gap: var(--space-3);
   }
 
   .subscriptions-heading {
@@ -179,7 +181,7 @@
     position: absolute;
     inset-block: 0;
     right: 100%;
-    width: 96px;
+    width: var(--space-24);
     background-color: var(--bg-0);
   }
 
@@ -192,15 +194,15 @@
   .shell-scrim[data-state="closed"] {
     opacity: 0;
     pointer-events: none;
-    transition: opacity 220ms var(--ease-drawer);
+    transition: opacity var(--dur-sheet-exit) var(--ease-drawer);
   }
 
   .shell-sidebar[data-state="closed"] {
     visibility: hidden;
     transform: translateX(-100%);
     transition:
-      transform 220ms var(--ease-drawer),
-      visibility 0s linear 220ms;
+      transform var(--dur-sheet-exit) var(--ease-drawer),
+      visibility 0s linear var(--dur-sheet-exit);
   }
 
   .shell-scrim[data-state="open"] {
@@ -220,15 +222,15 @@
 /* Reduced motion: it fades in place, the scrim with it, and nothing travels. */
 @media (max-width: 767.98px) and (prefers-reduced-motion: reduce) {
   .shell-scrim[data-state="closed"] {
-    transition: opacity 140ms var(--ease-out);
+    transition: opacity var(--dur-exit) var(--ease-out);
   }
 
   .shell-sidebar[data-state="closed"] {
     opacity: 0;
     transform: none;
     transition:
-      opacity 140ms var(--ease-out),
-      visibility 0s linear 140ms;
+      opacity var(--dur-exit) var(--ease-out),
+      visibility 0s linear var(--dur-exit);
   }
 
   .shell-scrim[data-state="open"],
@@ -317,10 +319,10 @@
 
   [data-sidebar="rail"] .shell-sidebar .nav-count {
     position: absolute;
-    top: 2px;
-    left: 24px;
-    width: 6px;
-    height: 6px;
+    top: var(--space-0-5);
+    left: var(--space-6);
+    width: var(--spacing-dot);
+    height: var(--spacing-dot);
     overflow: hidden;
     border-radius: var(--radius-full);
     opacity: 0;

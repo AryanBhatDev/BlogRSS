@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./requests": "./src/requests.ts",
     "./feed-colors": "./src/feed-colors.ts"
   },
   "scripts": {

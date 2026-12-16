@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
+	"github.com/AryanBhatDev/blogrss/apps/api/internal/requests"
 	"github.com/google/uuid"
 	"github.com/lib/pq"
 )
@@ -73,10 +74,7 @@ func (apiCfg *apiConfig) handlerDeleteFolder(w http.ResponseWriter, r *http.Requ
 }
 
 func folderNameFromBody(w http.ResponseWriter, r *http.Request) (string, bool) {
-	type parameters struct {
-		Name string `json:"name"`
-	}
-	params := parameters{}
+	params := requests.FolderRequest{}
 	if err := decodeJSON(r, &params); err != nil {
 		respondWithError(w, 400, err.Error())
 		return "", false

@@ -1,4 +1,5 @@
 import type { Subscription } from "@repo/api-types";
+import type { UpdateSubscriptionRequest } from "@repo/api-types/requests";
 import {
   type QueryClient,
   type QueryFilters,
@@ -6,7 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api } from "@/lib/api/browser";
-import { ApiError } from "@/lib/api/client";
+import { goneAlready } from "@/lib/api/client";
 import { LATEST_POSTS_KEY, POSTS_KEY, type RiverFilter } from "./posts";
 import { SUBSCRIPTIONS_KEY } from "./subscriptions";
 
@@ -25,16 +26,9 @@ export function refreshFolderRivers(queryClient: QueryClient) {
   void queryClient.invalidateQueries(folderRivers);
 }
 
-/** What PATCH /subscriptions/{id} takes: `""` resets a title or a colour to its default. */
-export interface SubscriptionChanges {
-  title?: string;
-  color?: string;
-  /** The folder to move it to, or null for the top level. */
-  folderId?: string | null;
-}
-
 /**
- * Renames, recolours or moves a subscription. The answer replaces the subscription
+ * Renames, recolours or moves a subscription (`""` resets a title or a colour
+ * to its default; a null folder is the top level). The answer replaces the subscription
  * in the cache at once, so the sidebar, the river and this page all update
  * without waiting for the refetch that re-sorts the list.
  */
@@ -43,7 +37,7 @@ export function useUpdateSubscription(id: string) {
   return useMutation({
     // One at a time per subscription, so the last change made is the one kept.
     scope: { id: `subscription-${id}` },
-    mutationFn: (changes: SubscriptionChanges) =>
+    mutationFn: (changes: UpdateSubscriptionRequest) =>
       api.patch<Subscription>(`/subscriptions/${id}`, changes),
     onSuccess: (updated, changes) => {
       queryClient.setQueryData<Subscription[]>(SUBSCRIPTIONS_KEY, (subs) =>
@@ -59,11 +53,7 @@ export function useUpdateSubscription(id: string) {
 export function useUnsubscribe(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      api.delete<void>(`/subscriptions/${id}`).catch((error) => {
-        // Already unsubscribed, in another tab perhaps: what the reader asked for.
-        if (!(error instanceof ApiError && error.status === 404)) throw error;
-      }),
+    mutationFn: () => api.delete<void>(`/subscriptions/${id}`).catch(goneAlready),
     onSuccess: () => {
       queryClient.setQueryData<Subscription[]>(SUBSCRIPTIONS_KEY, (subs) =>
         subs?.filter((s) => s.id !== id),

@@ -12,6 +12,7 @@ import (
 
 	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
 	"github.com/AryanBhatDev/blogrss/apps/api/internal/feed"
+	"github.com/AryanBhatDev/blogrss/apps/api/internal/requests"
 	"github.com/google/uuid"
 )
 
@@ -128,13 +129,10 @@ func (apiCfg *apiConfig) handlerSetPostState(state string, on bool) authedHandle
 }
 
 // handlerMarkRead marks every unread post as read, in one feed, one folder,
-// or everywhere when the body names neither.
+// or everywhere when the body names neither. With upTo, only posts sorted at
+// or before it: newer ones arrived after the reader last looked.
 func (apiCfg *apiConfig) handlerMarkRead(w http.ResponseWriter, r *http.Request, user database.User) {
-	type parameters struct {
-		FeedID   *uuid.UUID `json:"feedId"`
-		FolderID *uuid.UUID `json:"folderId"`
-	}
-	params := parameters{}
+	params := requests.MarkReadRequest{}
 	if err := decodeJSON(r, &params); err != nil {
 		respondWithError(w, 400, err.Error())
 		return
@@ -143,6 +141,7 @@ func (apiCfg *apiConfig) handlerMarkRead(w http.ResponseWriter, r *http.Request,
 		UserID:   user.ID,
 		FeedID:   nullUUID(params.FeedID),
 		FolderID: nullUUID(params.FolderID),
+		UpTo:     nullTime(params.UpTo),
 	})
 	if err != nil {
 		respondWithError(w, 500, fmt.Sprintf("Couldn't mark posts read: %v", err))

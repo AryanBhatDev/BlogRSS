@@ -164,7 +164,7 @@ FROM posts p
 JOIN subscriptions s ON s.feed_id = p.feed_id AND s.user_id = $1
 WHERE ($2::uuid IS NULL OR p.feed_id = $2)
   AND ($3::uuid IS NULL OR s.folder_id = $3)
-  AND p.sort_at <= NOW()
+  AND p.sort_at <= LEAST(NOW(), COALESCE($4::timestamptz, NOW()))
 ON CONFLICT (user_id, post_id) DO UPDATE
 SET read_at = NOW()
 WHERE post_states.read_at IS NULL
@@ -174,11 +174,18 @@ type MarkPostsReadParams struct {
 	UserID   uuid.UUID
 	FeedID   uuid.NullUUID
 	FolderID uuid.NullUUID
+	UpTo     sql.NullTime
 }
 
-// Marks every unread post in scope as read: one feed, one folder, or all.
+// Marks every unread post in scope as read: one feed, one folder, or all,
+// up to up_to (the newest post the reader has seen) when it is given.
 func (q *Queries) MarkPostsRead(ctx context.Context, arg MarkPostsReadParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, markPostsRead, arg.UserID, arg.FeedID, arg.FolderID)
+	result, err := q.db.ExecContext(ctx, markPostsRead,
+		arg.UserID,
+		arg.FeedID,
+		arg.FolderID,
+		arg.UpTo,
+	)
 	if err != nil {
 		return 0, err
 	}

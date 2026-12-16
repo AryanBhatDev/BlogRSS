@@ -10,6 +10,7 @@ import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
 import { fullDateTime, relativeTime } from "@/lib/time/relative-time";
 import "./river.css";
+import { postHref } from "@/lib/views";
 
 /** The feed a post came from, or a stand-in when the reader no longer follows it. */
 function useFeedLabel(feedId: string) {
@@ -86,7 +87,7 @@ export function RiverRowView({
           <Tooltip label={title} when={() => isTruncated(titleRef.current)}>
             <Link
               ref={titleRef}
-              href={`/posts/${post.id}`}
+              href={postHref(post.id)}
               dir="auto"
               className={`river-title ${micro ? "line-clamp-2" : "block truncate"}`}
             >

@@ -7,7 +7,7 @@ import { PalettePicker } from "@/components/settings/palette-picker";
 import { PreferenceRow } from "@/components/settings/preference-row";
 import { getSignedInUser } from "@/lib/api/server";
 import { getPreferences } from "@/lib/preferences-server";
-import "@/components/reading/article.css";
+import "@/components/kit/article.css";
 
 export const metadata: Metadata = { title: "Settings · BlogRSS" };
 

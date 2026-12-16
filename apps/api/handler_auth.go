@@ -10,17 +10,13 @@ import (
 	"time"
 
 	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
+	"github.com/AryanBhatDev/blogrss/apps/api/internal/requests"
 	"github.com/google/uuid"
 	"github.com/lib/pq"
 )
 
 func (apiCfg *apiConfig) handlerRegister(w http.ResponseWriter, r *http.Request) {
-	type parameters struct {
-		Name     string `json:"name"`
-		Email    string `json:"email"`
-		Password string `json:"password"`
-	}
-	params := parameters{}
+	params := requests.RegisterRequest{}
 	if err := decodeJSON(r, &params); err != nil {
 		respondWithError(w, 400, err.Error())
 		return
@@ -71,11 +67,7 @@ func (apiCfg *apiConfig) handlerRegister(w http.ResponseWriter, r *http.Request)
 }
 
 func (apiCfg *apiConfig) handlerLogin(w http.ResponseWriter, r *http.Request) {
-	type parameters struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
-	}
-	params := parameters{}
+	params := requests.LoginRequest{}
 	if err := decodeJSON(r, &params); err != nil {
 		respondWithError(w, 400, err.Error())
 		return

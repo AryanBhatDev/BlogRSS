@@ -175,6 +175,59 @@ test("a reader idle for more than 15 minutes lands on the page without seeing lo
   expect(visited).not.toContain("/login");
 });
 
+test("a visitor who was never signed in goes straight to login, not through renewal", async ({
+  page,
+}) => {
+  const visited: string[] = [];
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname);
+  });
+
+  await page.goto("/unread");
+
+  await expect(page).toHaveURL(/\/login\?next=%2Funread$/);
+  await expect(page.getByRole("heading", { name: "Signing you back in" })).toHaveCount(0);
+  expect(visited).not.toContain("/renew");
+});
+
+test("a renewal that can't reach the API says so and tries again, without sending the reader to login", async ({
+  page,
+}) => {
+  const reader = newReader();
+  await page.goto("/register");
+  await register(page, reader);
+  await signedIn(page, reader);
+  await page.context().clearCookies({ name: "blogrss_access" });
+  await page.route("**/api/v1/auth/refresh", (route) => route.abort("internetdisconnected"));
+
+  await openSignedOut(page, "/?from=bookmark");
+
+  await expect(page.getByRole("alert").filter({ hasText: "Couldn't reach BlogRSS" })).toBeVisible();
+  await expect(page).toHaveURL(/\/renew/);
+  await page.unroute("**/api/v1/auth/refresh");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page).toHaveURL("/?from=bookmark");
+  await signedIn(page, reader);
+});
+
+test("signing out while the API can't be reached still signs out on this device", async ({
+  page,
+}) => {
+  const reader = newReader();
+  await page.goto("/register");
+  await register(page, reader);
+  await signedIn(page, reader);
+  await page.route("**/api/v1/auth/logout", (route) => route.abort("internetdisconnected"));
+
+  await signOut(page);
+
+  await expect(page).toHaveURL(/\/login/);
+  const names = (await page.context().cookies()).map((c) => c.name);
+  expect(names.filter((n) => n.startsWith("blogrss_") && n !== "blogrss_prefs")).toEqual([]);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login\?next=%2F$/);
+});
+
 test("register and login show the API's errors next to the form", async ({ page }) => {
   const reader = newReader();
 

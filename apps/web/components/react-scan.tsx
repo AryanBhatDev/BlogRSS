@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect } from "react";
-// react-scan must load before React, so this file is the first import in app/layout.tsx.
-import { scan } from "react-scan";
 
-/** Highlights re-renders in development. Rendered only when NODE_ENV is development. */
+/**
+ * Highlights re-renders in development. The import is dynamic and sits behind
+ * a NODE_ENV check that the build replaces with a constant, so production
+ * bundles contain no react-scan code at all.
+ */
 export function ReactScan() {
   useEffect(() => {
-    scan({ enabled: true });
+    if (process.env.NODE_ENV !== "development") return;
+    void import("react-scan").then(({ scan }) => scan({ enabled: true }));
   }, []);
   return null;
 }

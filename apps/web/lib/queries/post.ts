@@ -1,6 +1,6 @@
-import type { Post, PostPage, PostSummary, Subscription } from "@repo/api-types";
+import type { MarkReadResult, Post, PostSummary, Subscription } from "@repo/api-types";
+import type { MarkReadRequest } from "@repo/api-types/requests";
 import {
-  type InfiniteData,
   type QueryClient,
   queryOptions,
   useMutation,
@@ -8,7 +8,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api } from "@/lib/api/browser";
-import { POSTS_KEY } from "./posts";
+import type { Scope } from "@/lib/views";
+import { mapPosts, type Pages, POSTS_KEY, postsQuery, type RiverFilter } from "./posts";
 import { SUBSCRIPTIONS_KEY } from "./subscriptions";
 
 /** One post with its article, as the reading view shows it. */
@@ -43,7 +44,6 @@ export function useLoadFullArticle(id: string) {
 type Patch = Partial<Pick<PostSummary, "readAt" | "savedAt">>;
 /** What a read or saved change needs to know about the post. */
 export type PostFlags = Pick<PostSummary, "id" | "feedId" | "readAt" | "savedAt">;
-type Pages = InfiniteData<PostPage, string | null>;
 
 /**
  * Writes a read or saved change into every cache that shows the post: the
@@ -52,16 +52,10 @@ type Pages = InfiniteData<PostPage, string | null>;
  */
 function patchPost(queryClient: QueryClient, post: PostFlags, patch: Patch) {
   queryClient.setQueryData<Post>(postKey(post.id), (old) => old && { ...old, ...patch });
-  queryClient.setQueriesData<Pages>({ queryKey: POSTS_KEY }, (data) => {
-    if (!data) return data;
-    let changed = false;
-    const pages = data.pages.map((page) => {
-      if (!page.items.some((p) => p.id === post.id)) return page;
-      changed = true;
-      return { ...page, items: page.items.map((p) => (p.id === post.id ? { ...p, ...patch } : p)) };
-    });
-    return changed ? { ...data, pages } : data;
-  });
+  queryClient.setQueriesData<Pages>(
+    { queryKey: POSTS_KEY },
+    (data) => data && mapPosts(data, (p) => (p.id === post.id ? { ...p, ...patch } : p)),
+  );
   if ("readAt" in patch && (patch.readAt === null) !== (post.readAt === null)) {
     const delta = patch.readAt === null ? 1 : -1;
     queryClient.setQueryData<Subscription[]>(SUBSCRIPTIONS_KEY, (subs) =>
@@ -115,3 +109,53 @@ function useFlag(path: "read" | "saved", field: "readAt" | "savedAt") {
 
 export const useSetRead = () => useFlag("read", "readAt");
 export const useSetSaved = () => useFlag("saved", "savedAt");
+
+/**
+ * Marks every unread post in scope as read, up to the newest post listed in
+ * `river`, the river on screen: posts held behind "N new posts" haven't been
+ * seen, so they stay unread. Shows them read straight away (counts and
+ * rows), then refetches both so the server has the last word. Like the API,
+ * it covers only blogs the reader follows.
+ */
+export async function markAllRead(
+  queryClient: QueryClient,
+  scope: Scope,
+  river: RiverFilter,
+): Promise<MarkReadResult> {
+  const listed = queryClient.getQueryData<Pages>(postsQuery(river).queryKey);
+  const upTo = listed?.pages
+    .flatMap((page) => page.items)
+    .reduce<string | undefined>(
+      (newest, p) => (!newest || Date.parse(p.sortAt) > Date.parse(newest) ? p.sortAt : newest),
+      undefined,
+    );
+  const request: MarkReadRequest = { ...scope, upTo };
+  const result = await api.post<MarkReadResult>("/posts/mark-read", request);
+
+  // A refetch already on its way would bring the old read state back.
+  await Promise.all([
+    queryClient.cancelQueries({ queryKey: SUBSCRIPTIONS_KEY }),
+    queryClient.cancelQueries({ queryKey: POSTS_KEY }),
+  ]);
+  const subs = queryClient.getQueryData<Subscription[]>(SUBSCRIPTIONS_KEY) ?? [];
+  const inScope = (s: Subscription) =>
+    scope.feedId ? s.feed.id === scope.feedId : !scope.folderId || s.folderId === scope.folderId;
+  const feedIds = new Set(subs.filter(inScope).map((s) => s.feed.id));
+  const seen = (p: PostSummary) => !upTo || Date.parse(p.sortAt) <= Date.parse(upTo);
+  const now = new Date().toISOString();
+
+  queryClient.setQueryData<Subscription[]>(SUBSCRIPTIONS_KEY, (old) =>
+    old?.map((s) => (inScope(s) && s.unreadCount > 0 ? { ...s, unreadCount: 0 } : s)),
+  );
+  queryClient.setQueriesData<Pages>(
+    { queryKey: POSTS_KEY },
+    (data) =>
+      data &&
+      mapPosts(data, (p) =>
+        p.readAt || !feedIds.has(p.feedId) || !seen(p) ? p : { ...p, readAt: now },
+      ),
+  );
+  void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
+  void queryClient.invalidateQueries({ queryKey: POSTS_KEY });
+  return result;
+}

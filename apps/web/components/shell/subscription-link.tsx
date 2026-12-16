@@ -5,6 +5,7 @@ import { FeedDot } from "@/components/feed/feed-dot";
 import { isTruncated, Tooltip } from "@/components/kit/tooltip";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
 import { useRenderCount } from "@/lib/render-probe";
+import { feedHref } from "@/lib/views";
 import { NavLink } from "./nav-link";
 import { UnreadCount } from "./unread-count";
 
@@ -19,7 +20,7 @@ export function SubscriptionLink({ id }: { id: string }) {
   if (!sub) return null;
   return (
     <Tooltip label={sub.title} side="right" when={() => isTruncated(titleRef.current)}>
-      <NavLink href={`/feeds/${sub.feedId}`}>
+      <NavLink href={feedHref(sub.feedId)}>
         <FeedDot color={sub.color} />
         <span ref={titleRef} dir="auto" className="min-w-0 flex-1 truncate text-left">
           {sub.title}

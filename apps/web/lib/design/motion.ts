@@ -12,6 +12,7 @@ export const ease = {
 
 export const duration = {
   instant: 0,
+  fade: 0.1,
   hover: 0.12,
   press: 0.14,
   exit: 0.14,

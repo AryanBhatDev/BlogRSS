@@ -3,12 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useFolders } from "@/lib/queries/folders";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
-import { type SearchScope, scopeOf, searchHref } from "@/lib/views";
+import { type Scope, scopeOf, searchHref } from "@/lib/views";
 import { useScopeName } from "./use-search-scope";
 import "@/components/kit/field.css";
 
 /** Narrows a search to a folder or a blog, or widens it again, keeping the query. */
-export function ScopeSelect({ query, scope }: { query: string; scope: SearchScope }) {
+export function ScopeSelect({ query, scope }: { query: string; scope: Scope }) {
   const router = useRouter();
   const folders = useFolders((all) =>
     all.map((f) => ({ value: `folderId=${f.id}`, name: f.name })),

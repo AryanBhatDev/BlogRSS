@@ -6,6 +6,7 @@ import { ReadingView } from "@/components/reading/reading-view";
 import { getPost } from "@/lib/api/server";
 import { postKey } from "@/lib/queries/post";
 import { getQueryClient } from "@/lib/queries/query-client";
+import { postHref } from "@/lib/views";
 
 type Props = { params: Promise<{ postId: string }> };
 
@@ -14,7 +15,7 @@ const loadPost = cache(async (id: string) => {
   const post = await getPost(id);
   if (post === "missing") notFound();
   // The access token was turned down: renew, then come back here.
-  if (!post) redirect(`/renew?next=${encodeURIComponent(`/posts/${id}`)}`);
+  if (!post) redirect(`/renew?next=${encodeURIComponent(postHref(id))}`);
   return post;
 });
 

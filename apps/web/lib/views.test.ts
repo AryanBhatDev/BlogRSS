@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { searchHref, searchScope, viewAt } from "./views";
+import { markReadTarget, searchHref, searchScope, viewAt } from "./views";
 
 describe("a search is a URL", () => {
   it("keeps quotes and minus signs, and reads back as the same view", () => {
@@ -27,5 +27,19 @@ describe("what a search started from a view covers", () => {
     ["/search", "?q=tea", {}],
   ])("%s%s", (path, query, scope) => {
     expect(searchScope(viewAt(path, query))).toEqual(scope);
+  });
+});
+
+describe("what Mark all as read covers in a view", () => {
+  it.each([
+    ["/", { scope: {}, river: {} }],
+    ["/unread", { scope: {}, river: { unread: true } }],
+    ["/feeds/f1", { scope: { feedId: "f1" }, river: { feedId: "f1" } }],
+    ["/folders/d1", { scope: { folderId: "d1" }, river: { folderId: "d1" } }],
+    ["/saved", null],
+    ["/search", null],
+    ["/posts/p1", null],
+  ])("%s", (path, target) => {
+    expect(markReadTarget(viewAt(path))).toEqual(target);
   });
 });

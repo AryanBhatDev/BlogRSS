@@ -158,6 +158,19 @@ test("a post published while the river is open waits behind the pill, then arriv
   expect(below).toContainEqual(expect.objectContaining({ props: ["transform"] }));
 });
 
+test("mark all as read leaves the posts held behind the pill unread", async ({ page, feeds }) => {
+  await newPostWhileOpen(page, feeds);
+
+  await page.getByRole("button", { name: "Mark all as read" }).click();
+
+  await expect(page.getByRole("status").filter({ hasText: "Marked" })).toHaveText(
+    "Marked 2 posts as read",
+  );
+  await expect(sidebarRow(page, "Field Notes 1 unread")).toBeVisible();
+  const unread = (await (await page.request.get("/api/v1/posts?unread=true")).json()) as PostPage;
+  expect(unread.items.map((p) => p.title)).toEqual(["Fresh off the press"]);
+});
+
 test("the rows below slide for a few new posts, and not across many", async ({ page, feeds }) => {
   await page.setViewportSize({ width: 1440, height: 880 });
   await instrument(page);

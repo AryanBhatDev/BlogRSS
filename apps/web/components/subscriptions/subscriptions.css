@@ -52,8 +52,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 40px;
-  padding: 6px var(--space-4);
+  min-height: var(--spacing-control-lg);
+  padding: var(--space-1-5) var(--space-4);
   background-color: var(--bg-hover);
 }
 
@@ -70,8 +70,8 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
+  width: var(--spacing-control-sm);
+  height: var(--spacing-control-sm);
   border-radius: var(--radius-sm);
   color: var(--text-3);
   cursor: pointer;
@@ -105,17 +105,17 @@
 /* The 10 feed colours, two columns read downwards, each beside its name. */
 .sub-colours {
   display: grid;
-  grid-template-rows: repeat(5, 32px);
+  grid-template-rows: repeat(5, var(--spacing-control));
   grid-auto-flow: column;
-  grid-auto-columns: 112px;
+  grid-auto-columns: calc(var(--space-24) + var(--space-4));
 }
 
 .sub-colour {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-inline: 8px;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
   border-radius: var(--radius-sm);
   color: var(--text-1);
   font-size: var(--text-sm);
@@ -140,8 +140,8 @@
 }
 
 .sub-colour-check {
-  width: 16px;
-  height: 16px;
+  width: var(--spacing-icon);
+  height: var(--spacing-icon);
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -159,13 +159,13 @@
   .sub-icon-button::before {
     content: "";
     position: absolute;
-    inset: -8px;
+    inset: calc(-1 * var(--space-2));
   }
 }
 
 @media (pointer: coarse) {
   .sub-group {
-    min-height: 44px;
+    min-height: var(--spacing-hit);
   }
 
   .sub-colours {
