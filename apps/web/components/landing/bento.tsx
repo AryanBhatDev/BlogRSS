@@ -29,7 +29,7 @@ function Cell({
   const shown = reduced ? steps.length - 1 : step;
   return (
     <li ref={ref} className="lp-cell">
-      <div className="lp-cell-stage" inert data-step={shown}>
+      <div className="lp-cell-stage" inert data-step={shown} data-playing={playing || undefined}>
         {children(shown)}
       </div>
       <h3 className="lp-cell-title">

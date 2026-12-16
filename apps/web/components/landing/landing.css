@@ -699,8 +699,9 @@ html:has(.lp-page) {
   background-color: var(--text-1);
 }
 
+/* Blinks only while its cell plays: still off screen, in a hidden tab and under reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .lp-scene-caret {
+  [data-playing] .lp-scene-caret {
     animation: lp-blink 1s steps(1) infinite;
   }
 }
@@ -942,7 +943,8 @@ html:has(.lp-page) {
   .lp-import {
     translate: none;
   }
-  .lp-chevron {
+  .lp-chevron,
+  .lp-faq-chevron {
     transition: none;
   }
 }
