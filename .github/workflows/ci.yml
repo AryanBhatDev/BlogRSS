@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  pull_request:
+  # master is checked by deploy.yml, which runs this workflow before deploying.
+  push:
+    branches-ignore: [master]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Lint, types and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: blogrss
+          POSTGRES_PASSWORD: blogrss
+          POSTGRES_DB: blogrss
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U blogrss -d blogrss"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      # The Go tests create a database per test from this connection. Without
+      # it they skip, so it must be set.
+      TEST_DATABASE_URL: postgres://blogrss:blogrss@localhost:5432/blogrss?sslmode=disable
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm check-types
+      - run: pnpm test
+
+  e2e:
+    name: Playwright e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+      - run: pnpm install --frozen-lockfile
+      # apps/web/e2e/start-api.sh migrates the e2e database with goose.
+      - run: go install github.com/pressly/goose/v3/cmd/goose@v3.30.2
+      - run: pnpm --filter @repo/web exec playwright install --with-deps chromium
+      # Starts Postgres from docker-compose.yml, then the feed server, the API
+      # and a production build of the web app (apps/web/playwright.config.ts).
+      - run: pnpm e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          retention-days: 14
