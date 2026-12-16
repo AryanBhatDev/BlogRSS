@@ -8,21 +8,25 @@ import { fullDateTime, relativeTime } from "@/lib/time/relative-time";
 const never = () => () => {};
 
 /**
- * When the feed last updated, why its latest fetch failed, or "Fetching…"
- * before the first one. The API stamps failed fetches too, so for a failing
- * feed the time says when it failed, not when it last worked.
+ * When the feed last updated, or "Fetching…" before the first fetch. For a
+ * failing feed: when and why its latest fetch failed, and when it last worked.
  */
 export function FeedStatus({ id }: { id: string }) {
   useRenderCount(`FeedStatus:${id}`);
   const feed = useSubscriptions((subs) => {
     const feed = subs.find((s) => s.id === id)?.feed;
-    return feed && { at: feed.lastFetchedAt, error: feed.lastError };
+    return feed && { at: feed.lastFetchedAt, worked: feed.lastSucceededAt, error: feed.lastError };
   });
   if (!feed) return null;
   if (feed.error) {
     return (
       <p className="text-danger-ink text-xs break-words">
         Last update failed {feed.at && <When iso={feed.at} />}: {feed.error}
+        {feed.worked && (
+          <>
+            . Last worked <When iso={feed.worked} />
+          </>
+        )}
       </p>
     );
   }

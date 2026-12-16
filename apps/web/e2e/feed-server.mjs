@@ -161,6 +161,7 @@ const server = createServer(async (req, res) => {
 
     if (req.method === "GET" && area === "feeds" && feeds.has(name) && !rest) {
       const feed = feeds.get(name);
+      if (feed.failing) return send(res, 500, text, "broken");
       return send(res, 200, TYPES[feed.format], render(name, feed));
     }
 
@@ -218,6 +219,10 @@ const server = createServer(async (req, res) => {
         if (typeof body.title !== "string") return send(res, 400, text, "title is required");
         publish(feedName, body);
         return send(res, 201, text, "published");
+      }
+      if (action === "fail" && feeds.has(feedName)) {
+        feeds.get(feedName).failing = true;
+        return send(res, 201, text, "failing");
       }
     }
 

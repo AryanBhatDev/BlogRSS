@@ -226,6 +226,26 @@ test("each feed shows when it last updated, why it failed, or that it's being fe
   await expectAccessible(page);
 });
 
+test("a feed that stops working says when it last worked", async ({ page, feeds }) => {
+  await signUp(page);
+  const name = await feeds.create("rss", "Field Notes");
+  await feeds.publish(name, { title: "Field Notes post 1" });
+  const res = await page.request.post("/api/v1/subscriptions", { data: { url: feeds.url(name) } });
+  expect(res.status(), await res.text()).toBe(201);
+
+  await page.goto("/subscriptions");
+  await expect(row(page, "Field Notes")).toContainText("Updated just now");
+  await feeds.fail(name);
+  // The API fetches every feed each second in this build.
+  await expect(async () => {
+    await page.reload();
+    await expect(row(page, "Field Notes")).toContainText(
+      /Last update failed .*500.*Last worked just now/,
+      { timeout: 1_000 },
+    );
+  }).toPass({ timeout: 30_000 });
+});
+
 test("the sidebar links to the page, and its menu, picker and dialog are accessible", async ({
   page,
   feeds,

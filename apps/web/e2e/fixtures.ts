@@ -34,6 +34,8 @@ export interface Feeds {
   create(format: FeedFormat, title?: string): Promise<string>;
   /** Adds an item to the top of a feed while the test runs. */
   publish(name: string, item: FeedItem): Promise<void>;
+  /** From now on the feed answers 500. */
+  fail(name: string): Promise<void>;
 }
 
 interface Fixtures {
@@ -122,6 +124,10 @@ export const test = base.extend<Fixtures>({
         const res = await request.post(`${FEEDS_ORIGIN}/_control/feeds/${name}/items`, {
           data: item,
         });
+        expect(res.status(), await res.text()).toBe(201);
+      },
+      async fail(name) {
+        const res = await request.post(`${FEEDS_ORIGIN}/_control/feeds/${name}/fail`);
         expect(res.status(), await res.text()).toBe(201);
       },
     });

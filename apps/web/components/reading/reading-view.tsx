@@ -27,6 +27,7 @@ export function ReadingView({ id }: { id: string }) {
     title: p.title,
     summary: p.summary,
     feedId: p.feedId,
+    feedTitle: p.feedTitle,
     author: p.author,
     time: p.publishedAt ?? p.sortAt,
   }));
@@ -37,7 +38,7 @@ export function ReadingView({ id }: { id: string }) {
     <div className="px-4 py-8 md:px-6 md:py-12">
       <article aria-labelledby="post-title" className="reading-column mx-auto">
         <header className="text-sm">
-          <PostFeed feedId={head.feedId} />
+          <PostFeed feedId={head.feedId} feedTitle={head.feedTitle} />
           <h1
             id="post-title"
             dir="auto"
@@ -76,12 +77,13 @@ export function ReadingView({ id }: { id: string }) {
   );
 }
 
-function PostFeed({ feedId }: { feedId: string }) {
+/** The reader's name for the feed, or the feed's own once they unfollow it. */
+function PostFeed({ feedId, feedTitle }: { feedId: string; feedTitle: string }) {
   const feed = useSubscriptions((subs) => {
     const sub = subs.find((s) => s.feed.id === feedId);
     return sub ? { title: sub.title, color: sub.color } : null;
   });
-  return <FeedChip title={feed?.title ?? "Unfollowed blog"} color={feed?.color ?? ""} />;
+  return <FeedChip title={feed?.title ?? feedTitle} color={feed?.color ?? ""} />;
 }
 
 const BODY_ID = "article-body";
