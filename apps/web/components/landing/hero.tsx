@@ -9,7 +9,7 @@ export function Hero() {
           A feed reader for the blogs you follow,{" "}
           <span className="text-text-3">each in its own colour.</span>
         </h1>
-        <p className="lp-lead lp-hero-lead" data-enter="1">
+        <p className="lp-lead" data-enter="1">
           Subscribe to any blog's feed. Every new post lands in one river, newest first, beside its
           blog's colour, and waits for you to bring it in.
         </p>

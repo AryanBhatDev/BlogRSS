@@ -317,10 +317,6 @@ html:has(.lp-page) {
   padding-block: var(--space-16) var(--space-24);
 }
 
-.lp-hero-lead {
-  margin-top: var(--space-6);
-}
-
 .lp-actions {
   display: flex;
   flex-wrap: wrap;
