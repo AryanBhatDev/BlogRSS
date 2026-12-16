@@ -68,12 +68,11 @@ services:
       - "443:443"
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      # The image renders nginx/<NGINX_CONF>/default.conf.template with DOMAIN
+      # on start: https (the default) once the certificate exists, http before.
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/blogrss/${NGINX_CONF:-https}
     volumes:
-      # https (the default) once the certificate exists; NGINX_CONF=http before.
-      - ./nginx/${NGINX_CONF:-https}.conf.template:/etc/nginx/templates/default.conf.template:ro
-      - ./nginx/common.conf:/etc/nginx/blogrss/common.conf:ro
-      - ./nginx/locations.conf:/etc/nginx/blogrss/locations.conf:ro
-      - ./nginx/security-headers.conf:/etc/nginx/blogrss/security-headers.conf:ro
+      - ./nginx:/etc/nginx/blogrss:ro
       - ./certbot-www:/var/www/certbot:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
     depends_on:
