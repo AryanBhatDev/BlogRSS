@@ -6,6 +6,10 @@
  */
 export const EXPLAINER = {
   src: "/landing/rive/blogs.riv",
+  // The runtime's wasm, served from here instead of unpkg. Copies of the
+  // installed @rive-app/canvas files; explainer.test.ts keeps them in step.
+  wasm: "/landing/rive/rive.wasm",
+  wasmFallback: "/landing/rive/rive_fallback.wasm",
   artboards: { desktop: "HowItWorks", phone: "HowItWorksPhone" },
   stateMachine: "HowItWorks",
   viewModel: "HowItWorks",

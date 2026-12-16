@@ -131,20 +131,39 @@ test("nothing moves while the landing page loads", async ({ page }) => {
   }
 });
 
-// fixme: the runtime reports "Invalid artboard name or no default artboard"
-// for blogs.riv (HowItWorks is in the file), so the posters show. See the report.
-test.fixme("the step list drives the Rive explainer, which loads near the screen", async ({ page }) => {
+test("the step list drives the Rive explainer, which loads near the screen and plays", async ({
+  page,
+}) => {
+  const wasm: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith(".wasm")) wasm.push(r.url());
+  });
   await page.goto("/");
   const how = page.locator("#how");
   await how.scrollIntoViewIfNeeded();
-  await expect(how.locator("canvas")).toBeVisible();
-  await expect(how.locator(".lp-explainer")).toHaveAttribute("data-loaded", "", {
+  const canvas = how.locator("canvas");
+  await expect(canvas).toBeVisible();
+  await expect(how.locator(".lp-explainer")).toHaveAttribute("data-loaded", "true", {
     timeout: 15_000,
   });
+  // The runtime comes from this site, not a CDN.
+  expect(wasm.length).toBeGreaterThan(0);
+  for (const url of wasm) expect(new URL(url).origin).toBe(new URL(page.url()).origin);
+
+  // It plays: the canvas changes on its own.
+  const first = await canvas.screenshot();
+  await expect.poll(async () => (await canvas.screenshot()).equals(first)).toBe(false);
+
+  // And the steps drive it: step 3 draws something step 1 doesn't.
   const read = how.getByRole("button", { name: /Read without distraction/ });
   await read.click();
   await expect(read).toHaveAttribute("aria-current", "step");
   await expect(how.locator(".lp-explainer img")).toHaveAttribute("src", /step3-light/);
+  await page.waitForTimeout(2_500);
+  const step3 = await canvas.screenshot();
+  await how.getByRole("button", { name: /Paste a blog/ }).click();
+  await page.waitForTimeout(2_500);
+  expect((await canvas.screenshot()).equals(step3)).toBe(false);
 });
 
 test.describe("the explainer with reduced motion", () => {

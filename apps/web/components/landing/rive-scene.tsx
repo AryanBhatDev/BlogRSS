@@ -3,6 +3,7 @@
 import {
   Fit,
   Layout,
+  RuntimeLoader,
   useRive,
   useViewModel,
   useViewModelInstance,
@@ -11,6 +12,10 @@ import {
 } from "@rive-app/react-canvas";
 import { useEffect, useSyncExternalStore } from "react";
 import { EXPLAINER, type ExplainerStep } from "@/lib/landing/explainer";
+
+// Self-hosted, so the page doesn't depend on unpkg.
+RuntimeLoader.setWasmUrl(EXPLAINER.wasm);
+RuntimeLoader.setWasmFallbackUrl(EXPLAINER.wasmFallback);
 
 const PHONE = "(max-width: 767px)";
 
