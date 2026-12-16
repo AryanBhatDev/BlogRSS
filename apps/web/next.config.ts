@@ -11,6 +11,12 @@ const nextConfig: NextConfig = {
   // cut it off before the API can say the site took too long.
   experimental: { proxyTimeout: 60_000 },
   transpilePackages: ["@repo/api-types"],
+  // Resolve generateMetadata before the page, for every visitor. Streamed
+  // metadata (Next's default for browsers) commits a client navigation's page
+  // first and its <title> a moment later, so the reading view had no <title>
+  // while j or k opened the next post. Pages that generate metadata await the
+  // same data anyway (posts/[postId] shares one cached fetch).
+  htmlLimitedBots: /.*/,
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];
   },
