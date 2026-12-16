@@ -1,5 +1,6 @@
 "use client";
 
+import type { PostSummary } from "@repo/api-types";
 import Link from "next/link";
 import { type CSSProperties, useRef } from "react";
 import { FeedDot } from "@/components/feed/feed-dot";
@@ -29,9 +30,38 @@ export function RiverRow({ filter, id }: { filter: RiverFilter; id: string }) {
   useRenderCount(`RiverRow:${id}`);
   const post = useRiverPost(filter, id);
   const feed = useFeedLabel(post?.feedId ?? "") ?? UNFOLLOWED;
-  const titleRef = useRef<HTMLAnchorElement>(null);
   if (!post) return null;
+  return <RiverRowView post={post} feed={feed} />;
+}
 
+type RowPost = Pick<
+  PostSummary,
+  | "id"
+  | "title"
+  | "summary"
+  | "author"
+  | "readAt"
+  | "savedAt"
+  | "publishedAt"
+  | "sortAt"
+  | "imageUrl"
+>;
+
+/**
+ * The row itself, for the river and for the landing page's demo. A demo row
+ * (`time` given) isn't a link and shows a fixed time, so it renders the same
+ * on the server and in the browser.
+ */
+export function RiverRowView({
+  post,
+  feed,
+  time: fixedTime,
+}: {
+  post: RowPost;
+  feed: { title: string; color: string };
+  time?: string;
+}) {
+  const titleRef = useRef<HTMLAnchorElement>(null);
   const micro = post.title === "";
   const title = micro ? post.summary || "Untitled post" : post.title;
   const unread = post.readAt === null;
@@ -40,7 +70,7 @@ export function RiverRow({ filter, id }: { filter: RiverFilter; id: string }) {
   return (
     <li
       className="river-row"
-      data-post-id={id}
+      data-post-id={post.id}
       data-unread={unread || undefined}
       style={{ "--river-feed": `var(--feed-${feed.color}-dot, var(--text-4))` } as CSSProperties}
     >
@@ -48,16 +78,22 @@ export function RiverRow({ filter, id }: { filter: RiverFilter; id: string }) {
         {unread && <span className="sr-only">Unread</span>}
       </span>
       <div className="min-w-0 flex-1">
-        <Tooltip label={title} when={() => isTruncated(titleRef.current)}>
-          <Link
-            ref={titleRef}
-            href={`/posts/${post.id}`}
-            dir="auto"
-            className={`river-title ${micro ? "line-clamp-2" : "block truncate"}`}
-          >
+        {fixedTime ? (
+          <span dir="auto" className={`river-title ${micro ? "line-clamp-2" : "block truncate"}`}>
             {title}
-          </Link>
-        </Tooltip>
+          </span>
+        ) : (
+          <Tooltip label={title} when={() => isTruncated(titleRef.current)}>
+            <Link
+              ref={titleRef}
+              href={`/posts/${post.id}`}
+              dir="auto"
+              className={`river-title ${micro ? "line-clamp-2" : "block truncate"}`}
+            >
+              {title}
+            </Link>
+          </Tooltip>
+        )}
         <p className="text-text-3 flex min-w-0 items-center gap-1.5 text-xs">
           <FeedDot color={feed.color} />
           <span dir="auto" className="max-w-48 min-w-0 truncate">
@@ -89,10 +125,10 @@ export function RiverRow({ filter, id }: { filter: RiverFilter; id: string }) {
       {post.savedAt && <SavedMark />}
       <time
         dateTime={time}
-        title={fullDateTime(time)}
+        title={fixedTime ? undefined : fullDateTime(time)}
         className="text-text-3 shrink-0 self-start font-mono text-xs tabular-nums"
       >
-        {relativeTime(time)}
+        {fixedTime ?? relativeTime(time)}
       </time>
       {post.imageUrl && (
         // biome-ignore lint/performance/noImgElement: thumbnails come from any feed's host; the box is fixed at 40×40.

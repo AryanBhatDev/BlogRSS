@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type MouseEvent, useState } from "react";
 import { FeedDot } from "@/components/feed/feed-dot";
 import { useNewPosts } from "@/lib/queries/arrivals";
 import type { RiverFilter } from "@/lib/queries/posts";
@@ -34,23 +34,41 @@ export function NewPosts({
         {posts.length > 0 ? label : added}
       </div>
       {posts.length > 0 && (
-        <div className="river-new">
-          <button
-            type="button"
-            className="river-new-pill"
-            onClick={(event) => {
-              onShow(event.currentTarget);
-              setAdded(`${label} added`);
-              show();
-            }}
-          >
-            {feedIds.map((id) => (
-              <FeedDot key={id} color={colors?.[id] ?? ""} />
-            ))}
-            <span className="ml-1">{label}</span>
-          </button>
-        </div>
+        <NewPostsPill
+          colors={feedIds.map((id) => colors?.[id] ?? "")}
+          label={label}
+          onClick={(event) => {
+            onShow(event.currentTarget);
+            setAdded(`${label} added`);
+            show();
+          }}
+        />
       )}
     </>
+  );
+}
+
+/** The pill itself, for the river and for the landing page's demo. */
+export function NewPostsPill({
+  colors,
+  label,
+  onClick,
+  tabIndex,
+}: {
+  colors: string[];
+  label: string;
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
+  tabIndex?: number;
+}) {
+  return (
+    <div className="river-new">
+      <button type="button" className="river-new-pill" onClick={onClick} tabIndex={tabIndex}>
+        {colors.map((color, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: two arriving feeds may share a colour.
+          <FeedDot key={i} color={color} />
+        ))}
+        <span className="ml-1">{label}</span>
+      </button>
+    </div>
   );
 }
