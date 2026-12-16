@@ -308,6 +308,10 @@ test("with reduced motion the drawer fades and never slides", async ({ page }) =
   await touch.down(250);
   await touch.move(235);
   await touch.move(60);
+  // Held still before letting go, so it closes by distance and Chrome starts
+  // no fling that would swallow the next tap.
+  await page.waitForTimeout(150);
+  await touch.move(59);
   const released = await left(page);
   await touch.up();
   await expect(page.locator('#sidebar[data-state="closed"]')).toBeAttached();
