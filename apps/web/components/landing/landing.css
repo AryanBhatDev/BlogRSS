@@ -1,5 +1,10 @@
 /* The landing page (DESIGN-DIRECTIONS.md section 6, Persuade). Prefix lp-. */
 
+/* A document, unlike the app shell: the page bounces and pulls to refresh as any site does. */
+html:has(.lp-page) {
+  overscroll-behavior: auto;
+}
+
 .lp-page {
   position: relative;
   min-height: 100dvh;
@@ -69,7 +74,6 @@
   line-height: var(--text-sm--line-height);
   font-weight: 510;
   white-space: nowrap;
-  user-select: none;
   transition:
     background-color var(--dur-hover) var(--ease-hover),
     color var(--dur-hover) var(--ease-hover),
@@ -96,6 +100,19 @@
 
 .lp-pill[data-variant="ghost"] {
   color: var(--text-2);
+}
+
+/* Controls, not content: a long press neither selects their label nor opens the link callout. */
+.lp-pill,
+.lp-menu-row,
+.lp-header-link,
+.lp-footer-link,
+.lp-brand,
+.lp-step,
+.lp-split-item,
+.lp-demo-pause {
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* 44px to the finger, without growing the pill. */
@@ -207,6 +224,7 @@
   flex-direction: column;
   background-color: var(--bg-0);
   overflow-y: auto;
+  overscroll-behavior: contain;
   transition: opacity var(--dur-pop) var(--ease-out);
 }
 
@@ -457,7 +475,6 @@
   font-size: var(--text-xs);
   font-weight: 510;
   color: var(--text-1);
-  user-select: none;
   transition: scale var(--dur-press) var(--ease-out);
 }
 
