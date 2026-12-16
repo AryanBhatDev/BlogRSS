@@ -5,11 +5,12 @@ import { type ReactNode, useRef } from "react";
 import { FeedDot } from "@/components/feed/feed-dot";
 import { SearchIcon } from "@/components/search/search-icon";
 import { FolderIcon } from "@/components/shell/view-icons";
-import { useLoopPlaying, useStepper } from "./use-loop";
+import { useLoopPlaying, useRestingStepper } from "./use-loop";
 
 /**
  * One bento cell: a working fragment of the product on a 2.5 to 4 s loop
- * that rests off screen and under reduced motion (on its last step), with a
+ * that stops off screen, rests on its last step under reduced motion or
+ * "Pause animations", and has a
  * two-tone title at the bottom left.
  */
 function Cell({
@@ -24,9 +25,8 @@ function Cell({
   children: (step: number) => ReactNode;
 }) {
   const ref = useRef<HTMLLIElement>(null);
-  const { playing, reduced } = useLoopPlaying(ref);
-  const [step] = useStepper(steps, playing);
-  const shown = reduced ? steps.length - 1 : step;
+  const { playing, still } = useLoopPlaying(ref);
+  const shown = useRestingStepper(steps, playing, still, steps.length - 1);
   return (
     <li ref={ref} className="lp-cell">
       <div className="lp-cell-stage" inert data-step={shown} data-playing={playing || undefined}>

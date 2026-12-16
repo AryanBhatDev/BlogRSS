@@ -59,12 +59,12 @@ test("the hero's loop plays, then stops with its pause button and off screen", a
   await expect(frame(page).getByText("Feeds that tell you when to come back")).toBeVisible();
 
   await page.mouse.move(0, 0);
-  await page.getByRole("button", { name: "Pause demo" }).click();
+  await page.getByRole("button", { name: "Pause animations" }).click();
   const paused = await step(page);
   await page.waitForTimeout(3500);
   expect(await step(page)).toBe(paused);
 
-  await page.getByRole("button", { name: "Play demo" }).click();
+  await page.getByRole("button", { name: "Play animations" }).click();
   await expect.poll(() => step(page), { timeout: 6000 }).not.toBe(paused);
 
   // Off screen it rests where it is.
@@ -83,7 +83,7 @@ test.describe("with reduced motion", () => {
     await expect(frame(page)).toHaveAttribute("data-step", "read");
     await expect(frame(page).getByText("Feeds that tell you when to come back")).toBeVisible();
     await expect(frame(page).getByText("3 new posts")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Pause demo" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Pause animations" })).toHaveCount(0);
     await page.waitForTimeout(3000);
     await expect(frame(page)).toHaveAttribute("data-step", "read");
     // The hero's entrance doesn't run either.
@@ -186,4 +186,66 @@ test.describe("the explainer with reduced motion", () => {
     expect(riv).toBe(false);
     await expect(how.locator("canvas")).toHaveCount(0);
   });
+});
+
+/** What every loop on the page shows right now. */
+const loops = (page: Page) =>
+  page.evaluate(() => ({
+    hero: document.querySelector(".lp-demo")?.getAttribute("data-step"),
+    bento: [...document.querySelectorAll(".lp-cell-stage")].map((c) => c.getAttribute("data-step")),
+    explainer: document.querySelector("#how .lp-step[aria-current]")?.textContent,
+    split: document.querySelector("#reading .lp-split-item[aria-pressed=true]")?.textContent,
+    // Transitions and entrances end; anything still running is a loop.
+    running: document.getAnimations().filter((a) => a.playState === "running").length,
+  }));
+
+test("one control pauses every loop on the page for the visit, and plays them again", async ({
+  page,
+}) => {
+  // Tall enough that every section is on screen, so every loop would play.
+  await page.setViewportSize({ width: 1440, height: 9000 });
+  await page.goto("/");
+  await page.mouse.move(0, 0);
+  const canvas = page.locator("#how canvas");
+  await expect(page.locator("#how .lp-explainer")).toHaveAttribute("data-loaded", "true", {
+    timeout: 15_000,
+  });
+  await expect.poll(async () => (await loops(page)).running).toBeGreaterThan(0);
+
+  await page.getByRole("button", { name: "Pause animations" }).click();
+  // Paused, each loop rests on its finished state.
+  await expect(frame(page)).toHaveAttribute("data-step", "read");
+  await expect.poll(async () => (await loops(page)).bento).toEqual(["4", "3", "1", "4", "4", "3"]);
+  await expect.poll(async () => (await loops(page)).running).toBe(0);
+
+  // The choice holds for the visit.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Play animations" })).toBeVisible();
+  await expect(page.locator("#how .lp-explainer")).toHaveAttribute("data-loaded", "true", {
+    timeout: 15_000,
+  });
+  await page.waitForTimeout(1500);
+  const still = await loops(page);
+  const picture = await canvas.screenshot();
+  // Longer than the slowest loop's step (the explainer's 6s).
+  await page.waitForTimeout(7000);
+  expect(await loops(page)).toEqual(still);
+  expect(still.running).toBe(0);
+  expect((await canvas.screenshot()).equals(picture)).toBe(true);
+
+  await page.getByRole("button", { name: "Play animations" }).click();
+  await expect.poll(async () => (await loops(page)).running).toBeGreaterThan(0);
+  await expect
+    .poll(async () => (await canvas.screenshot()).equals(picture), { timeout: 5000 })
+    .toBe(false);
+  // Every loop leaves its resting state again.
+  const left = { timeout: 10_000, intervals: [100] };
+  await expect.poll(async () => (await loops(page)).hero, left).not.toBe(still.hero);
+  await expect.poll(async () => (await loops(page)).explainer, left).not.toBe(still.explainer);
+  await expect.poll(async () => (await loops(page)).split, left).not.toBe(still.split);
+  for (const [i, rest] of still.bento.entries()) {
+    await expect
+      .poll(async () => (await loops(page)).bento[i], { ...left, message: `bento cell ${i + 1}` })
+      .not.toBe(rest);
+  }
 });

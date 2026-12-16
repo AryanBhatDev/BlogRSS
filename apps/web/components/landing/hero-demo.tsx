@@ -13,7 +13,7 @@ import {
   demoView,
   FINISHED_STEP,
 } from "@/lib/landing/hero-script";
-import { useLoopPlaying, useStepper } from "./use-loop";
+import { setLoopsPaused, useLoopPlaying, useLoopsPaused, useRestingStepper } from "./use-loop";
 
 const DURATIONS = DEMO_STEPS.map((s) => s.ms);
 const ARRIVED = DEMO_STEPS.findIndex((s) => s.name === "arrived");
@@ -22,28 +22,28 @@ const ARRIVED = DEMO_STEPS.findIndex((s) => s.name === "arrived");
  * The hero's product frame: the real river row, pill and arrival motion,
  * fed a scripted loop of fixture posts (lib/landing/hero-script.ts). The
  * server renders the finished state, which is also all that reduced motion
- * shows. Pauses off screen, in a hidden tab, under the pointer and with
- * its own button.
+ * shows. Pauses off screen, in a hidden tab and under the pointer. Its
+ * button is the page's "Pause animations": it stops every loop on the page
+ * (bento, explainer, reading split) and is kept for the visit.
  */
 export function HeroDemo() {
   const frameRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
-  const [paused, setPaused] = useState(false);
-  const { playing, reduced } = useLoopPlaying(frameRef, { hovered, paused });
+  const paused = useLoopsPaused();
+  const { playing, reduced, still } = useLoopPlaying(frameRef, { hovered });
   // Starts on the finished state the server rendered; the loop fades from there.
-  const [step] = useStepper(DURATIONS, playing, FINISHED_STEP);
-  const shown = reduced ? FINISHED_STEP : step;
-  const view = demoView(shown);
+  const step = useRestingStepper(DURATIONS, playing, still, FINISHED_STEP);
+  const view = demoView(step);
   const { listRef, prepare } = useArrivalMotion(view.ids);
 
   // The rows move only as the pill is chosen, as in the app.
   useEffect(() => {
-    if (step === ARRIVED - 1 && listRef.current && !reduced) {
+    if (step === ARRIVED - 1 && listRef.current && !still) {
       const list = listRef.current;
       const timer = window.setTimeout(() => prepare(list), (DURATIONS[step] ?? 0) - 16);
       return () => window.clearTimeout(timer);
     }
-  }, [step, reduced, listRef, prepare]);
+  }, [step, still, listRef, prepare]);
 
   return (
     <div className="lp-demo-wrap">
@@ -119,17 +119,12 @@ export function HeroDemo() {
         </div>
       </div>
       {!reduced && (
-        <button
-          type="button"
-          className="lp-demo-pause"
-          aria-pressed={paused}
-          onClick={() => setPaused((p) => !p)}
-        >
+        <button type="button" className="lp-demo-pause" onClick={() => setLoopsPaused(!paused)}>
           {paused ? <PlayGlyph /> : <PauseGlyph />}
           {/* Both labels hold the width, so the button doesn't resize under the finger. */}
           <span className="lp-demo-pause-label">
-            <span data-off={!paused || undefined}>Play demo</span>
-            <span data-off={paused || undefined}>Pause demo</span>
+            <span data-off={!paused || undefined}>Play animations</span>
+            <span data-off={paused || undefined}>Pause animations</span>
           </span>
         </button>
       )}
