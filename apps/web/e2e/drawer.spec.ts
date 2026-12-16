@@ -44,7 +44,13 @@ async function finger(page: Page) {
   return {
     down: (x: number, y?: number) => send("touchStart", x, y),
     move: (x: number, y?: number) => send("touchMove", x, y),
-    up: () => send("touchEnd"),
+    up: async () => {
+      await send("touchEnd");
+      // A fast release starts Chrome's fling, and a tap during a fling only
+      // stops it, as on a phone. Slow CI machines are still flinging when the
+      // next tap arrives, so let it settle.
+      await page.waitForTimeout(500);
+    },
   };
 }
 
