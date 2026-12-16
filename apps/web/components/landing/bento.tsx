@@ -68,10 +68,13 @@ const UNREAD_ROWS = [
 ];
 
 function UnreadFragment({ step }: { step: number }) {
+  // Posts read so far: 2, 3, then all new again, then 1, where it rests (and
+  // what reduced motion shows), so the still has both kinds of row.
+  const read = (step + 2) % (UNREAD_ROWS.length + 1);
   return (
     <ul className="lp-frag">
       {UNREAD_ROWS.map((title, i) => {
-        const unread = i >= step;
+        const unread = i >= read;
         return (
           <li key={title} className="lp-frag-row" data-unread={unread || undefined}>
             <span className="lp-frag-unread" />
