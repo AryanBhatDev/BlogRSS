@@ -27,6 +27,6 @@
 
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   .search-input:placeholder-shown:has(~ .search-hint) {
-    padding-right: 52px;
+    padding-right: var(--spacing-search-hint);
   }
 }

@@ -195,5 +195,5 @@ test("a changed unread count re-renders only that count", async ({ page, feeds }
   await expect(nav.getByRole("link", { name: "Unread 2 unread" })).toBeVisible();
   const after = await renders(page);
   const changed = Object.keys(after).filter((part) => after[part] !== before[part]);
-  expect(changed.sort()).toEqual([`UnreadCount:${notes.id}`, "UnreadCount:all"].sort());
+  expect(changed.sort()).toEqual([`UnreadCount:feed:${notes.feed.id}`, "UnreadCount:all"].sort());
 });

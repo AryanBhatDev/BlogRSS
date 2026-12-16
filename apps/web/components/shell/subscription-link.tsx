@@ -25,7 +25,7 @@ export function SubscriptionLink({ id }: { id: string }) {
         <span ref={titleRef} dir="auto" className="min-w-0 flex-1 truncate text-left">
           {sub.title}
         </span>
-        <UnreadCount subscriptionId={id} />
+        <UnreadCount feedId={sub.feedId} />
       </NavLink>
     </Tooltip>
   );

@@ -426,6 +426,12 @@
   --spacing-sidebar: 240px;
   --spacing-rail: 48px;
   --spacing-drawer: 288px;
+  /* The scrim the phone's drawer leaves beside it, to tap closed. */
+  --spacing-drawer-gap: 56px;
+  /* The command palette's input row (4.9). */
+  --spacing-palette-input: 52px;
+  /* What the sidebar search box keeps clear on its right for the ⌘K hint. */
+  --spacing-search-hint: 52px;
   --spacing-panel-inset: 8px;
   --spacing-control-sm: 28px;
   --spacing-control: 32px;

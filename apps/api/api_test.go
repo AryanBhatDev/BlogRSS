@@ -144,8 +144,19 @@ func TestAuthFlow(t *testing.T) {
 	c := newClient(t, srv)
 
 	expectStatus(t, "me before login", c.do("GET", "/me", nil, nil), 401)
-	expectStatus(t, "short password", c.do("POST", "/auth/register",
-		map[string]string{"name": "Ada", "email": "ada@example.com", "password": "short"}, nil), 422)
+	// Each validation error names the field it is about, for the form to mark.
+	for _, tc := range []struct{ what, name, email, password, field string }{
+		{"no name", " ", "ada@example.com", "correct horse", "name"},
+		{"bad email", "Ada", "ada", "correct horse", "email"},
+		{"short password", "Ada", "ada@example.com", "short", "password"},
+	} {
+		var fieldErr struct{ Field string }
+		expectStatus(t, tc.what, c.do("POST", "/auth/register",
+			map[string]string{"name": tc.name, "email": tc.email, "password": tc.password}, &fieldErr), 422)
+		if fieldErr.Field != tc.field {
+			t.Errorf("%s: field = %q, want %q", tc.what, fieldErr.Field, tc.field)
+		}
+	}
 
 	var me User
 	expectStatus(t, "register", c.do("POST", "/auth/register",
@@ -156,8 +167,12 @@ func TestAuthFlow(t *testing.T) {
 	expectStatus(t, "me after register", c.do("GET", "/me", nil, &me), 200)
 
 	other := newClient(t, srv)
+	var dupErr struct{ Field string }
 	expectStatus(t, "duplicate email", other.do("POST", "/auth/register",
-		map[string]string{"name": "Ada", "email": "ada@example.com", "password": "another one"}, nil), 409)
+		map[string]string{"name": "Ada", "email": "ada@example.com", "password": "another one"}, &dupErr), 409)
+	if dupErr.Field != "email" {
+		t.Errorf("duplicate email: field = %q, want email", dupErr.Field)
+	}
 	expectStatus(t, "wrong password", other.do("POST", "/auth/login",
 		map[string]string{"email": "ada@example.com", "password": "wrong password"}, nil), 401)
 	expectStatus(t, "unknown email", other.do("POST", "/auth/login",
@@ -519,6 +534,9 @@ func TestReader(t *testing.T) {
 	if sub.Feed.Url != site.URL+"/rss.xml" || sub.Title != "Test Blog" || sub.UnreadCount != 3 || !isFeedColor(sub.Color) {
 		t.Fatalf("subscription = %+v", sub)
 	}
+	if sub.Feed.LastSucceededAt == nil {
+		t.Fatalf("a feed fetched on subscribing has no lastSucceededAt: %+v", sub.Feed)
+	}
 	expectStatus(t, "subscribe again", c.do("POST", "/subscriptions", map[string]string{"url": site.URL + "/rss.xml"}, &sub), 201)
 	expectStatus(t, "not a feed", c.do("POST", "/subscriptions", map[string]string{"url": site.URL + "/nothing"}, nil), 422)
 
@@ -618,6 +636,14 @@ func TestReader(t *testing.T) {
 
 	expectStatus(t, "unsubscribe", c.do("DELETE", "/subscriptions/"+sub.ID.String(), nil, nil), 204)
 	expectStatus(t, "saved post survives unsubscribing", c.do("GET", "/posts/"+first.String(), nil, &post), 200)
+	// With no subscription to name it, the post carries its feed's own title.
+	if post.FeedTitle != "Test Blog" {
+		t.Errorf("unfollowed post's feedTitle = %q, want Test Blog", post.FeedTitle)
+	}
+	expectStatus(t, "saved after unsubscribing", c.do("GET", "/posts?saved=true", nil, &page), 200)
+	if len(page.Items) != 1 || page.Items[0].FeedTitle != "Test Blog" {
+		t.Errorf("unfollowed saved posts = %+v, want feedTitle Test Blog", page.Items)
+	}
 
 	var imported OPMLImportResult
 	expectStatus(t, "import OPML", c.do("POST", "/opml", string(opml), &imported), 200)

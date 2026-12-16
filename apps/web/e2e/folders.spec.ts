@@ -353,3 +353,29 @@ test("folders with long names and their menu, form and dialog are accessible and
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await check();
 });
+
+test("open folders stay open on this device, from the first HTML", async ({ page, feeds }) => {
+  await signUp(page);
+  const reading = await createFolder(page, "Reading");
+  const tools = await createFolder(page, "Tools");
+  await follow(page, feeds, "Field Notes", reading);
+  await follow(page, feeds, "Weekly Digest", tools);
+  const toggle = (name: string) => sidebar(page).getByRole("button", { name: `Feeds in ${name}` });
+
+  await page.goto("/");
+  await toggle("Reading").click();
+  await expect(toggle("Reading")).toHaveAttribute("aria-expanded", "true");
+
+  await page.reload();
+  await expect(toggle("Reading")).toHaveAttribute("aria-expanded", "true");
+  await expect(sidebar(page).getByRole("link", { name: /^Field Notes/ })).toBeVisible();
+  await expect(toggle("Tools")).toHaveAttribute("aria-expanded", "false");
+  // The server renders it open, so nothing moves once the page hydrates.
+  const html = await (await page.request.get("/")).text();
+  expect(html).toMatch(/aria-expanded="true"[^>]*aria-label="Feeds in Reading"/);
+  expect(html).toMatch(/aria-expanded="false"[^>]*aria-label="Feeds in Tools"/);
+
+  await toggle("Reading").click();
+  await page.reload();
+  await expect(toggle("Reading")).toHaveAttribute("aria-expanded", "false");
+});

@@ -23,6 +23,15 @@ export interface Scope {
   folderId?: string;
 }
 
+/** Whether a subscription is one of the blogs a scope covers. */
+export function covers(
+  scope: Scope,
+  sub: { feed: { id: string }; folderId: string | null },
+): boolean {
+  if (scope.feedId) return sub.feed.id === scope.feedId;
+  return !scope.folderId || sub.folderId === scope.folderId;
+}
+
 const FEED_PATH = /^\/feeds\/([^/]+)$/;
 const FOLDER_PATH = /^\/folders\/([^/]+)$/;
 const POST_PATH = /^\/posts\/([^/]+)$/;

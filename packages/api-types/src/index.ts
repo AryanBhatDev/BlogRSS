@@ -18,7 +18,14 @@ export interface Feed {
   description: string;
   siteUrl: string;
   iconUrl: string;
+  /**
+   * LastFetchedAt is the latest fetch, whether or not it worked.
+   */
   lastFetchedAt: string /* RFC 3339 */ | null;
+  /**
+   * LastSucceededAt is the latest fetch that worked; null before one has.
+   */
+  lastSucceededAt: string /* RFC 3339 */ | null;
   /**
    * LastError is the most recent fetch error; empty when the last fetch worked.
    */
@@ -47,6 +54,11 @@ export interface Folder {
 export interface PostSummary {
   id: string /* uuid */;
   feedId: string /* uuid */;
+  /**
+   * FeedTitle is the feed's own name, for posts whose blog the reader no
+   * longer follows (saved posts); a subscription's title wins otherwise.
+   */
+  feedTitle: string;
   title: string;
   url: string | null;
   author: string;

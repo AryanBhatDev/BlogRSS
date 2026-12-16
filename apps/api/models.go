@@ -21,13 +21,16 @@ type User struct {
 }
 
 type Feed struct {
-	ID            uuid.UUID  `json:"id"`
-	Name          string     `json:"name"`
-	Url           string     `json:"url"`
-	Description   string     `json:"description"`
-	SiteUrl       string     `json:"siteUrl"`
-	IconUrl       string     `json:"iconUrl"`
+	ID          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Url         string    `json:"url"`
+	Description string    `json:"description"`
+	SiteUrl     string    `json:"siteUrl"`
+	IconUrl     string    `json:"iconUrl"`
+	// LastFetchedAt is the latest fetch, whether or not it worked.
 	LastFetchedAt *time.Time `json:"lastFetchedAt"`
+	// LastSucceededAt is the latest fetch that worked; null before one has.
+	LastSucceededAt *time.Time `json:"lastSucceededAt"`
 	// LastError is the most recent fetch error; empty when the last fetch worked.
 	LastError string `json:"lastError"`
 }
@@ -51,8 +54,11 @@ type Folder struct {
 
 // PostSummary is a post in a list: everything but the article body.
 type PostSummary struct {
-	ID          uuid.UUID  `json:"id"`
-	FeedID      uuid.UUID  `json:"feedId"`
+	ID     uuid.UUID `json:"id"`
+	FeedID uuid.UUID `json:"feedId"`
+	// FeedTitle is the feed's own name, for posts whose blog the reader no
+	// longer follows (saved posts); a subscription's title wins otherwise.
+	FeedTitle   string     `json:"feedTitle"`
 	Title       string     `json:"title"`
 	Url         *string    `json:"url"`
 	Author      string     `json:"author"`
@@ -107,14 +113,15 @@ func databaseUserToUser(dbUser database.User) User {
 
 func databaseFeedToFeed(dbFeed database.Feed) Feed {
 	return Feed{
-		ID:            dbFeed.ID,
-		Name:          dbFeed.Name,
-		Url:           dbFeed.Url,
-		Description:   dbFeed.Description,
-		SiteUrl:       dbFeed.SiteUrl,
-		IconUrl:       dbFeed.IconUrl,
-		LastFetchedAt: timePtr(dbFeed.LastFetchedAt),
-		LastError:     dbFeed.LastError,
+		ID:              dbFeed.ID,
+		Name:            dbFeed.Name,
+		Url:             dbFeed.Url,
+		Description:     dbFeed.Description,
+		SiteUrl:         dbFeed.SiteUrl,
+		IconUrl:         dbFeed.IconUrl,
+		LastFetchedAt:   timePtr(dbFeed.LastFetchedAt),
+		LastSucceededAt: timePtr(dbFeed.LastSuccessAt),
+		LastError:       dbFeed.LastError,
 	}
 }
 
@@ -147,6 +154,7 @@ func databasePostRowToPostSummary(p database.ListPostsRow) PostSummary {
 	return PostSummary{
 		ID:          p.ID,
 		FeedID:      p.FeedID,
+		FeedTitle:   p.FeedTitle,
 		Title:       p.Title,
 		Url:         stringPtr(p.Url),
 		Author:      p.Author,
@@ -168,6 +176,7 @@ func databasePostToPost(row database.GetPostForUserRow) Post {
 		PostSummary: PostSummary{
 			ID:          p.ID,
 			FeedID:      p.FeedID,
+			FeedTitle:   row.FeedTitle,
 			Title:       p.Title,
 			Url:         stringPtr(p.Url),
 			Author:      p.Author,

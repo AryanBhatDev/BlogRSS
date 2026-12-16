@@ -257,7 +257,8 @@ test("saved posts from an unfollowed blog stay in Saved", async ({ page, feeds }
   await expect(rows(page)).toHaveCount(1);
   const row = rows(page).first();
   await expect(row).toContainText("Field Notes post 2");
-  await expect(row).toContainText("Unfollowed blog");
+  // Named by the feed itself, now that no subscription names it.
+  await expect(row.getByText("Field Notes", { exact: true })).toBeVisible();
   await expect(row.getByRole("link", { name: "Field Notes post 2" })).toHaveAttribute(
     "href",
     `/posts/${saved}`,
@@ -269,6 +270,7 @@ test("saved posts from an unfollowed blog stay in Saved", async ({ page, feeds }
   await row.getByRole("link", { name: "Field Notes post 2" }).click();
   await expect(page).toHaveURL(`/posts/${saved}`);
   await expect(page.getByRole("heading", { level: 1, name: "Field Notes post 2" })).toBeVisible();
+  await expect(page.getByRole("article").getByText("Field Notes", { exact: true })).toBeVisible();
 });
 
 test("on a phone the header's controls don't overlap and the report is visible", async ({

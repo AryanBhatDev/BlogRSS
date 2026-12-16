@@ -33,7 +33,7 @@ export default async function PostPage({ params }: Props) {
   queryClient.setQueryData(postKey(post.id), post);
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <ReadingView id={post.id} />
+      <ReadingView post={post} />
     </HydrationBoundary>
   );
 }
