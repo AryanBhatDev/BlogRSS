@@ -1,7 +1,6 @@
-# HTTPS with the Let's Encrypt certificate for ${DOMAIN} (the default,
-# NGINX_CONF=https). Port 80 only serves the ACME challenge and the
-# healthcheck, and redirects everything else to HTTPS.
-# The nginx image fills in ${DOMAIN} when the container starts.
+# HTTPS with the Let's Encrypt certificate for ${DOMAIN}, chosen by
+# nginx/pick-config.envsh once the certificate exists. Port 80 only serves the
+# ACME challenge and the healthcheck, and redirects everything else.
 
 include /etc/nginx/blogrss/common.conf;
 

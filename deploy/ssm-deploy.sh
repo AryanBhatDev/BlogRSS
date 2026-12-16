@@ -34,9 +34,9 @@ cat > "$stage/remote.sh" <<REMOTE
 set -eu
 cd /opt/blogrss
 test -f .env || { echo "/opt/blogrss/.env is missing (see deploy/.env.prod.example)" >&2; exit 1; }
-before=\$(cat docker-compose.yml nginx/*.conf nginx/*/*.template 2>/dev/null | sha256sum)
+before=\$(cat docker-compose.yml nginx/*.conf nginx/*.envsh nginx/*/*.template 2>/dev/null | sha256sum)
 echo "$config" | base64 -d | tar -xzf - --no-same-owner
-after=\$(cat docker-compose.yml nginx/*.conf nginx/*/*.template | sha256sum)
+after=\$(cat docker-compose.yml nginx/*.conf nginx/*.envsh nginx/*/*.template | sha256sum)
 aws ecr get-login-password --region $region | docker login --username AWS --password-stdin $registry
 set_tag() {
   if grep -q '^IMAGE_TAG=' .env; then sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=\$1/" .env; else echo "IMAGE_TAG=\$1" >> .env; fi

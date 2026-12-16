@@ -1,0 +1,10 @@
+#!/bin/sh
+# Sourced by the nginx image's entrypoint before it renders templates
+# (mounted as /docker-entrypoint.d/19-pick-config.envsh). Serves HTTPS once
+# certbot has a certificate for $DOMAIN, plain HTTP before that.
+if [ -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]; then
+  export NGINX_ENVSUBST_TEMPLATE_DIR=/etc/nginx/blogrss/https
+else
+  echo "pick-config: no certificate for $DOMAIN yet, serving plain HTTP" >&2
+  export NGINX_ENVSUBST_TEMPLATE_DIR=/etc/nginx/blogrss/http
+fi

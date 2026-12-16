@@ -18,16 +18,18 @@ services:
     image: ${ECR_REGISTRY:?set ECR_REGISTRY in .env}/blogrss-api:${IMAGE_TAG:?set IMAGE_TAG in .env}
     restart: unless-stopped
     environment:
-      PORT: "8080"
+      # 8080: nginx (nginx/common.conf) and the healthcheck expect it.
+      PORT: ${PORT:-8080}
       # Neon's pooled connection string, for the app.
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
       # Neon's direct connection string, for goose on startup.
       DATABASE_URL_UNPOOLED: ${DATABASE_URL_UNPOOLED:-}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
-      # nginx's fixed address below: only its X-Forwarded-For is believed.
-      TRUSTED_PROXIES: 172.30.0.10
+      # The compose network below: the API believes X-Forwarded-For only from
+      # nginx (and the web app) on it.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.28.0.0/24}
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/v1/ready"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:${PORT:-8080}/api/v1/ready"]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -67,12 +69,12 @@ services:
       - "80:80"
       - "443:443"
     environment:
+      # The image renders nginx/https/ (once certbot has a certificate for
+      # DOMAIN) or nginx/http/ default.conf.template with DOMAIN on start.
       DOMAIN: ${DOMAIN:?set DOMAIN in .env}
-      # The image renders nginx/<NGINX_CONF>/default.conf.template with DOMAIN
-      # on start: https (the default) once the certificate exists, http before.
-      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/blogrss/${NGINX_CONF:-https}
     volumes:
       - ./nginx:/etc/nginx/blogrss:ro
+      - ./nginx/pick-config.envsh:/docker-entrypoint.d/19-pick-config.envsh:ro
       - ./certbot-www:/var/www/certbot:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
     depends_on:
@@ -87,13 +89,12 @@ services:
       retries: 3
     networks:
       app:
-        ipv4_address: 172.30.0.10
     logging: *logging
 
 networks:
   app:
     ipam:
       config:
-        # Fixed so the API can name nginx in TRUSTED_PROXIES. Doesn't overlap
-        # the default VPC (172.31.0.0/16).
-        - subnet: 172.30.0.0/24
+        # Fixed so TRUSTED_PROXIES can name it. Doesn't overlap the default
+        # VPC (172.31.0.0/16).
+        - subnet: 172.28.0.0/24
