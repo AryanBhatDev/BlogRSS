@@ -230,8 +230,9 @@ need_secret() {
   done
 }
 ok() { printf '  %s✓%s %s\n' "$GREEN" "$RESET" "$1"; }
-# run CMD... shows a command, then runs it.
-run() { printf '  %s$ %s%s\n' "$DIM" "$*" "$RESET"; "$@"; }
+# run CMD... shows a command (on stderr, so $(run ...) captures only its
+# output), then runs it.
+run() { printf '  %s$ %s%s\n' "$DIM" "$*" "$RESET" >&2; "$@"; }
 # ssm runs the script on stdin on the instance as root and waits for it.
 ssm() { AWS_REGION=$AWS_REGION SSM_COMMENT="BlogRSS setup" deploy/ssm-run.sh "$EC2_INSTANCE_ID" -; }
 # policy FILE fills ACCOUNT_ID, REGION and INSTANCE_ID into a deploy/aws JSON file.
