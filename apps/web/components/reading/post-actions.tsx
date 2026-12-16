@@ -27,25 +27,18 @@ export function PostActions({ id }: { id: string }) {
   const setSaved = useSetSaved();
   const [error, setError] = useState("");
 
-  const change = (flag: "read" | "saved", on: boolean) => {
+  const change = (flag: Flag, on: boolean) => {
     if (!post) return;
     const mutation = flag === "read" ? setRead : setSaved;
+    const words = WORDS[flag][on ? "on" : "off"];
     setError("");
-    announce(
-      flag === "read"
-        ? on
-          ? "Marked as read"
-          : "Marked as unread"
-        : on
-          ? "Saved"
-          : "Removed from saved",
-    );
+    announce(words.done);
     mutation.mutate(
       { post, on },
       {
         onError: (e) => {
           announce("");
-          setError(`Couldn't ${describe(flag, on)}. ${errorMessage(e)}`);
+          setError(`Couldn't ${words.failed}. ${errorMessage(e)}`);
         },
       },
     );
@@ -133,10 +126,19 @@ export function PostActions({ id }: { id: string }) {
   );
 }
 
-function describe(flag: "read" | "saved", on: boolean) {
-  if (flag === "saved") return on ? "save the post" : "remove the post from saved";
-  return on ? "mark the post as read" : "mark the post as unread";
-}
+type Flag = "read" | "saved";
+
+/** What is announced when a flag is turned on or off, and what failed when it couldn't be. */
+const WORDS: Record<Flag, Record<"on" | "off", { done: string; failed: string }>> = {
+  read: {
+    on: { done: "Marked as read", failed: "mark the post as read" },
+    off: { done: "Marked as unread", failed: "mark the post as unread" },
+  },
+  saved: {
+    on: { done: "Saved", failed: "save the post" },
+    off: { done: "Removed from saved", failed: "remove the post from saved" },
+  },
+};
 
 const ICON = "size-4 shrink-0";
 
