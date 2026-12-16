@@ -19,8 +19,7 @@ export const EXPLAINER = {
 
 export type ExplainerStep = 1 | 2 | 3;
 
-/** A step's still: 1536×864 on desktop, 900×1200 on phones (light only there). */
+/** A step's still, light or dark: 1536×864 on desktop, 900×1200 on phones. */
 export function posterFor(step: ExplainerStep, layout: "desktop" | "phone", dark: boolean) {
-  const scheme = layout === "desktop" && dark ? "dark" : "light";
-  return `/landing/rive/poster-${layout}-step${step}-${scheme}.png`;
+  return `/landing/rive/poster-${layout}-step${step}-${dark ? "dark" : "light"}.png`;
 }

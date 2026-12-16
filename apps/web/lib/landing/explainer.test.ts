@@ -43,8 +43,8 @@ describe("the explainer's files", () => {
     }
   });
 
-  it("use the light phone poster in dark mode, since there is no dark one", () => {
-    expect(posterFor(2, "phone", true)).toBe("/landing/rive/poster-phone-step2-light.png");
+  it("use the dark poster in dark mode on both layouts", () => {
+    expect(posterFor(2, "phone", true)).toBe("/landing/rive/poster-phone-step2-dark.png");
     expect(posterFor(2, "desktop", true)).toBe("/landing/rive/poster-desktop-step2-dark.png");
   });
 });
