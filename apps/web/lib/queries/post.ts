@@ -8,7 +8,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api } from "@/lib/api/browser";
-import type { Scope } from "@/lib/views";
+import { covers, type Scope } from "@/lib/views";
 import { mapPosts, type Pages, POSTS_KEY, postsQuery, type RiverFilter } from "./posts";
 import { SUBSCRIPTIONS_KEY } from "./subscriptions";
 
@@ -138,8 +138,7 @@ export async function markAllRead(
     queryClient.cancelQueries({ queryKey: POSTS_KEY }),
   ]);
   const subs = queryClient.getQueryData<Subscription[]>(SUBSCRIPTIONS_KEY) ?? [];
-  const inScope = (s: Subscription) =>
-    scope.feedId ? s.feed.id === scope.feedId : !scope.folderId || s.folderId === scope.folderId;
+  const inScope = (s: Subscription) => covers(scope, s);
   const feedIds = new Set(subs.filter(inScope).map((s) => s.feed.id));
   const seen = (p: PostSummary) => !upTo || Date.parse(p.sortAt) <= Date.parse(upTo);
   const now = new Date().toISOString();

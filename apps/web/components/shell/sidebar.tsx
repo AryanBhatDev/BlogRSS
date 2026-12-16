@@ -48,7 +48,7 @@ export async function Sidebar() {
           <NavLink href="/unread" className="mt-0.5">
             <UnreadIcon />
             <span className="rail-fade min-w-0 flex-1 truncate">Unread</span>
-            <UnreadCount subscriptionId="all" />
+            <UnreadCount />
           </NavLink>
         </RailTooltip>
         <RailTooltip label="Saved">

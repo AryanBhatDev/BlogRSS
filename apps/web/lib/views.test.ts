@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { markReadTarget, searchHref, searchScope, viewAt } from "./views";
+import { covers, markReadTarget, searchHref, searchScope, viewAt } from "./views";
 
 describe("a search is a URL", () => {
   it("keeps quotes and minus signs, and reads back as the same view", () => {
@@ -41,5 +41,20 @@ describe("what Mark all as read covers in a view", () => {
     ["/posts/p1", null],
   ])("%s", (path, target) => {
     expect(markReadTarget(viewAt(path))).toEqual(target);
+  });
+});
+
+describe("covers", () => {
+  const inFolder = { feed: { id: "f1" }, folderId: "d1" };
+  const loose = { feed: { id: "f2" }, folderId: null };
+  it.each([
+    [{}, inFolder, true],
+    [{}, loose, true],
+    [{ feedId: "f1" }, inFolder, true],
+    [{ feedId: "f1" }, loose, false],
+    [{ folderId: "d1" }, inFolder, true],
+    [{ folderId: "d1" }, loose, false],
+  ])("scope %j covers %j: %s", (scope, sub, expected) => {
+    expect(covers(scope, sub)).toBe(expected);
   });
 });

@@ -169,7 +169,7 @@
     inset-block: 0;
     left: 0;
     z-index: var(--z-overlay);
-    width: min(var(--spacing-drawer), 100vw - 56px);
+    width: min(var(--spacing-drawer), 100vw - var(--spacing-drawer-gap));
     background-color: var(--bg-0);
     /* Open or not, so it's still there on the way out; closed hides it all. */
     box-shadow: var(--elev-3);
