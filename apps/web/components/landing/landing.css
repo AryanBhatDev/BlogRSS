@@ -167,11 +167,15 @@
 }
 
 @media (min-width: 768px) {
-  .lp-header-links {
-    display: flex;
-  }
   .lp-header-actions > .lp-pill {
     display: inline-flex;
+  }
+}
+
+/* The section links need the room: under 1024 (or with zoomed text) they live in the menu. */
+@media (min-width: 1024px) {
+  .lp-header-links {
+    display: flex;
   }
 }
 
@@ -185,7 +189,7 @@
   color: var(--text-1);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .lp-menu-button {
     display: none;
   }
@@ -314,9 +318,9 @@
   color: var(--text-3);
 }
 
-/* Each fact breaks whole. */
+/* Each fact breaks whole, unless it alone is wider than the line (zoomed text). */
 .lp-fact span {
-  white-space: nowrap;
+  display: inline-block;
 }
 
 .lp-hero .lp-wrap-wide {
@@ -476,6 +480,8 @@
 
 .lp-formats-row {
   display: grid;
+  /* One column that may shrink below its content, so nothing pushes past the gutter. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 
@@ -550,6 +556,7 @@
 
 .lp-how {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-10);
 }
 
@@ -678,6 +685,7 @@
 
 .lp-bento {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
@@ -889,6 +897,7 @@
   align-items: center;
   gap: var(--space-2);
   align-self: flex-start;
+  max-width: 100%;
   height: var(--spacing-control);
   margin-bottom: var(--space-2);
   padding-inline: var(--space-3);
@@ -912,6 +921,7 @@
 
 .lp-split {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 
@@ -1021,6 +1031,7 @@
 
 .lp-faq {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @media (min-width: 1024px) {
@@ -1136,6 +1147,7 @@
 
 .lp-footer-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-10);
 }
 

@@ -184,7 +184,7 @@ function OpmlFragment({ step }: { step: number }) {
   return (
     <div className="lp-frag">
       <div className="lp-file">
-        <svg viewBox="0 0 16 16" aria-hidden className="text-text-3 size-4">
+        <svg viewBox="0 0 16 16" aria-hidden className="text-text-3 size-4 shrink-0">
           <path
             d="M4 1.5h5l3 3v10H4z M9 1.5v3h3"
             fill="none"
@@ -192,7 +192,7 @@ function OpmlFragment({ step }: { step: number }) {
             strokeWidth="1.2"
           />
         </svg>
-        <span className="text-text-1 font-mono text-xs">subscriptions.opml</span>
+        <span className="text-text-1 min-w-0 truncate font-mono text-xs">subscriptions.opml</span>
       </div>
       <ul>
         {IMPORTED.map(([name, colour], i) => (
