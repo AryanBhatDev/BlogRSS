@@ -1,61 +1,80 @@
 "use client";
 
-import { Fit, Layout, useRive, useViewModelInstanceBoolean } from "@rive-app/react-canvas";
+import {
+  Fit,
+  Layout,
+  useRive,
+  useViewModel,
+  useViewModelInstance,
+  useViewModelInstanceBoolean,
+  useViewModelInstanceNumber,
+} from "@rive-app/react-canvas";
 import { useEffect, useSyncExternalStore } from "react";
-import type { ExplainerFile } from "@/lib/landing/explainer";
+import { EXPLAINER, type ExplainerStep } from "@/lib/landing/explainer";
 
 const PHONE = "(max-width: 767px)";
 
-function useMedia(query: string) {
+function usePhone() {
   return useSyncExternalStore(
     (onChange) => {
-      const list = window.matchMedia(query);
+      const list = window.matchMedia(PHONE);
       list.addEventListener("change", onChange);
       return () => list.removeEventListener("change", onChange);
     },
-    () => window.matchMedia(query).matches,
+    () => window.matchMedia(PHONE).matches,
     () => false,
   );
 }
 
-/** The Rive player, lazy-loaded by Explainer. Drives the view model's play, reduced and dark. */
-export default function RiveScene({
-  file,
-  playing,
-  dark,
-  onLoad,
-  onError,
-}: {
-  file: ExplainerFile;
+type SceneProps = {
+  step: ExplainerStep;
   playing: boolean;
-  /** The section's scheme: the lab band is always light. */
+  hover: boolean;
   dark: boolean;
   onLoad: () => void;
   onError: () => void;
-}) {
-  const phone = useMedia(PHONE);
+};
+
+/** The Rive player, lazy-loaded by Explainer. A new artboard means a new player. */
+export default function RiveScene(props: SceneProps) {
+  const phone = usePhone();
+  return <Player key={phone ? "phone" : "desktop"} phone={phone} {...props} />;
+}
+
+function Player({
+  phone,
+  step,
+  playing,
+  hover,
+  dark,
+  onLoad,
+  onError,
+}: SceneProps & { phone: boolean }) {
   const { rive, RiveComponent } = useRive({
-    src: file.src,
-    artboard: phone ? file.artboards.phone : file.artboards.desktop,
-    stateMachines: file.stateMachine,
+    src: EXPLAINER.src,
+    artboard: phone ? EXPLAINER.artboards.phone : EXPLAINER.artboards.desktop,
+    stateMachines: EXPLAINER.stateMachine,
     autoplay: true,
-    autoBind: true,
     layout: new Layout({ fit: Fit.Contain }),
     onLoad,
     onLoadError: onError,
   });
-  const instance = rive?.viewModelInstance;
-  const play = useViewModelInstanceBoolean(file.properties.play, instance);
-  const reduced = useViewModelInstanceBoolean(file.properties.reduced, instance);
-  const darkProperty = useViewModelInstanceBoolean(file.properties.dark, instance);
+  const viewModel = useViewModel(rive, { name: EXPLAINER.viewModel });
+  const instance = useViewModelInstance(viewModel, { name: EXPLAINER.instance, rive });
+  const p = EXPLAINER.properties;
+  const play = useViewModelInstanceBoolean(p.play, instance);
+  const stepValue = useViewModelInstanceNumber(p.step, instance);
+  const hoverValue = useViewModelInstanceBoolean(p.hover, instance);
+  const reduced = useViewModelInstanceBoolean(p.reduced, instance);
+  const darkValue = useViewModelInstanceBoolean(p.dark, instance);
 
-  useEffect(() => {
-    play.setValue(playing);
-    if (playing) rive?.play();
-    else rive?.pause();
-  }, [playing, rive, play]);
+  // Paused, the scene shows the step's end state, so the state machine keeps running.
+  useEffect(() => play.setValue(playing), [playing, play]);
+  useEffect(() => stepValue.setValue(step), [step, stepValue]);
+  useEffect(() => hoverValue.setValue(hover), [hover, hoverValue]);
+  useEffect(() => darkValue.setValue(dark), [dark, darkValue]);
+  // Under reduced motion the page shows posters and never loads this.
   useEffect(() => reduced.setValue(false), [reduced]);
-  useEffect(() => darkProperty.setValue(dark), [dark, darkProperty]);
 
   return <RiveComponent className="lp-explainer-canvas" aria-hidden />;
 }

@@ -8,10 +8,10 @@ import type { FeedColor } from "@repo/api-types/feed-colors";
 export type DemoFeed = { id: string; title: string; color: FeedColor; olderUnread: number };
 
 export const DEMO_FEEDS: DemoFeed[] = [
-  { id: "field-notes", title: "Field Notes", color: "teal", olderUnread: 4 },
-  { id: "slow-web", title: "Slow Web", color: "amber", olderUnread: 2 },
-  { id: "json-digest", title: "JSON Digest", color: "blue", olderUnread: 0 },
-  { id: "small-rooms", title: "Small Rooms", color: "pink", olderUnread: 7 },
+  { id: "field-notes", title: "Harbour Notes", color: "teal", olderUnread: 4 },
+  { id: "slow-web", title: "Slow Systems", color: "amber", olderUnread: 2 },
+  { id: "json-digest", title: "Plain Type", color: "blue", olderUnread: 0 },
+  { id: "small-rooms", title: "Small Dispatches", color: "pink", olderUnread: 7 },
   { id: "paper-cuts", title: "Paper Cuts", color: "green", olderUnread: 1 },
   { id: "tide-tables", title: "Tide Tables", color: "orange", olderUnread: 3 },
 ];

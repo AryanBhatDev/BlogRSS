@@ -130,3 +130,39 @@ test("nothing moves while the landing page loads", async ({ page }) => {
     expect(cls, `CLS at ${width}`).toBeLessThanOrEqual(0.01);
   }
 });
+
+test("the step list drives the Rive explainer, which loads near the screen", async ({ page }) => {
+  await page.goto("/");
+  const how = page.locator("#how");
+  await how.scrollIntoViewIfNeeded();
+  await expect(how.locator("canvas")).toBeVisible();
+  await expect(how.locator(".lp-explainer")).toHaveAttribute("data-loaded", "", {
+    timeout: 15_000,
+  });
+  const read = how.getByRole("button", { name: /Read without distraction/ });
+  await read.click();
+  await expect(read).toHaveAttribute("aria-current", "step");
+  await expect(how.locator(".lp-explainer img")).toHaveAttribute("src", /step3-light/);
+});
+
+test.describe("the explainer with reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("shows the step's poster and never loads Rive", async ({ page }) => {
+    let riv = false;
+    page.on("request", (r) => {
+      if (r.url().endsWith(".riv")) riv = true;
+    });
+    await page.goto("/");
+    const how = page.locator("#how");
+    await how.scrollIntoViewIfNeeded();
+    await how.getByRole("button", { name: /Posts flow into one river/ }).click();
+    const poster = how.locator(".lp-explainer img");
+    await expect(poster).toHaveAttribute("src", /step2-light/);
+    await expect
+      .poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    expect(riv).toBe(false);
+    await expect(how.locator("canvas")).toHaveCount(0);
+  });
+});

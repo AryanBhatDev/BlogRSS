@@ -104,7 +104,7 @@ function FolderFragment({ step }: { step: number }) {
         {(
           [
             ["Paper Cuts", "green", 1],
-            ["Small Rooms", "pink", 7],
+            ["Small Dispatches", "pink", 7],
           ] as const
         ).map(([name, colour, count]) => (
           <div key={name} className="lp-frag-row lp-frag-indent">
@@ -175,9 +175,9 @@ function PaletteFragment({ step }: { step: number }) {
 }
 
 const IMPORTED = [
-  ["Field Notes", "teal"],
-  ["Slow Web", "amber"],
-  ["JSON Digest", "blue"],
+  ["Harbour Notes", "teal"],
+  ["Slow Systems", "amber"],
+  ["Plain Type", "blue"],
 ] as const;
 
 function OpmlFragment({ step }: { step: number }) {

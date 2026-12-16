@@ -31,7 +31,7 @@ const SAMPLES: Sample[] = [
   },
   {
     id: "hand",
-    feed: "Slow Web",
+    feed: "Slow Systems",
     color: "amber",
     title: "Why I still write my blog by hand",
     author: "Ada Quist",
@@ -42,7 +42,7 @@ const SAMPLES: Sample[] = [
   },
   {
     id: "nook",
-    feed: "Small Rooms",
+    feed: "Small Dispatches",
     color: "pink",
     title: "Building a reading nook under the stairs",
     author: "Theo Brandt",
