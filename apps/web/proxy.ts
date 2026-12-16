@@ -6,6 +6,8 @@ import { PREFERENCES_COOKIE, PREFERENCES_MAX_AGE } from "@/lib/preferences";
 // Pages anyone can open. Every other page needs a session.
 const AUTH_PAGES = ["/login", "/register"];
 const RENEW_PAGE = "/renew";
+// The landing page, prebuilt. Signed-out visitors see it at /.
+const LANDING_PAGE = "/welcome";
 
 /**
  * Route protection, before any app page renders. The access cookie lives 15
@@ -17,12 +19,21 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const signedIn = request.cookies.has("blogrss_access");
 
-  if (pathname === RENEW_PAGE) return NextResponse.next();
+  if (pathname === RENEW_PAGE || pathname === LANDING_PAGE) return NextResponse.next();
 
   if (AUTH_PAGES.includes(pathname)) {
     if (!signedIn) return NextResponse.next();
     const next = returnPath(request.nextUrl.searchParams.get("next"));
     return NextResponse.redirect(new URL(next, request.url));
+  }
+
+  // No session to renew (the CSRF cookie lives as long as the refresh token):
+  // the front door shows the landing page. Never cached as /, which a
+  // signed-in reader gets as the river.
+  if (!signedIn && pathname === "/" && !request.cookies.has("blogrss_csrf")) {
+    const response = NextResponse.rewrite(new URL(LANDING_PAGE, request.url));
+    response.headers.set("Cache-Control", "private, no-cache");
+    return response;
   }
 
   if (!signedIn) {

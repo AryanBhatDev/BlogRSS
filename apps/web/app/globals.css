@@ -273,6 +273,61 @@
   }
 }
 
+/* Marketing (section 3.3, Persuade): the landing page's type and frame. */
+:root,
+[data-palette],
+[data-color-scheme] {
+  /* Light is --elev-3; dark an inset hairline and one deep shadow. */
+  --elev-frame:
+    0 0 0 1px light-dark(rgb(11 13 18 / 0.08), transparent),
+    inset 0 0 0 1px light-dark(transparent, var(--line-2)),
+    0 24px 80px -16px light-dark(transparent, rgb(0 0 0 / 0.8)),
+    0 30px 60px -12px light-dark(rgb(50 50 93 / 0.25), transparent),
+    0 18px 36px -18px light-dark(rgb(0 0 0 / 0.3), transparent);
+}
+
+:root {
+  --header-h: 56px;
+  --text-hero: 2.5rem;
+  --text-hero--line-height: 2.75rem;
+  --text-d2: 1.5rem;
+  --text-d2--line-height: 2rem;
+  --text-d3: 1.25rem;
+  --text-d3--line-height: 1.75rem;
+  --text-lead: 1.0625rem;
+  --text-lead--line-height: 1.625rem;
+  --text-body-m: 0.9375rem;
+  --text-body-m--line-height: 1.5rem;
+  --heading-gap: var(--space-10);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --header-h: 64px;
+    --text-hero: 3.5rem;
+    --text-hero--line-height: 3.75rem;
+    --text-d2: 1.75rem;
+    --text-d2--line-height: 2.25rem;
+    --text-d3: 1.375rem;
+    --text-d3--line-height: 1.875rem;
+    --text-lead--line-height: 1.75rem;
+    --heading-gap: var(--space-12);
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --text-hero: 4.5rem;
+    --text-hero--line-height: 4.75rem;
+    --text-d2: 2rem;
+    --text-d2--line-height: 2.5rem;
+    --text-d3: 1.5rem;
+    --text-d3--line-height: 2rem;
+    --text-lead: 1.125rem;
+    --heading-gap: var(--space-16);
+  }
+}
+
 /* Reduced motion keeps opacity and colour changes but nothing scales. */
 @media (prefers-reduced-motion: reduce) {
   :root {
