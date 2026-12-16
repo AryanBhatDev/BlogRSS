@@ -8,8 +8,8 @@ export function Features() {
         <SectionHead
           id="features-title"
           eyebrow="02 / Features"
-          title="One river, arranged your way."
-          rest="Colours, folders and search for every blog you follow."
+          title="Arrange the river."
+          rest="Colour each blog, group blogs in folders, search every post."
         />
         <Bento />
       </div>

@@ -155,7 +155,7 @@ test("the step list drives the Rive explainer, which loads near the screen and p
   await expect.poll(async () => (await canvas.screenshot()).equals(first)).toBe(false);
 
   // And the steps drive it: step 3 draws something step 1 doesn't.
-  const read = how.getByRole("button", { name: /Read without distraction/ });
+  const read = how.getByRole("button", { name: /Read it in your own type/ });
   await read.click();
   await expect(read).toHaveAttribute("aria-current", "step");
   await expect(how.locator(".lp-explainer img")).toHaveAttribute("src", /step3-light/);

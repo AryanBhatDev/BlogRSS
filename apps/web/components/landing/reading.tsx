@@ -8,7 +8,7 @@ export function Reading() {
         <SectionHead
           id="reading-title"
           eyebrow="03 / Reading"
-          title="Read any post your way."
+          title="Set the type for reading."
           rest="Text size, line width and a serif, kept on each device."
         />
         <ReadingSplit />

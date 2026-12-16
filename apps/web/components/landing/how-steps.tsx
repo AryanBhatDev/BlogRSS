@@ -15,7 +15,7 @@ const STEPS = [
     body: "Each feed is checked on its own schedule, every 15 minutes to once a day, and its new posts join one list, newest first, in its colour.",
   },
   {
-    title: "Read without distraction",
+    title: "Read it in your own type",
     body: "Open a post and the page steps back: the article in your own text size, line width and font, with nothing else moving.",
   },
 ];

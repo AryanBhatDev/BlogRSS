@@ -20,7 +20,7 @@ export function HowItWorks() {
           id="how-title"
           eyebrow="01 / How it works"
           title="Follow a blog in one step."
-          rest="Its posts come to you, ready to read."
+          rest="Its new posts come to you."
         />
         <HowSteps />
       </div>

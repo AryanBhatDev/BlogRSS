@@ -33,7 +33,7 @@ export function Faq() {
         <div className="lp-head">
           <p className="lp-eyebrow">04 / Questions</p>
           <h2 id="faq-title" className="lp-h2">
-            Questions. <span className="text-text-3">Short answers.</span>
+            Questions <span className="text-text-3">about BlogRSS.</span>
           </h2>
         </div>
         <div className="lp-faq-list">
