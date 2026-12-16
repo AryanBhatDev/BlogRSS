@@ -25,15 +25,15 @@ func (apiCfg *apiConfig) handlerRegister(w http.ResponseWriter, r *http.Request)
 	name := strings.TrimSpace(params.Name)
 	email := normalizeEmail(params.Email)
 	if name == "" {
-		respondWithError(w, 422, "Name is required")
+		respondWithFieldError(w, 422, "name", "Name is required")
 		return
 	}
 	if _, err := mail.ParseAddress(email); err != nil || !strings.Contains(email, "@") {
-		respondWithError(w, 422, "Email address is not valid")
+		respondWithFieldError(w, 422, "email", "Email address is not valid")
 		return
 	}
 	if err := validatePassword(params.Password); err != nil {
-		respondWithError(w, 422, capitalize(err.Error()))
+		respondWithFieldError(w, 422, "password", err.Error())
 		return
 	}
 
@@ -52,7 +52,7 @@ func (apiCfg *apiConfig) handlerRegister(w http.ResponseWriter, r *http.Request)
 	if err != nil {
 		var pqErr *pq.Error
 		if errors.As(err, &pqErr) && pqErr.Code == "23505" {
-			respondWithError(w, 409, "An account with this email already exists")
+			respondWithFieldError(w, 409, "email", "An account with this email already exists")
 			return
 		}
 		respondWithError(w, 500, fmt.Sprintf("Error while creating user: %v", err))

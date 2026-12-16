@@ -6,6 +6,7 @@ import { type FormEvent, useState } from "react";
 import { Button, type ButtonState } from "@/components/kit/button";
 import { Field } from "@/components/kit/field";
 import { api } from "@/lib/api/browser";
+import { ApiError } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/error-message";
 import { returnPath } from "@/lib/api/return-path";
 
@@ -31,7 +32,9 @@ const copy = {
 
 export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: string }) {
   const [state, setState] = useState<ButtonState>("idle");
-  const [error, setError] = useState<string | null>(null);
+  // An error about one field shows under that field; any other, under the form.
+  const [error, setError] = useState<{ message: string; field?: string } | null>(null);
+  const fieldError = (field: string) => (error?.field === field ? error.message : null);
   // What was typed in a form sent before hydration: React empties that form.
   const [typed, setTyped] = useState({ name: "", email: "" });
   const text = copy[mode];
@@ -69,7 +72,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
       setTimeout(() => window.location.assign(destination), SUCCESS_HOLD_MS);
     } catch (e) {
       setState("idle");
-      setError(errorMessage(e));
+      setError({ message: errorMessage(e), field: e instanceof ApiError ? e.field : undefined });
     }
   }
 
@@ -87,6 +90,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
               name="name"
               autoComplete="name"
               defaultValue={typed.name}
+              error={fieldError("name")}
               required
             />
           )}
@@ -96,6 +100,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
             type="email"
             autoComplete="email"
             defaultValue={typed.email}
+            error={fieldError("email")}
             required
           />
           <Field
@@ -103,13 +108,14 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
             name="password"
             type="password"
             autoComplete={mode === "login" ? "current-password" : "new-password"}
+            error={fieldError("password")}
             required
           />
           {/* Holds the error's line, so the button stays under the pointer. */}
           <div className="-my-2 min-h-5 text-sm">
-            {error && (
+            {error && !error.field && (
               <p role="alert" className="text-danger-ink">
-                {error}
+                {error.message}
               </p>
             )}
           </div>

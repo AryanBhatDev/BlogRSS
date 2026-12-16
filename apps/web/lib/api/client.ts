@@ -21,6 +21,8 @@ export class ApiError extends Error {
     readonly status: number,
     /** The API's machine-readable code, when it sends one ("csrf"). */
     readonly code?: string,
+    /** The request body's field the error is about, when it is about one ("email"). */
+    readonly field?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -145,12 +147,14 @@ async function needsRenewal(res: Response): Promise<boolean> {
 async function toError(res: Response): Promise<ApiError> {
   let message = GENERIC_ERROR;
   let code: string | undefined;
+  let field: string | undefined;
   try {
-    const body = (await res.json()) as { error?: unknown; code?: unknown };
+    const body = (await res.json()) as { error?: unknown; code?: unknown; field?: unknown };
     if (typeof body.error === "string" && body.error) message = body.error;
     if (typeof body.code === "string") code = body.code;
+    if (typeof body.field === "string") field = body.field;
   } catch {
     // Not JSON: keep the generic message.
   }
-  return new ApiError(message, res.status, code);
+  return new ApiError(message, res.status, code, field);
 }

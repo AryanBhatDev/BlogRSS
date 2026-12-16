@@ -144,8 +144,19 @@ func TestAuthFlow(t *testing.T) {
 	c := newClient(t, srv)
 
 	expectStatus(t, "me before login", c.do("GET", "/me", nil, nil), 401)
-	expectStatus(t, "short password", c.do("POST", "/auth/register",
-		map[string]string{"name": "Ada", "email": "ada@example.com", "password": "short"}, nil), 422)
+	// Each validation error names the field it is about, for the form to mark.
+	for _, tc := range []struct{ what, name, email, password, field string }{
+		{"no name", " ", "ada@example.com", "correct horse", "name"},
+		{"bad email", "Ada", "ada", "correct horse", "email"},
+		{"short password", "Ada", "ada@example.com", "short", "password"},
+	} {
+		var fieldErr struct{ Field string }
+		expectStatus(t, tc.what, c.do("POST", "/auth/register",
+			map[string]string{"name": tc.name, "email": tc.email, "password": tc.password}, &fieldErr), 422)
+		if fieldErr.Field != tc.field {
+			t.Errorf("%s: field = %q, want %q", tc.what, fieldErr.Field, tc.field)
+		}
+	}
 
 	var me User
 	expectStatus(t, "register", c.do("POST", "/auth/register",
@@ -156,8 +167,12 @@ func TestAuthFlow(t *testing.T) {
 	expectStatus(t, "me after register", c.do("GET", "/me", nil, &me), 200)
 
 	other := newClient(t, srv)
+	var dupErr struct{ Field string }
 	expectStatus(t, "duplicate email", other.do("POST", "/auth/register",
-		map[string]string{"name": "Ada", "email": "ada@example.com", "password": "another one"}, nil), 409)
+		map[string]string{"name": "Ada", "email": "ada@example.com", "password": "another one"}, &dupErr), 409)
+	if dupErr.Field != "email" {
+		t.Errorf("duplicate email: field = %q, want email", dupErr.Field)
+	}
 	expectStatus(t, "wrong password", other.do("POST", "/auth/login",
 		map[string]string{"email": "ada@example.com", "password": "wrong password"}, nil), 401)
 	expectStatus(t, "unknown email", other.do("POST", "/auth/login",

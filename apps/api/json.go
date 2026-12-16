@@ -39,6 +39,15 @@ func respondWithError(w http.ResponseWriter, code int, msg string) {
 	})
 }
 
+// respondWithFieldError is a 4xx about one field of the request body, which
+// the web app shows next to that field's input.
+func respondWithFieldError(w http.ResponseWriter, code int, field, msg string) {
+	respondWithJson(w, code, struct {
+		Error string `json:"error"`
+		Field string `json:"field"`
+	}{capitalize(msg), field})
+}
+
 // decodeJSON reads a JSON body of at most 1 MB into dst, rejecting unknown fields.
 func decodeJSON(r *http.Request, dst any) error {
 	decoder := json.NewDecoder(io.LimitReader(r.Body, maxJSONBody))

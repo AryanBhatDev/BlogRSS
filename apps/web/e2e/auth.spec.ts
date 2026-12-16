@@ -230,10 +230,16 @@ test("signing out while the API can't be reached still signs out on this device"
 
 test("register and login show the API's errors next to the form", async ({ page }) => {
   const reader = newReader();
+  const password = page.getByLabel("Password");
+  const email = page.getByLabel("Email");
 
+  // An error about one field is that field's: marked invalid and its description.
   await page.goto("/register");
   await register(page, { ...reader, password: "short" });
   await expect(formError(page)).toHaveText("Password must be at least 8 characters");
+  await expect(password).toHaveAttribute("aria-invalid", "true");
+  await expect(password).toHaveAccessibleDescription("Password must be at least 8 characters");
+  await expect(email).not.toHaveAttribute("aria-invalid");
   await expect(page).toHaveURL("/register");
 
   await register(page, reader);
@@ -243,10 +249,15 @@ test("register and login show the API's errors next to the form", async ({ page 
   await page.getByRole("link", { name: "Create an account" }).click();
   await register(page, reader);
   await expect(formError(page)).toHaveText("An account with this email already exists");
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  await expect(email).toHaveAccessibleDescription("An account with this email already exists");
+  await expect(password).not.toHaveAttribute("aria-invalid");
 
   await page.getByRole("link", { name: "Log in" }).click();
   await logIn(page, { ...reader, password: "wrong password" });
+  // Not one field's fault: said once, for the whole form.
   await expect(formError(page)).toHaveText("Email or password is incorrect");
+  await expect(password).not.toHaveAttribute("aria-invalid");
 });
 
 test("too many login attempts say when to try again", async ({ page }) => {
