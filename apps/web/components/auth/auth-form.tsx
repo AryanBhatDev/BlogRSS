@@ -2,7 +2,7 @@
 
 import type { LoginRequest, RegisterRequest } from "@repo/api-types/requests";
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { Button, type ButtonState } from "@/components/kit/button";
 import { Field } from "@/components/kit/field";
 import { api } from "@/lib/api/browser";
@@ -32,9 +32,14 @@ const copy = {
 
 export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: string }) {
   const [state, setState] = useState<ButtonState>("idle");
-  // An error about one field shows under that field; any other, under the form.
+  // Shown in one line under the form, so nothing moves; an error about one
+  // field also marks that field invalid and describes it.
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
-  const fieldError = (field: string) => (error?.field === field ? error.message : null);
+  const errorId = useId();
+  const invalid = (field: string) =>
+    error?.field === field
+      ? ({ "aria-invalid": true, "aria-describedby": errorId } as const)
+      : undefined;
   // What was typed in a form sent before hydration: React empties that form.
   const [typed, setTyped] = useState({ name: "", email: "" });
   const text = copy[mode];
@@ -90,7 +95,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
               name="name"
               autoComplete="name"
               defaultValue={typed.name}
-              error={fieldError("name")}
+              {...invalid("name")}
               required
             />
           )}
@@ -100,7 +105,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
             type="email"
             autoComplete="email"
             defaultValue={typed.email}
-            error={fieldError("email")}
+            {...invalid("email")}
             required
           />
           <Field
@@ -108,13 +113,13 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
             name="password"
             type="password"
             autoComplete={mode === "login" ? "current-password" : "new-password"}
-            error={fieldError("password")}
+            {...invalid("password")}
             required
           />
           {/* Holds the error's line, so the button stays under the pointer. */}
           <div className="-my-2 min-h-5 text-sm">
-            {error && !error.field && (
-              <p role="alert" className="text-danger-ink">
+            {error && (
+              <p id={errorId} role="alert" className="text-danger-ink">
                 {error.message}
               </p>
             )}
