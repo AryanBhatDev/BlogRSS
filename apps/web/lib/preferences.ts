@@ -1,12 +1,11 @@
 /**
  * The reader's preferences on this device: how the app looks, how articles
  * are set, whether single letters are shortcuts and whether the sidebar is
- * collapsed. One cookie holds them, so the right palette, scheme, type and
- * sidebar are on the page before its first paint (lib/preferences-script.ts)
- * and server components can read them too.
+ * collapsed. One cookie holds them, so the server can render the right
+ * palette, scheme, type and sidebar into the first HTML and nothing flashes.
  * Safe to import anywhere; changing them is lib/preferences-browser.ts.
  */
-export const OPTIONS = {
+const OPTIONS = {
   palette: ["tide", "graphite", "paper", "moss", "dusk"],
   scheme: ["system", "light", "dark"],
   size: ["md", "sm", "lg"],
