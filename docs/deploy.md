@@ -61,6 +61,10 @@ The server's `/opt/blogrss/.env` (owner root, mode 600). Template:
 | `TRUSTED_PROXIES` | `172.28.0.0/24`, the compose network. The API believes `X-Forwarded-For` only from these addresses, so its login rate limit sees the real client IP (nginx appends it) and clients can't spoof one. |
 | `IMAGE_TAG` | The git commit SHA running. Each deploy rewrites it; set it by hand only to roll back. |
 
+The file is in Docker's env-file format, not shell: Neon's direct string
+contains `&`, so `source`-ing it in a shell fails. Read one value with
+`grep '^KEY=' .env | cut -d= -f2-` instead.
+
 Set in the compose file, not in `.env`: the web app's `API_ORIGIN`
 (`http://api:8080`, also baked in at build time for the `/api` rewrite).
 `COOKIE_SECURE`, `ALLOW_PRIVATE_FEEDS` and `FEED_REFRESH_INTERVAL` are for
@@ -74,6 +78,18 @@ Variables; no secrets are needed):
 | `AWS_REGION` | e.g. `ap-southeast-1` |
 | `AWS_ROLE_ARN` | `arn:aws:iam::<account-id>:role/blogrss-github-deploy` |
 | `EC2_INSTANCE_ID` | e.g. `i-0123456789abcdef0` |
+
+## What runs today
+
+| Thing | Value |
+| --- | --- |
+| Site | https://rss.littlelift.tech (DNS: an `A` record `rss` at Squarespace) |
+| Region | `ap-southeast-1` (Singapore), Neon in the same region |
+| Instance | `i-0f746825272a6927a`, t3.small, Amazon Linux 2023 |
+| Elastic IP | `47.130.186.208` |
+| ECR | `677276075143.dkr.ecr.ap-southeast-1.amazonaws.com/blogrss-{api,web}` |
+| Deploy role | `arn:aws:iam::677276075143:role/blogrss-github-deploy` |
+| Certificate | Let's Encrypt, renewed by `certbot-renew.timer` |
 
 ## Setup, step by step
 
@@ -162,7 +178,8 @@ creates anything and never deletes anything. The steps it walks through:
      a week.
 5. The job fails if the command fails, and its log shows the command's output.
 
-Deploys don't overlap (`concurrency: deploy`). The API and web containers are
+A deploy takes about 35–40 minutes, nearly all of it CI: the Playwright suite
+runs on one worker for about 25 minutes. Deploys don't overlap (`concurrency: deploy`). The API and web containers are
 replaced in place, so a deploy has a few seconds of downtime.
 
 ## Rollback
