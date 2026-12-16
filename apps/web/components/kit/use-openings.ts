@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { usedKeyboard } from "@/lib/input-modality";
 
 /**
@@ -40,10 +40,18 @@ export function useOpenings() {
       setKeyboard(usedKeyboard());
       setOpenings((n) => n + 1);
     },
-    onceClosed(event: Event, handler?: (event: Event) => void) {
-      if (open.current) event.preventDefault();
-      else handler?.(event);
-    },
+    onceClosed: onceClosedWhile(open),
+  };
+}
+
+/**
+ * A close handler that runs only once the layer is closed: while it is open
+ * (reopened, with this outgoing content still mounted) it does nothing.
+ */
+function onceClosedWhile(open: RefObject<boolean>) {
+  return (event: Event, handler?: (event: Event) => void) => {
+    if (open.current) event.preventDefault();
+    else handler?.(event);
   };
 }
 
@@ -66,9 +74,6 @@ export function useOpeningsOf(open: boolean) {
   return {
     openings,
     keyboard,
-    onceClosed(event: Event, handler?: (event: Event) => void) {
-      if (isOpen.current) event.preventDefault();
-      else handler?.(event);
-    },
+    onceClosed: onceClosedWhile(isOpen),
   };
 }
