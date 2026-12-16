@@ -30,15 +30,11 @@ export function HeroDemo() {
   const [hovered, setHovered] = useState(false);
   const [paused, setPaused] = useState(false);
   const { playing, reduced } = useLoopPlaying(frameRef, { hovered, paused });
-  const [step, setStep] = useStepper(DURATIONS, playing, FINISHED_STEP);
+  // Starts on the finished state the server rendered; the loop fades from there.
+  const [step] = useStepper(DURATIONS, playing, FINISHED_STEP);
   const shown = reduced ? FINISHED_STEP : step;
   const view = demoView(shown);
   const { listRef, prepare } = useArrivalMotion(view.ids);
-
-  // With motion, the loop starts from the beginning (during the entrance).
-  useEffect(() => {
-    if (!reduced) setStep(0);
-  }, [reduced, setStep]);
 
   // The rows move only as the pill is chosen, as in the app.
   useEffect(() => {

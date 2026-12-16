@@ -131,7 +131,7 @@ export const DEMO_STEPS = [
   { name: "press", ms: 240 },
   { name: "arrived", ms: 3000 },
   { name: "read", ms: 1600 },
-  { name: "fade", ms: 400 },
+  { name: "fade", ms: 520 },
 ] as const;
 
 export type DemoStepName = (typeof DEMO_STEPS)[number]["name"];

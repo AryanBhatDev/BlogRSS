@@ -397,11 +397,18 @@
   min-height: 0;
   flex: 1;
   overflow: clip;
-  transition: opacity var(--dur-toast) var(--ease-hover);
+  transition:
+    opacity var(--dur-toast) var(--ease-hover),
+    visibility 0s;
 }
 
+/* Hidden once faded, so the rows it swaps back move nothing on screen. */
 .lp-demo[data-step="fade"] .lp-demo-river {
   opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--dur-toast) var(--ease-hover),
+    visibility 0s var(--dur-toast);
 }
 
 .lp-demo[data-step="press"] .river-new-pill {
