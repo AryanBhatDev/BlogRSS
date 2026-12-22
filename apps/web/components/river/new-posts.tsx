@@ -1,11 +1,10 @@
 "use client";
 
-import { type MouseEvent, useState } from "react";
-import { FeedDot } from "@/components/feed/feed-dot";
+import { useState } from "react";
 import { useNewPosts } from "@/lib/queries/arrivals";
 import type { RiverFilter } from "@/lib/queries/posts";
 import { useSubscriptions } from "@/lib/queries/subscriptions";
-import "./river.css";
+import { NewPostsPill } from "./new-posts-pill";
 
 /**
  * The "3 new posts" pill (DESIGN-DIRECTIONS.md section 5). New posts wait
@@ -45,30 +44,5 @@ export function NewPosts({
         />
       )}
     </>
-  );
-}
-
-/** The pill itself, for the river and for the landing page's demo. */
-export function NewPostsPill({
-  colors,
-  label,
-  onClick,
-  tabIndex,
-}: {
-  colors: string[];
-  label: string;
-  onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
-  tabIndex?: number;
-}) {
-  return (
-    <div className="river-new">
-      <button type="button" className="river-new-pill" onClick={onClick} tabIndex={tabIndex}>
-        {colors.map((color, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: two arriving feeds may share a colour.
-          <FeedDot key={i} color={color} />
-        ))}
-        <span className="ml-1">{label}</span>
-      </button>
-    </div>
   );
 }

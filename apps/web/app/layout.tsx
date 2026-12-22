@@ -6,9 +6,11 @@ import { ReactScan } from "@/components/react-scan";
 import { SchemeWatcher } from "@/components/settings/scheme-watcher";
 import { preferenceAttributes } from "@/lib/preferences";
 import { getPreferences } from "@/lib/preferences-server";
+import { SITE_ORIGIN } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_ORIGIN),
   title: "BlogRSS",
   description: "A calm, colourful place to read the blogs you follow.",
 };

@@ -135,12 +135,13 @@ html:has(.lp-page) {
   top: 0;
   z-index: var(--z-header);
   background-color: color-mix(in oklab, var(--bg-0) 80%, transparent);
-  backdrop-filter: blur(20px);
   box-shadow: 0 1px 0 transparent;
   transition: box-shadow var(--dur-hover) var(--ease-hover);
 }
 
+/* At the top nothing is behind it to blur, and a blur is costly to paint without a GPU. */
 .lp-header[data-scrolled] {
+  backdrop-filter: blur(20px);
   box-shadow: 0 1px 0 var(--line-1);
 }
 
@@ -341,12 +342,17 @@ html:has(.lp-page) {
   margin-top: var(--space-16);
 }
 
-/* The one entrance: text and frame rise 12px and fade in, 60/120/200ms apart. */
+/*
+ * The one entrance: text and frame rise 12px and fade in, 60/120/200ms apart.
+ * The heading and lead only rise: text that starts transparent counts as
+ * painted (LCP) only once it has faded in, late on a slow phone.
+ */
 @media (prefers-reduced-motion: no-preference) {
   [data-enter] {
     animation: lp-enter var(--dur-reveal) var(--ease-out) both;
   }
   [data-enter="1"] {
+    animation-name: lp-rise;
     animation-delay: calc(var(--stagger) * 1.5);
   }
   [data-enter="2"] {
@@ -354,6 +360,12 @@ html:has(.lp-page) {
   }
   [data-enter="3"] {
     animation-delay: calc(var(--stagger) * 5);
+  }
+}
+
+@keyframes lp-rise {
+  from {
+    translate: 0 12px;
   }
 }
 

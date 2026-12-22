@@ -49,6 +49,16 @@ test.describe("on a phone", () => {
     await menu.getByRole("link", { name: "Start free" }).click();
     await expect(page).toHaveURL("/register");
   });
+
+  test("closing the menu gives focus back to its button", async ({ page }) => {
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "Open menu" });
+    await button.click();
+    await expect(page.getByRole("dialog", { name: "BlogRSS" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "BlogRSS" })).toHaveCount(0);
+    await expect(button).toBeFocused();
+  });
 });
 
 test("the hero's loop plays, then stops with its pause button and off screen", async ({ page }) => {

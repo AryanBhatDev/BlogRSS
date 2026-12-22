@@ -19,7 +19,7 @@ export const EXPLAINER = {
 
 export type ExplainerStep = 1 | 2 | 3;
 
-/** A step's still, light or dark: 1536×864 on desktop, 900×1200 on phones. */
+/** A step's still, light or dark, as lossless WebP: 1536×864 on desktop, 900×1200 on phones. */
 export function posterFor(step: ExplainerStep, layout: "desktop" | "phone", dark: boolean) {
-  return `/landing/rive/poster-${layout}-step${step}-${dark ? "dark" : "light"}.png`;
+  return `/landing/rive/poster-${layout}-step${step}-${dark ? "dark" : "light"}.webp`;
 }

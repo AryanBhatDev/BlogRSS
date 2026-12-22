@@ -3,8 +3,8 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { FeedDot } from "@/components/feed/feed-dot";
 import { useArrivalMotion } from "@/components/river/arrival-motion";
-import { NewPostsPill } from "@/components/river/new-posts";
-import { RiverRowView } from "@/components/river/river-row";
+import { NewPostsPill } from "@/components/river/new-posts-pill";
+import { RiverRowView } from "@/components/river/river-row-view";
 import { AllIcon, SavedIcon, UnreadIcon } from "@/components/shell/view-icons";
 import {
   DEMO_FEEDS,

@@ -1,0 +1,42 @@
+# BlogRSS
+
+> A free feed reader for the web. Subscribe to any blog's RSS, Atom or JSON feed and read every new post in one river, newest first, each beside its blog's colour.
+
+- Paste a site's address and BlogRSS finds the feed.
+- Group blogs in folders and read each folder as its own river.
+- Search the full text of every post, across every blog you follow.
+- Set the text size, line width and font of the reading view.
+- Import and export subscriptions as OPML.
+- Five colour palettes, light or dark.
+
+## Pages
+
+- [Home](https://rss.littlelift.tech/): what BlogRSS does and how it works
+- [Create an account](https://rss.littlelift.tech/register): free, with an email and a password
+- [Log in](https://rss.littlelift.tech/login): for readers with an account
+
+## Questions
+
+### What does BlogRSS cost?
+
+Nothing. Make an account with your email and a password, and start adding blogs.
+
+### Which feeds does it read?
+
+RSS 0.9x, 1.0 and 2.0, Atom 0.3 and 1.0, and JSON Feed. Paste a site's address and BlogRSS finds the feed for you.
+
+### Can I bring my subscriptions from another reader?
+
+Yes. Import an OPML file in Settings, and export one whenever you want to take your list elsewhere.
+
+### How often are blogs checked for new posts?
+
+Each feed on its own schedule, between every 15 minutes and once a day, depending on how often it posts and what the feed asks for.
+
+### Can I read the whole article?
+
+You see what the feed sends. When a feed sends only a summary, Load full article fetches the rest from the blog's page.
+
+### Does it work on my phone?
+
+Yes, in your phone's browser. The sidebar becomes a drawer, and every control is sized for a finger.
