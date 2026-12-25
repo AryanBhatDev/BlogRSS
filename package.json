@@ -1,5 +1,5 @@
 {
-  "name": "blogrss",
+  "name": "rill",
   "private": true,
   "scripts": {
     "build": "turbo run build",

@@ -2,7 +2,7 @@
 # (models.go) and request bodies (internal/requests). Fields a request may
 # leave out are optional (`?`); in a response a missing value is null.
 packages:
-  - path: "github.com/AryanBhatDev/blogrss/apps/api"
+  - path: "github.com/AryanBhatDev/rill/apps/api"
     output_path: "../../packages/api-types/src/index.ts"
     optional_type: "null"
     include_files:
@@ -13,7 +13,7 @@ packages:
     frontmatter: |
       // Generated from apps/api/models.go by tygo. Do not edit by hand:
       // run `pnpm types:generate` from the repository root.
-  - path: "github.com/AryanBhatDev/blogrss/apps/api/internal/requests"
+  - path: "github.com/AryanBhatDev/rill/apps/api/internal/requests"
     output_path: "../../packages/api-types/src/requests.ts"
     optional_type: "undefined"
     include_files:

@@ -11,7 +11,7 @@ The web app needs accessible menus, dialogs, popovers, tooltips, tabs and select
 `components/kit/` wraps **Radix Primitives**. Toasts use **Sonner** and phone sheets use **Vaul** when those screens arrive.
 
 - Radix is mature and widely used (shadcn, Vercel's design system, Linear's navigation), and its `data-state` attributes and transform-origin variables give CSS enter and exit motion without a JS animation library, as `DESIGN-DIRECTIONS.md` section 7 asks.
-- `ui-sdk` is newer and pairs with `taste`'s style skills, which BlogRSS doesn't use; the direction is the visual system.
+- `ui-sdk` is newer and pairs with `taste`'s style skills, which Rill doesn't use; the direction is the visual system.
 - Base UI has a near-identical shape, so a later switch is cheap; being newer is not a reason to start there.
 
 ## Consequences

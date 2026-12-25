@@ -1,5 +1,5 @@
 // Package feed fetches, discovers and parses web feeds (RSS 0.9x/1.0/2.0,
-// Atom 0.3/1.0 and JSON Feed) into BlogRSS's own Feed and Item types.
+// Atom 0.3/1.0 and JSON Feed) into Rill's own Feed and Item types.
 package feed
 
 import (

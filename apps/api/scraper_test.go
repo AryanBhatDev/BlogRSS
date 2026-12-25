@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/feed"
+	"github.com/AryanBhatDev/rill/apps/api/internal/database"
+	"github.com/AryanBhatDev/rill/apps/api/internal/feed"
 )
 
 // A reader who has just imported a long list sees every blog's posts without

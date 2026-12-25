@@ -9,7 +9,7 @@ import { getSignedInUser } from "@/lib/api/server";
 import { getPreferences } from "@/lib/preferences-server";
 import "@/components/kit/article.css";
 
-export const metadata: Metadata = { title: "Settings · BlogRSS" };
+export const metadata: Metadata = { title: "Settings · Rill" };
 
 export default async function SettingsPage() {
   const [user, preferences] = await Promise.all([getSignedInUser(), getPreferences()]);

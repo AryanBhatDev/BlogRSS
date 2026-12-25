@@ -18,7 +18,7 @@ export function PageError({ reset }: { reset: () => void }) {
     >
       <h1 className="text-text-1 text-lg font-medium">Couldn't load this page</h1>
       <p className="text-text-3 mt-1 text-sm text-balance">
-        Couldn't reach BlogRSS. Check your connection and try again.
+        Couldn't reach Rill. Check your connection and try again.
       </p>
       <Button
         className="mt-4"

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { River } from "@/components/river/river";
 
-export const metadata: Metadata = { title: "Unread · BlogRSS" };
+export const metadata: Metadata = { title: "Unread · Rill" };
 
 /** The Unread view: every post the reader hasn't read yet. */
 export default function UnreadPage() {

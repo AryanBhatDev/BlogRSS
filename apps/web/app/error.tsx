@@ -6,7 +6,7 @@ import { PageError } from "@/components/errors/page-error";
 export default function RootPageError({ reset }: { reset: () => void }) {
   return (
     <main className="min-h-dvh">
-      <title>Couldn't load · BlogRSS</title>
+      <title>Couldn't load · Rill</title>
       <PageError reset={reset} />
     </main>
   );

@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/feed"
+	"github.com/AryanBhatDev/rill/apps/api/internal/database"
+	"github.com/AryanBhatDev/rill/apps/api/internal/feed"
 	"github.com/google/uuid"
 )
 
@@ -16,7 +16,7 @@ const maxOPMLBytes = 5 << 20 // 5 MB
 
 // handlerImportOPML subscribes the user to every feed in an OPML file (the
 // raw file as the request body), creating folders as needed. Feeds new to
-// BlogRSS are fetched and validated by the scraper shortly after.
+// Rill are fetched and validated by the scraper shortly after.
 func (apiCfg *apiConfig) handlerImportOPML(w http.ResponseWriter, r *http.Request, user database.User) {
 	feeds, err := feed.ParseOPML(io.LimitReader(r.Body, maxOPMLBytes))
 	if err != nil {
@@ -92,12 +92,12 @@ func (apiCfg *apiConfig) handlerExportOPML(w http.ResponseWriter, r *http.Reques
 	}
 
 	var buf bytes.Buffer
-	title := fmt.Sprintf("%s's subscriptions on BlogRSS", strings.TrimSpace(user.Name))
+	title := fmt.Sprintf("%s's subscriptions on Rill", strings.TrimSpace(user.Name))
 	if err := feed.WriteOPML(&buf, title, feeds); err != nil {
 		respondWithError(w, 500, fmt.Sprintf("Couldn't write OPML: %v", err))
 		return
 	}
 	w.Header().Set("Content-Type", "text/x-opml; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="blogrss-subscriptions.opml"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="rill-subscriptions.opml"`)
 	w.Write(buf.Bytes())
 }

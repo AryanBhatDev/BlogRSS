@@ -1,8 +1,8 @@
-# BlogRSS
+# Rill
 
 A reader for the blogs you follow. Subscribe to any RSS, Atom or JSON feed, sort feeds into folders, and watch new posts arrive live. Running at [rss.littlelift.tech](https://rss.littlelift.tech).
 
-[![BlogRSS](docs/images/blogrss.webp)](https://rss.littlelift.tech)
+[![Rill](docs/images/rill.webp)](https://rss.littlelift.tech)
 
 ## What it does
 

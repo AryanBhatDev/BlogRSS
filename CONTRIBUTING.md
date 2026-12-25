@@ -1,4 +1,4 @@
-# Contributing to BlogRSS
+# Contributing to Rill
 
 Thanks for helping. For anything larger than a small fix, please open an issue first so we can agree on the approach.
 

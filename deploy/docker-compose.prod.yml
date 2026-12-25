@@ -1,4 +1,4 @@
-# Production stack for BlogRSS on one EC2 instance. The database is Neon
+# Production stack for Rill on one EC2 instance. The database is Neon
 # (DATABASE_URL), so nothing here stores data except the TLS certificates on
 # the host.
 #

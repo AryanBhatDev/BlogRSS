@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
+	"github.com/AryanBhatDev/rill/apps/api/internal/database"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"

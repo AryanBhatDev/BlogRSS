@@ -52,13 +52,13 @@ export function HeroDemo() {
         className="lp-frame lp-demo"
         data-step={view.name}
         role="img"
-        aria-label="BlogRSS: the river of posts from every blog you follow, each beside its blog's colour. Three new posts wait in a pill, then join the top of the list."
+        aria-label="Rill: the river of posts from every blog you follow, each beside its blog's colour. Three new posts wait in a pill, then join the top of the list."
         onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
         onPointerLeave={() => setHovered(false)}
       >
         <div inert className="lp-demo-app">
           <aside className="lp-demo-sidebar">
-            <p className="text-md text-text-1 flex h-12 items-center px-2 font-semibold">BlogRSS</p>
+            <p className="text-md text-text-1 flex h-12 items-center px-2 font-semibold">Rill</p>
             <div className="px-2">
               <DemoNav icon={<AllIcon />} label="All" current />
               <DemoNav icon={<UnreadIcon />} label="Unread" count={view.total} />

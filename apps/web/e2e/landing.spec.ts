@@ -44,7 +44,7 @@ test.describe("on a phone", () => {
   test("the menu opens full screen and leads to register", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Open menu" }).click();
-    const menu = page.getByRole("dialog", { name: "BlogRSS" });
+    const menu = page.getByRole("dialog", { name: "Rill" });
     await expect(menu).toBeVisible();
     await menu.getByRole("link", { name: "Start free" }).click();
     await expect(page).toHaveURL("/register");
@@ -54,9 +54,9 @@ test.describe("on a phone", () => {
     await page.goto("/");
     const button = page.getByRole("button", { name: "Open menu" });
     await button.click();
-    await expect(page.getByRole("dialog", { name: "BlogRSS" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Rill" })).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog", { name: "BlogRSS" })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Rill" })).toHaveCount(0);
     await expect(button).toBeFocused();
   });
 });

@@ -1,6 +1,6 @@
 import { HeroDemo } from "./hero-demo";
 
-/** First screen: what BlogRSS is, one hard fact, and the real river running. */
+/** First screen: what Rill is, one hard fact, and the real river running. */
 export function Hero() {
   return (
     <section className="lp-hero" aria-labelledby="hero-title">

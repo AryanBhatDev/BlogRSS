@@ -17,7 +17,7 @@ async function readSearch(searchParams: SearchPageProps["searchParams"]) {
 
 export async function generateMetadata({ searchParams }: SearchPageProps): Promise<Metadata> {
   const { query } = await readSearch(searchParams);
-  return { title: query ? `${query} · Search · BlogRSS` : "Search · BlogRSS" };
+  return { title: query ? `${query} · Search · Rill` : "Search · Rill" };
 }
 
 /** Search results, as a river: every blog's, or one feed's or folder's. */

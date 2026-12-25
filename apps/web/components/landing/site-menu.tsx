@@ -29,7 +29,7 @@ export default function SiteMenu({
           <div className="lp-wrap lp-header-row">
             <Dialog.Title className="lp-brand">
               <Mark />
-              BlogRSS
+              Rill
             </Dialog.Title>
             <Dialog.Close className="lp-menu-button" aria-label="Close menu">
               <svg viewBox="0 0 16 16" aria-hidden className="size-4">

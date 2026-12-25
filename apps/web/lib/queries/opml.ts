@@ -15,7 +15,7 @@ export function useImportOpml() {
     mutationFn: (file: File) => api.post<OPMLImportResult>("/opml", file),
     // After a failure too: the API may have added some blogs before it.
     onSettled: () => {
-      // Blogs BlogRSS already knows bring their posts with them.
+      // Blogs Rill already knows bring their posts with them.
       void queryClient.invalidateQueries({ queryKey: POSTS_KEY });
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY }),
@@ -32,7 +32,7 @@ export function useExportOpml() {
       const url = URL.createObjectURL(await api.download("/opml"));
       const link = document.createElement("a");
       link.href = url;
-      link.download = "blogrss-subscriptions.opml";
+      link.download = "rill-subscriptions.opml";
       link.click();
       // Safari reads the file a moment after the click.
       setTimeout(() => URL.revokeObjectURL(url), 60_000);

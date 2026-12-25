@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { River } from "@/components/river/river";
 
-export const metadata: Metadata = { title: "All · BlogRSS" };
+export const metadata: Metadata = { title: "All · Rill" };
 
 /** The All view: every post from every blog the reader follows. */
 export default function AllPage() {

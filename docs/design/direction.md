@@ -1,10 +1,10 @@
-# BlogRSS design direction
+# Rill design direction
 
-BlogRSS's own direction, as `DESIGN-DIRECTIONS.md` section 0 asks for. That document holds every token, value and component rule, and this one doesn't repeat them. It records what is specific to BlogRSS and where to find each part. Where the two disagree, fix whichever is wrong; neither silently wins. The visual system is recorded in `docs/adr/0001-visual-system.md`.
+Rill's own direction. `DESIGN-DIRECTIONS.md` holds every token, value and component rule, and this one doesn't repeat them. It records what is specific to Rill and where to find each part. Where the two disagree, fix whichever is wrong; neither silently wins. The visual system is recorded in `docs/adr/0001-visual-system.md`.
 
 ## Stance
 
-BlogRSS is a calm, colourful place to read. The app is Linear-grade software in the reader's chosen palette, and colour always means something. The reading view gets out of the way: neutral ink, in the reader's own text size, line width and font.
+Rill is a calm, colourful place to read. The app is Linear-grade software in the reader's chosen palette, and colour always means something. The reading view gets out of the way: neutral ink, in the reader's own text size, line width and font.
 
 References:
 
@@ -21,7 +21,7 @@ All values are in `DESIGN-DIRECTIONS.md` section 3.4.
 - **Feed colour carries most of the colour.** The ten names (`red`, `orange`, `amber`, `lime`, `green`, `teal`, `cyan`, `blue`, `violet`, `pink`) come from `FEED_COLORS` in `packages/api-types`. The API assigns one to every new subscription and the reader can change it. Each name has a dot (at least 3:1 on every surface), a tint, and an ink (at least 4.5:1 on its tint) in both schemes. The values are the same in every palette, so a feed keeps its colour when the palette changes.
 - **Five palettes:** Tide (the default, with a cool blue-green tinted base), Graphite (nearly neutral), Paper (warm), Moss (green) and Dusk (violet). Each defines its neutrals, text tiers, edge, accent and primary in light and dark. Status colours are shared.
 - **The scheme follows the system**, with a manual override. Switch with `data-palette` and `data-color-scheme` on the root element, applied before first paint.
-- The accent marks only focus and selection. BlogRSS has no upgrade moment, so the accent button variant isn't used.
+- The accent marks only focus and selection. Rill has no upgrade moment, so the accent button variant isn't used.
 - A feed's colour always sits beside its name or icon. It is never the only cue, and it never washes a row or the page.
 
 ## Type and reading
@@ -64,7 +64,3 @@ These rules are mandatory, as in `DESIGN-DIRECTIONS.md` section 10:
 - fine-grained Zustand selectors and TanStack Query `select`
 - react-scan in development
 - an e2e test that the sidebar isn't remounted or re-rendered
-
-## Skills
-
-Required: `emil-design-eng` for every design and interaction decision, and `taste` (core skill only) for building judgement and the AI-slop check. Also `impeccable`, `design-taste-frontend`, `animate`, `review-animations`, `break-ui`, `fix-layout-shift` and `mobile-native`, plus the animations.dev skills listed in each ticket. The taste style skills (`ink-taste`, `dew-taste`, `toplight-taste`, `chamfer-taste`) are not used, because `DESIGN-DIRECTIONS.md` is the visual system. Finish with the polish sequence in `DESIGN-DIRECTIONS.md` section 13, step 6.

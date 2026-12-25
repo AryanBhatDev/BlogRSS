@@ -15,14 +15,14 @@ const SUCCESS_HOLD_MS = 450;
 
 const copy = {
   login: {
-    title: "Log in to BlogRSS",
+    title: "Log in to Rill",
     submit: "Log in",
     switchTo: "/register",
     switchLabel: "Create an account",
     switchPrompt: "New here?",
   },
   register: {
-    title: "Create your BlogRSS account",
+    title: "Create your Rill account",
     submit: "Create account",
     switchTo: "/login",
     switchLabel: "Log in",

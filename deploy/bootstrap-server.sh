@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prepares a fresh EC2 instance (Amazon Linux 2023 or Ubuntu 24.04) to run
-# BlogRSS. Safe to run again: every step checks before it changes anything.
+# Rill. Safe to run again: every step checks before it changes anything.
 #
 #   sudo bash bootstrap-server.sh <aws-region> <ecr-registry>
 #

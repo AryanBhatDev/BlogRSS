@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys one image tag to the BlogRSS instance through AWS SSM Run Command.
+# Deploys one image tag to the Rill instance through AWS SSM Run Command.
 # The deploy workflow runs it after pushing the images; run it yourself to
 # roll back to an older tag (a git commit SHA that was deployed before).
 #
@@ -63,4 +63,4 @@ docker image prune -af --filter until=168h > /dev/null
 echo "Deployed $tag"
 REMOTE
 
-SSM_COMMENT="BlogRSS deploy $tag" "$here/ssm-run.sh" "$instance" "$stage/remote.sh"
+SSM_COMMENT="Rill deploy $tag" "$here/ssm-run.sh" "$instance" "$stage/remote.sh"

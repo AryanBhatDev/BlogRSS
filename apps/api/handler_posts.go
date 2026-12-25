@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/feed"
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/requests"
+	"github.com/AryanBhatDev/rill/apps/api/internal/database"
+	"github.com/AryanBhatDev/rill/apps/api/internal/feed"
+	"github.com/AryanBhatDev/rill/apps/api/internal/requests"
 	"github.com/google/uuid"
 )
 

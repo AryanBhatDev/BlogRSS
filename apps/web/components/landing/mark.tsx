@@ -1,4 +1,4 @@
-/** The BlogRSS mark: three feed dots on a line, the river in miniature. */
+/** The Rill mark: three feed dots on a line, the river in miniature. */
 export function Mark() {
   return (
     <svg viewBox="0 0 20 20" aria-hidden className="size-5 shrink-0">

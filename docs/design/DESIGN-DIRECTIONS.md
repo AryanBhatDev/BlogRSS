@@ -1,81 +1,6 @@
 # Design directions
 
-A portable design system and working method: Linear-grade app UI, Stripe-built marketing pages, and motion with design-engineer polish. It was extracted from Flowbit's redesign v2, which the owner approved. Drop this file into the root of any project and point the agent at it.
-
-**Adapted for BlogRSS (December 2026).** Colour (per-feed colours and five palettes), reading defaults, the rendering rules and the signature (the river) replace Flowbit's. Spacing, type, radii, elevation, motion tokens and component anatomy are unchanged. BlogRSS's own direction is `docs/design/direction.md`, and the decision is recorded in `docs/adr/0001-visual-system.md`.
-
-Sources it was distilled from (in the Flowbit repo): `docs/design/redesign-v2.md` (the full, measured direction), `docs/adr/0002-redesign-v2-visual-system.md`, `apps/webapp/app/globals.css` (the shipped tokens) and `apps/webapp/PRODUCT.md`.
-
----
-
-## 0. Instructions for the agent (read first, every time)
-
-You are building or changing UI in a project that uses this file. Before you design or write any UI code:
-
-1. **Run the skill preflight (section 1).** Check that every **Required** skill is available to you (it's in your skill listing, or exists under `.claude/skills/<name>/SKILL.md` in the project or `~/.claude/skills/<name>/SKILL.md` for the user).
-2. **If any required skill is missing, stop and ask the user.** Don't design without them, and don't substitute your own taste. Send one message, laid out like this:
-
-   > I need these design skills before I start, and they aren't installed: `<missing names>`.
-   > Run these from the project root, then tell me when they're done:
-   >
-   > ```
-   > <the install commands from section 1 for just the missing ones>
-   > ```
-
-   If you're allowed to run shell commands and the user has already approved installing skills, you may run the install commands yourself instead, and then confirm they loaded.
-
-3. **Read this whole file, then load the skills named for the task** (section 1.3 says which skill applies when). The skills supply the craft rules. This file supplies the direction, tokens and decisions, and **where the two disagree, this file wins**. The design skills sometimes ask for an interview, a hand-off or approval steps; skip those and use this file as the answers.
-4. **Write the project's own direction doc** (`docs/design/direction.md`) before building screens (section 13, step 1). Adapt the references, palette accent and copy to the new product, and keep everything else in this file as the default.
-5. **Finish with the polish sequence** (section 13, step 6), in order, fixing each pass's findings before starting the next.
-
----
-
-## 1. Skill preflight
-
-### 1.1 Required skills
-
-| Skill                                  | What it's for                                                                                                                                                                         | Source                                                                                                                                                                                                                           | Install (run in the project root)                                                                                                                                                                                                                                 |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `emil-design-eng`                      | Emil Kowalski's design-engineering judgement. Guides **every** design and interaction decision: press/hover states, popover origins, tooltip timing, transitions vs keyframes, polish | `emilkowalski/skills`                                                                                                                                                                                                            | `npx skills add emilkowalski/skills`                                                                                                                                                                                                                              |
-| `taste`                                | Building judgement and the AI-slop check: subtract what earns nothing, spend colour only on meaning, copy that says what happens. **Core skill only**                                      | `keshav-exe/taste`                                                                                                                                                                                                               | `npx skills add keshav-exe/taste` (select only `taste`)                                                                                                                                                                                                           |
-| `impeccable`                           | Design, critique, audit and polish of whole screens. Also ships a design hook that lints UI files for AI-looking patterns                                                             | not recorded in Flowbit's `skills-lock.json` (it was installed separately). Copy `.claude/skills/impeccable/` from the Flowbit repo, or install it from its upstream (believed to be `pbakaus/impeccable`; check before running) | `npx skills add pbakaus/impeccable` _(verify the source first)_, then run `/impeccable init`, which writes `PRODUCT.md` (the product brief the skill reads). In Flowbit its design hook runs from `.claude/settings.local.json`; accept the hook if it offers one |
-| `design-taste-frontend` ("tasteskill") | Anti-slop frontend rules for marketing pages: one system, one section per screen, real product UI, honest copy, a finish gate                                                         | `Leonxlnx/taste-skill`                                                                                                                                                                                                           | `npx skills add Leonxlnx/taste-skill`                                                                                                                                                                                                                             |
-| `animate`                              | Motion decisions: whether to animate, easing, duration, springs                                                                                                                       | `emilkowalski/skills`                                                                                                                                                                                                            | (same as `emil-design-eng`)                                                                                                                                                                                                                                       |
-| `review-animations`                    | Reviews existing motion for timing, easing and craft                                                                                                                                  | `emilkowalski/skills`                                                                                                                                                                                                            | (same)                                                                                                                                                                                                                                                            |
-| `break-ui`                             | Stress-tests a UI with worst-case data (long names, RTL, emoji, huge numbers, empty)                                                                                                  | `emilkowalski/skills`                                                                                                                                                                                                            | (same)                                                                                                                                                                                                                                                            |
-| `fix-layout-shift`                     | Finds and fixes layout shift (CLS) on load and after interaction                                                                                                                      | `emilkowalski/skills`                                                                                                                                                                                                            | (same)                                                                                                                                                                                                                                                            |
-| `mobile-native`                        | Makes the web app feel native on a phone (tap flash, 100vh, input zoom, hover stickiness, safe areas)                                                                                 | `emilkowalski/skills`                                                                                                                                                                                                            | (same)                                                                                                                                                                                                                                                            |
-
-`npx skills add <owner/repo>` is the `skills` CLI from `vercel-labs/skills`. It writes `skills-lock.json` and installs into `.claude/skills/`. Installing a repo offers every skill in it; select at least the ones named here. Add `-g` to install for every project on the machine.
-
-The taste style skills (`ink-taste`, `dew-taste`, `toplight-taste`, `chamfer-taste`) are **not used**. This file is the visual system, so answer `taste`'s "whose design system" question with this file. Where `taste` and this file disagree, this file wins.
-
-### 1.2 Recommended skills (load when the task needs them)
-
-| Skill                                                                     | When                                                                            | Source                                                                                                                                                                                                                     |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `motion-react`                                                            | Anything in Motion for React (`motion/react`): AnimatePresence, layout, springs | animations.dev skills (Emil Kowalski's _Animations on the Web_ course). On the owner's machine they're user-level in `~/.claude/skills/`, so they're already available in every project there. Elsewhere, copy that folder |
-| `css-animations`                                                          | Pure CSS transitions, keyframes, clip-path                                      | animations.dev (as above)                                                                                                                                                                                                  |
-| `scroll-animations`                                                       | Scroll reveals, sticky scrollytelling                                           | animations.dev (as above)                                                                                                                                                                                                  |
-| `animation-accessibility`                                                 | Reduced-motion variants                                                         | animations.dev (as above)                                                                                                                                                                                                  |
-| `animation-performance`                                                   | Janky motion, composite-only properties                                         | `emilkowalski/skills`                                                                                                                                                                                                      |
-| `choreograph`                                                             | Several elements moving together (staggers, hero entrances)                     | `emilkowalski/skills`                                                                                                                                                                                                      |
-| `interrupt-ui`                                                            | Animations that must stay interruptible                                         | `emilkowalski/skills`                                                                                                                                                                                                      |
-| `gestures`                                                                | Drag, swipe, sheets                                                             | `emilkowalski/skills`                                                                                                                                                                                                      |
-| `pick-ui-library`                                                         | Choosing the tool for a dropdown, dialog, toast or animation                    | `emilkowalski/skills`                                                                                                                                                                                                      |
-| `find-animation-opportunities`, `improve-animations`, `remove-animations` | Motion audits                                                                   | `emilkowalski/skills`                                                                                                                                                                                                      |
-| `apple-design`                                                            | Gesture-driven, physical UI                                                     | `emilkowalski/skills`                                                                                                                                                                                                      |
-| `tdd`, `code-review`, `to-spec`, `to-tickets`, `implement-spec`           | The engineering process around the design work                                  | `npx skills add mattpocock/skills`                                                                                                                                                                                         |
-
-### 1.3 Which skill applies when
-
-| Moment                           | Skills                                                                                                                                                                             |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Writing the direction and tokens | `impeccable` (shape, document) + `design-taste-frontend` + this file                                                                                                               |
-| Building any component or screen | `emil-design-eng` (always) + `taste` + `impeccable`                                                                                                                                        |
-| Building the marketing page      | `design-taste-frontend` (kind: software) + `emil-design-eng` + `choreograph` / `scroll-animations`                                                                                 |
-| Any motion                       | `animate` + `motion-react` or `css-animations` + `animation-accessibility`                                                                                                         |
-| Final pass (in this order)       | `break-ui` → `fix-layout-shift` → `mobile-native` → `review-animations` → `emil-design-eng` → a `taste` slop check → an `impeccable` critique of every primary screen, then a dedicated **spacing sweep** |
+The Rill design system: tokens, component anatomy, motion and rendering rules. What is specific to the product is in [direction.md](direction.md), and the decision is recorded in [ADR 0001](../adr/0001-visual-system.md). Code comments refer to the section numbers below.
 
 ---
 
@@ -85,13 +10,13 @@ The taste style skills (`ink-taste`, `dew-taste`, `toplight-taste`, `chamfer-tas
 
 The marketing page is built the way Stripe builds pages: a visible grid (vertical rails at the content edges, hairlines between sections, small `+` ticks where they cross), two-tone headlines, and bento cells that each hold **a working fragment of the real product**. Like Linear, it puts the real app at full size in the first screen.
 
-The product's core object is the brand. Use its visual language on the landing page, auth screen and empty states, so the product and its marketing read as one object. For BlogRSS that language is the feed dot and the river (section 5).
+The product's core object is the brand. Use its visual language on the landing page, auth screen and empty states, so the product and its marketing read as one object. For Rill that language is the feed dot and the river (section 5).
 
 **References, and what each one is for:**
 
 - **Linear** (linear.app, /features, /pricing): the app. Density, type weights, hairlines, rows, restraint.
 - **Stripe** (stripe.com, docs.stripe.com): marketing structure and storytelling. Rails, hairlines, two-tone headings, bento, product-shot shadows, the docs "try it" split.
-- **A domain reference.** For BlogRSS it's a feed reader (for example Reeder or NetNewsWire): river density, the unread treatment and the reading view. (Flowbit used n8n for canvas grammar.)
+- **A domain reference.** For Rill it's a feed reader (for example Reeder or NetNewsWire): river density, the unread treatment and the reading view. (Flowbit used n8n for canvas grammar.)
 
 For a new product, keep Linear and Stripe and swap in a domain reference for the third (e.g. Figma for a design tool, Vercel for a deploy tool). Screenshot each reference at 1440 and 390 wide and **measure** them (padding, row heights, font sizes, colours) before writing tokens. Taste comes from measured numbers, not adjectives.
 
@@ -109,7 +34,7 @@ For a new product, keep Linear and Stripe and swap in a domain reference for the
 4. **Colour without meaning.** No tinted squares behind icons and no decorative rainbow. Colour on screen names a feed, marks focus or selection, or reports an outcome. Feed colour appears as a dot, ring, bar or small tint chip beside the feed's name, never as a wash. Icons are 16px glyphs with no box, or a feed's own favicon.
 5. **Glow as the expressive tool.** No glows anywhere. Focus and selection are 2px solid rings. Live activity is motion plus a text label (the river's arrivals), not a halo.
 6. **Gloss on everything.** No inset white highlights or drop shadows on resting controls. Dark-mode elevation is a lighter surface plus a hairline, and shadows are only for things that float.
-7. **A bootstrap-ish accent button.** Primary is the palette's `--primary` (near-white on dark, near-black on light). The accent never fills a button. BlogRSS has no upgrade moment, so the accent variant isn't used.
+7. **A bootstrap-ish accent button.** Primary is the palette's `--primary` (near-white on dark, near-black on light). The accent never fills a button. Rill has no upgrade moment, so the accent variant isn't used.
 8. **A type scale without contrast.** Use a real ladder (13 → 15 → 17 → 20/24 → 32/48/72), and marketing body text is never under 15px.
 9. **Template sections:** boxed pricing cards with green checks, split-screen login with floating cards, every H2 over an equal grid. Vary the compositions.
 10. **Screenshots inside animations.** Explainer animations are drawn as vectors in the product's own visual language, large enough to read.
@@ -218,7 +143,7 @@ Inside the article, headings are sized in `em` from the body size (h2 1.33em, h3
 
 ### 3.4 Colour
 
-Strategy: **colour carries meaning, and there is a lot of meaning to carry.** BlogRSS is clearly colourful, but nothing is coloured for decoration:
+Strategy: **colour carries meaning, and there is a lot of meaning to carry.** Rill is clearly colourful, but nothing is coloured for decoration:
 
 - **Feed colour carries most of it.** Every subscription has one of ten colours, shown beside its name in the sidebar, the river and the reading view.
 - **The palette sets the mood.** The reader picks one of five palettes. Each is a complete set of tinted neutrals plus one accent, and the default has a tinted base, not pure grey.
@@ -572,7 +497,7 @@ Variants: **primary** (`--primary` fill, `--on-primary` text), **secondary** (da
 
 ## 5. The signature: the river
 
-Every product needs one visual idea that belongs to it, and it shows the product's core activity live, with motion **and** a text label, never colour alone. (Flowbit's was the run made visible on its canvas.) BlogRSS's is **the river**: every post from the reader's feeds in one list, newest first, each carrying its feed's colour, with new posts arriving live.
+Every product needs one visual idea that belongs to it, and it shows the product's core activity live, with motion **and** a text label, never colour alone. (Flowbit's was the run made visible on its canvas.) Rill's is **the river**: every post from the reader's feeds in one list, newest first, each carrying its feed's colour, with new posts arriving live.
 
 - **River rows** extend the row anatomy in section 4.6. They span the full panel width with a minimum height of 64px, padding 12 × 24 (16 on phones) and a 1px `--line-1` between rows.
   - Line 1 is the title, 13/20.
@@ -669,7 +594,7 @@ Mode: Persuade (`design-taste-frontend`, kind _software_). Follows the system co
 - Client state in **Zustand**, with selectors fine enough that a live item doesn't re-render the whole view. Server data in **TanStack Query**.
 - **Motion for React** (`motion/react`) for JS-driven motion, CSS for everything else.
 - Server Components by default, React Compiler on, react-scan in development, and the persistent shell: see section 10.
-- Record the visual system and every significant deviation in an ADR (`docs/adr/NNNN-visual-system.md`; BlogRSS's is `docs/adr/0001-visual-system.md`).
+- Record the visual system and every significant deviation in an ADR (`docs/adr/NNNN-visual-system.md`; Rill's is `docs/adr/0001-visual-system.md`).
 - Tests that guard the design:
   - a contrast test against the token values (every palette, both schemes, every feed colour)
   - a CSS ↔ TS motion-token parity test
@@ -714,31 +639,5 @@ The shell must feel instant and stable, so these rules apply to every screen, an
 - [ ] Checked at 1440 and 390, dark and light, with axe clean.
 - [ ] Follows the rendering rules (section 10): Server Components by default, client leaves, fine-grained selectors, clean under react-scan.
 - [ ] Navigating between views does not re-render the shell, checked with the profiler and by the e2e test.
-- [ ] Survives `break-ui` worst-case data.
+- [ ] Survives worst-case data: long names, missing fields, huge counts, right-to-left text.
 - [ ] No glows, gloss, tinted icon tiles, decorative colour, `transition: all`, scale-from-0 or ease-in.
-
----
-
-## 12. Starter prompt for a new project
-
-> Read `design-directions.md` in the project root and follow section 0: run the skill preflight and ask me for any missing skills, then write `docs/design/direction.md` for this product (references measured at 1440 and 390, the accent, the core activity to make visible, the marketing section plan). Then build the tokens, the primitives with a `/gallery` page, the screens and the marketing page, and finish with the section 13 polish sequence. Use `emil-design-eng` for every design decision.
-
----
-
-## 13. The process that produced this design
-
-1. **Research before taste.** Screenshot the references (Linear, Stripe and a domain reference) at 1440 and 390, both above the fold and full page. Measure padding, row heights, type and colours. Write `docs/design/direction.md` with the stance, anti-goals (what looks generic and why), tokens, component anatomy, every screen, the signature and the marketing plan. Record it in an ADR.
-2. **Tokens first,** with the contrast test and the motion parity test.
-3. **Primitives** (button, inputs, overlays, data display), each with gallery entries for every state and the worst-case toggle.
-4. **App shell, then each screen.** Keep component APIs stable, so screens mostly change classes and layout.
-5. **The signature visual** (the live-activity language), then the **marketing page**, then the explainer animations last.
-6. **Final polish, in this order, fixing each pass before the next:**
-   1. `break-ui`
-   2. `fix-layout-shift`
-   3. `mobile-native`
-   4. `review-animations`
-   5. `emil-design-eng`
-   6. an `impeccable` critique of every primary screen (ideally by a second, independent reviewer)
-   7. a dedicated **spacing sweep**: padding, gaps and alignment between sections, rows, panels, headers and cards at 1440 and 390
-7. **Code review** on two axes (standards and spec), then fix everything it finds.
-8. **Screenshot set:** every screen at 1440 and 390, dark and light, collected into an `index.html` grid for review.

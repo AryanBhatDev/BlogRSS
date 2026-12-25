@@ -1,12 +1,12 @@
 /** The page's questions, for the FAQ section and its structured data. */
 export const QUESTIONS = [
   {
-    q: "What does BlogRSS cost?",
+    q: "What does Rill cost?",
     a: "Nothing. Make an account with your email and a password, and start adding blogs.",
   },
   {
     q: "Which feeds does it read?",
-    a: "RSS 0.9x, 1.0 and 2.0, Atom 0.3 and 1.0, and JSON Feed. Paste a site's address and BlogRSS finds the feed for you.",
+    a: "RSS 0.9x, 1.0 and 2.0, Atom 0.3 and 1.0, and JSON Feed. Paste a site's address and Rill finds the feed for you.",
   },
   {
     q: "Can I bring my subscriptions from another reader?",

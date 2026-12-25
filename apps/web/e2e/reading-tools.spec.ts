@@ -236,7 +236,7 @@ test("a missing post says so inside the shell, with a way back", async ({
   for (const id of ["00000000-0000-4000-8000-000000000000", "not-an-id"]) {
     await page.goto(`/posts/${id}`);
     await expect(title(page, "This post isn't available")).toBeVisible();
-    await expect(page).toHaveTitle("Post not found · BlogRSS");
+    await expect(page).toHaveTitle("Post not found · Rill");
     await expect(page.getByRole("navigation", { name: "Feeds" })).toBeVisible();
   }
   await expectAccessible(page);

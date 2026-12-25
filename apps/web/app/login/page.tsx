@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { AuthForm } from "@/components/auth/auth-form";
 
 export const metadata: Metadata = {
-  title: "Log in · BlogRSS",
-  description: "Log in to BlogRSS and read the blogs you follow in one river.",
+  title: "Log in · Rill",
+  description: "Log in to Rill and read the blogs you follow in one river.",
   alternates: { canonical: "/login" },
 };
 

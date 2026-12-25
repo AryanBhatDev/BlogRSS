@@ -23,7 +23,7 @@ export async function Sidebar() {
     <>
       <div className="h-header flex shrink-0 items-center justify-between px-2">
         <span className="rail-gone text-md text-text-1 min-w-0 truncate pl-2 font-semibold">
-          BlogRSS
+          Rill
         </span>
         <RailToggle initial={sidebar} />
         <CloseMenuButton />

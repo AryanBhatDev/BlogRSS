@@ -161,7 +161,7 @@ describe("the API client", () => {
 
     expect(failed).toMatchObject({
       status: 0,
-      message: "Couldn't reach BlogRSS. Check your connection and try again.",
+      message: "Couldn't reach Rill. Check your connection and try again.",
     });
     expect(onSessionLost).not.toHaveBeenCalled();
     await expect(client.renew()).rejects.toMatchObject({ status: 0 });
@@ -253,7 +253,7 @@ describe("the API client", () => {
     expect(failed).toBeInstanceOf(ApiError);
     expect(failed).toMatchObject({
       status: 0,
-      message: "Couldn't reach BlogRSS. Check your connection and try again.",
+      message: "Couldn't reach Rill. Check your connection and try again.",
     });
   });
 

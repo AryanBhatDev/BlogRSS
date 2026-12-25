@@ -4,7 +4,7 @@ import Link from "next/link";
 export default function PostNotFound() {
   return (
     <div className="mx-auto flex max-w-100 flex-col items-center px-4 pt-24 pb-6 text-center">
-      <title>Post not found · BlogRSS</title>
+      <title>Post not found · Rill</title>
       <MissingRow />
       <h1 className="text-text-1 mt-6 text-lg font-medium">This post isn't available</h1>
       <p className="text-text-3 mt-1 text-sm text-balance">

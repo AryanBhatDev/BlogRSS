@@ -7,14 +7,14 @@ const DATA = {
     {
       "@type": "WebSite",
       "@id": `${SITE_ORIGIN}/#website`,
-      name: "BlogRSS",
+      name: "Rill",
       url: `${SITE_ORIGIN}/`,
       inLanguage: "en",
     },
     {
       "@type": "WebApplication",
       "@id": `${SITE_ORIGIN}/#app`,
-      name: "BlogRSS",
+      name: "Rill",
       url: `${SITE_ORIGIN}/`,
       image: `${SITE_ORIGIN}/landing/og.png`,
       description:

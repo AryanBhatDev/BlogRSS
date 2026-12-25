@@ -70,7 +70,7 @@ export function createApiClient({ fetch: fetchImpl = fetch, onSessionLost }: Api
     }).catch((e: unknown) => {
       // Cancelled on purpose: the caller knows.
       if (e instanceof DOMException && e.name === "AbortError") throw e;
-      throw new ApiError("Couldn't reach BlogRSS. Check your connection and try again.", 0);
+      throw new ApiError("Couldn't reach Rill. Check your connection and try again.", 0);
     });
   }
 

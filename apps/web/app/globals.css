@@ -1,5 +1,5 @@
 /*
- * BlogRSS design tokens. Values come from docs/design/DESIGN-DIRECTIONS.md
+ * Rill design tokens. Values come from docs/design/DESIGN-DIRECTIONS.md
  * section 3 (decided in docs/adr/0001-visual-system.md). Every colour is
  * light-dark(<light>, <dark>), so the scheme follows `color-scheme`:
  * the system by default, or data-color-scheme="light|dark" on any element.
@@ -417,9 +417,20 @@
   --ease-hover: ease;
 }
 
+/* Linux has no Arial, which Geist's own fallback asks for. Liberation Sans has
+   Arial's widths, so the same numbers keep lines breaking where Geist breaks them. */
+@font-face {
+  font-family: "Geist Linux Fallback";
+  src: local("Liberation Sans"), local("LiberationSans");
+  size-adjust: 106.28%;
+  ascent-override: 94.56%;
+  descent-override: 27.76%;
+  line-gap-override: 0%;
+}
+
 /* Tokens that point at other variables, inlined so subtrees resolve their own values. */
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), "Geist Linux Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --spacing-header: 48px;

@@ -5,6 +5,6 @@ test("the login page loads and passes axe at both widths in both schemes", async
   expectAccessible,
 }) => {
   await page.goto("/login");
-  await expect(page.getByRole("heading", { name: "Log in to BlogRSS" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Log in to Rill" })).toBeVisible();
   await expectAccessible(page);
 });

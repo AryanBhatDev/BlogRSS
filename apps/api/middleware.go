@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
+	"github.com/AryanBhatDev/rill/apps/api/internal/database"
 	"golang.org/x/time/rate"
 )
 

@@ -9,8 +9,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/feed"
+	"github.com/AryanBhatDev/rill/apps/api/internal/database"
+	"github.com/AryanBhatDev/rill/apps/api/internal/feed"
 	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
 )
@@ -101,7 +101,7 @@ func main() {
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
-	log.Printf("BlogRSS API listening on :%s", port)
+	log.Printf("Rill API listening on :%s", port)
 	log.Fatal(srv.ListenAndServe())
 }
 

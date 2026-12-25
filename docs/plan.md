@@ -1,10 +1,10 @@
-# BlogRSS plan
+# Rill plan
 
-The decisions behind BlogRSS, agreed in a design interview on 2026-12-14. Change this file when a decision changes.
+The decisions behind Rill, agreed in a design interview on 2026-12-14. Change this file when a decision changes.
 
-## What BlogRSS is
+## What Rill is
 
-A **reader**. Users subscribe to blogs through their RSS, Atom or JSON feeds and read them in a clean, accessible interface. Nobody writes posts on BlogRSS.
+A **reader**. Users subscribe to blogs through their RSS, Atom or JSON feeds and read them in a clean, accessible interface. Nobody writes posts on Rill.
 
 ## Repository
 
@@ -14,7 +14,7 @@ A **reader**. Users subscribe to blogs through their RSS, Atom or JSON feeds and
   - `packages/api-types`: TypeScript types generated from the Go API with `tygo`.
   - `packages/typescript-config`: shared tsconfig.
   - `docs/`: this plan, ADRs, `design/` (design directions) and, later, `rive/`.
-- The GitHub repo is renamed to `BlogRSS`. The Go module path is `github.com/AryanBhatDev/blogrss/apps/api`.
+- The GitHub repo is `rill`. The Go module path is `github.com/AryanBhatDev/rill/apps/api`.
 - Lint and format: Biome for TypeScript; `gofmt`, `go vet` and `staticcheck` for Go. All run through turbo.
 
 ## Work order
