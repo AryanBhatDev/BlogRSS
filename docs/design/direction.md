@@ -1,6 +1,6 @@
 # BlogRSS design direction
 
-BlogRSS's own direction, as `DESIGN-DIRECTIONS.md` section 0 asks for. That document holds every token, value and component rule, and this one doesn't repeat them. It records what is specific to BlogRSS and where to find each part. Where the two disagree, fix whichever is wrong; neither silently wins. The visual system is recorded in `docs/adr/0001-visual-system.md`.
+BlogRSS's own direction. `DESIGN-DIRECTIONS.md` holds every token, value and component rule, and this one doesn't repeat them. It records what is specific to BlogRSS and where to find each part. Where the two disagree, fix whichever is wrong; neither silently wins. The visual system is recorded in `docs/adr/0001-visual-system.md`.
 
 ## Stance
 
@@ -64,7 +64,3 @@ These rules are mandatory, as in `DESIGN-DIRECTIONS.md` section 10:
 - fine-grained Zustand selectors and TanStack Query `select`
 - react-scan in development
 - an e2e test that the sidebar isn't remounted or re-rendered
-
-## Skills
-
-Required: `emil-design-eng` for every design and interaction decision, and `taste` (core skill only) for building judgement and the AI-slop check. Also `impeccable`, `design-taste-frontend`, `animate`, `review-animations`, `break-ui`, `fix-layout-shift` and `mobile-native`, plus the animations.dev skills listed in each ticket. The taste style skills (`ink-taste`, `dew-taste`, `toplight-taste`, `chamfer-taste`) are not used, because `DESIGN-DIRECTIONS.md` is the visual system. Finish with the polish sequence in `DESIGN-DIRECTIONS.md` section 13, step 6.

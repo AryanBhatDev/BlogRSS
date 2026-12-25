@@ -12,7 +12,7 @@ import (
 	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
 	"github.com/AryanBhatDev/blogrss/apps/api/internal/feed"
 	"github.com/AryanBhatDev/blogrss/apps/api/internal/requests"
-	"github.com/go-chi/chi"
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 )
 

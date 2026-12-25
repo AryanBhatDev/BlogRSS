@@ -25,7 +25,6 @@ We edit the portable direction in place rather than fork it. Spacing, type, radi
    - react-scan in development
    - a Definition of Done item, checked by the profiler and an e2e test: navigation does not re-render the shell
 6. **The signature is the river.** New posts arrive live in their feed's colour, with motion plus a text label ("3 new posts"), and they only move the list when the reader chooses to show them.
-7. **`taste` (core skill) joins the required skills** for building judgement and the slop check. Its style skills are not used, because the direction is the visual system.
 
 ## Consequences
 

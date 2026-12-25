@@ -207,7 +207,7 @@ run_wizard() {
 # and skips anything that already exists. Nothing is deleted.
 cd "$(dirname "$0")/.."
 ENV_FILE=deploy/.env.prod
-GH_REPO=AryanBhatDev/BlogRssBackend
+GH_REPO=AryanBhatDev/BlogRSS
 # The keys of deploy/.env.prod.example: the server's .env gets only these.
 APP_KEYS='^(DATABASE_URL|DATABASE_URL_UNPOOLED|JWT_SECRET|DOMAIN|CERTBOT_EMAIL|AWS_REGION|ECR_REGISTRY|PORT|TRUSTED_PROXIES|IMAGE_TAG)='
 
