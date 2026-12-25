@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Renew } from "./renew";
 
-export const metadata: Metadata = { title: "Signing in · BlogRSS" };
+export const metadata: Metadata = { title: "Signing in · Rill" };
 
 export default function RenewPage() {
   return (

@@ -10,7 +10,7 @@ import { useFetchingPoll } from "@/lib/queries/subscriptions";
 
 /** Brings blogs in from another reader, or takes them to one, as an OPML file. */
 export function Opml() {
-  // Imported blogs fill in the sidebar as BlogRSS reads each one.
+  // Imported blogs fill in the sidebar as Rill reads each one.
   useFetchingPoll();
   return (
     <div className="flex flex-col gap-4">

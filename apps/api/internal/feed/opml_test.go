@@ -28,7 +28,7 @@ func TestOPMLRoundTrip(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	if err := WriteOPML(&buf, "BlogRSS", feeds); err != nil {
+	if err := WriteOPML(&buf, "Rill", feeds); err != nil {
 		t.Fatal(err)
 	}
 	again, err := ParseOPML(&buf)

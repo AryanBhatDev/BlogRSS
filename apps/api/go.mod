@@ -1,4 +1,4 @@
-module github.com/AryanBhatDev/blogrss/apps/api
+module github.com/AryanBhatDev/rill/apps/api
 
 go 1.26.0
 

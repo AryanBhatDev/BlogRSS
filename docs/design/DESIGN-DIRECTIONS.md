@@ -1,6 +1,6 @@
 # Design directions
 
-The BlogRSS design system: tokens, component anatomy, motion and rendering rules. What is specific to the product is in [direction.md](direction.md), and the decision is recorded in [ADR 0001](../adr/0001-visual-system.md). Code comments refer to the section numbers below.
+The Rill design system: tokens, component anatomy, motion and rendering rules. What is specific to the product is in [direction.md](direction.md), and the decision is recorded in [ADR 0001](../adr/0001-visual-system.md). Code comments refer to the section numbers below.
 
 ---
 
@@ -10,13 +10,13 @@ The BlogRSS design system: tokens, component anatomy, motion and rendering rules
 
 The marketing page is built the way Stripe builds pages: a visible grid (vertical rails at the content edges, hairlines between sections, small `+` ticks where they cross), two-tone headlines, and bento cells that each hold **a working fragment of the real product**. Like Linear, it puts the real app at full size in the first screen.
 
-The product's core object is the brand. Use its visual language on the landing page, auth screen and empty states, so the product and its marketing read as one object. For BlogRSS that language is the feed dot and the river (section 5).
+The product's core object is the brand. Use its visual language on the landing page, auth screen and empty states, so the product and its marketing read as one object. For Rill that language is the feed dot and the river (section 5).
 
 **References, and what each one is for:**
 
 - **Linear** (linear.app, /features, /pricing): the app. Density, type weights, hairlines, rows, restraint.
 - **Stripe** (stripe.com, docs.stripe.com): marketing structure and storytelling. Rails, hairlines, two-tone headings, bento, product-shot shadows, the docs "try it" split.
-- **A domain reference.** For BlogRSS it's a feed reader (for example Reeder or NetNewsWire): river density, the unread treatment and the reading view. (Flowbit used n8n for canvas grammar.)
+- **A domain reference.** For Rill it's a feed reader (for example Reeder or NetNewsWire): river density, the unread treatment and the reading view. (Flowbit used n8n for canvas grammar.)
 
 For a new product, keep Linear and Stripe and swap in a domain reference for the third (e.g. Figma for a design tool, Vercel for a deploy tool). Screenshot each reference at 1440 and 390 wide and **measure** them (padding, row heights, font sizes, colours) before writing tokens. Taste comes from measured numbers, not adjectives.
 
@@ -34,7 +34,7 @@ For a new product, keep Linear and Stripe and swap in a domain reference for the
 4. **Colour without meaning.** No tinted squares behind icons and no decorative rainbow. Colour on screen names a feed, marks focus or selection, or reports an outcome. Feed colour appears as a dot, ring, bar or small tint chip beside the feed's name, never as a wash. Icons are 16px glyphs with no box, or a feed's own favicon.
 5. **Glow as the expressive tool.** No glows anywhere. Focus and selection are 2px solid rings. Live activity is motion plus a text label (the river's arrivals), not a halo.
 6. **Gloss on everything.** No inset white highlights or drop shadows on resting controls. Dark-mode elevation is a lighter surface plus a hairline, and shadows are only for things that float.
-7. **A bootstrap-ish accent button.** Primary is the palette's `--primary` (near-white on dark, near-black on light). The accent never fills a button. BlogRSS has no upgrade moment, so the accent variant isn't used.
+7. **A bootstrap-ish accent button.** Primary is the palette's `--primary` (near-white on dark, near-black on light). The accent never fills a button. Rill has no upgrade moment, so the accent variant isn't used.
 8. **A type scale without contrast.** Use a real ladder (13 → 15 → 17 → 20/24 → 32/48/72), and marketing body text is never under 15px.
 9. **Template sections:** boxed pricing cards with green checks, split-screen login with floating cards, every H2 over an equal grid. Vary the compositions.
 10. **Screenshots inside animations.** Explainer animations are drawn as vectors in the product's own visual language, large enough to read.
@@ -143,7 +143,7 @@ Inside the article, headings are sized in `em` from the body size (h2 1.33em, h3
 
 ### 3.4 Colour
 
-Strategy: **colour carries meaning, and there is a lot of meaning to carry.** BlogRSS is clearly colourful, but nothing is coloured for decoration:
+Strategy: **colour carries meaning, and there is a lot of meaning to carry.** Rill is clearly colourful, but nothing is coloured for decoration:
 
 - **Feed colour carries most of it.** Every subscription has one of ten colours, shown beside its name in the sidebar, the river and the reading view.
 - **The palette sets the mood.** The reader picks one of five palettes. Each is a complete set of tinted neutrals plus one accent, and the default has a tinted base, not pure grey.
@@ -497,7 +497,7 @@ Variants: **primary** (`--primary` fill, `--on-primary` text), **secondary** (da
 
 ## 5. The signature: the river
 
-Every product needs one visual idea that belongs to it, and it shows the product's core activity live, with motion **and** a text label, never colour alone. (Flowbit's was the run made visible on its canvas.) BlogRSS's is **the river**: every post from the reader's feeds in one list, newest first, each carrying its feed's colour, with new posts arriving live.
+Every product needs one visual idea that belongs to it, and it shows the product's core activity live, with motion **and** a text label, never colour alone. (Flowbit's was the run made visible on its canvas.) Rill's is **the river**: every post from the reader's feeds in one list, newest first, each carrying its feed's colour, with new posts arriving live.
 
 - **River rows** extend the row anatomy in section 4.6. They span the full panel width with a minimum height of 64px, padding 12 × 24 (16 on phones) and a 1px `--line-1` between rows.
   - Line 1 is the title, 13/20.
@@ -594,7 +594,7 @@ Mode: Persuade (`design-taste-frontend`, kind _software_). Follows the system co
 - Client state in **Zustand**, with selectors fine enough that a live item doesn't re-render the whole view. Server data in **TanStack Query**.
 - **Motion for React** (`motion/react`) for JS-driven motion, CSS for everything else.
 - Server Components by default, React Compiler on, react-scan in development, and the persistent shell: see section 10.
-- Record the visual system and every significant deviation in an ADR (`docs/adr/NNNN-visual-system.md`; BlogRSS's is `docs/adr/0001-visual-system.md`).
+- Record the visual system and every significant deviation in an ADR (`docs/adr/NNNN-visual-system.md`; Rill's is `docs/adr/0001-visual-system.md`).
 - Tests that guard the design:
   - a contrast test against the token values (every palette, both schemes, every feed colour)
   - a CSS ↔ TS motion-token parity test

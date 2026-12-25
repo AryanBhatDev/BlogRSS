@@ -77,7 +77,7 @@ test("an unreachable API shows an error and a retry, not a blank page", async ({
 
   await page.goto(`${webOrigin}/`);
 
-  const alert = page.getByRole("alert").filter({ hasText: "Couldn't reach BlogRSS" });
+  const alert = page.getByRole("alert").filter({ hasText: "Couldn't reach Rill" });
   await expect(alert).toBeVisible();
   failing = () => false;
   await alert.getByRole("button", { name: "Try again" }).click();
@@ -94,7 +94,7 @@ test("a post that can't be loaded keeps the sidebar and offers a retry", async (
 
   await page.goto(`${webOrigin}/posts/00000000-0000-4000-8000-000000000000`);
 
-  const alert = page.getByRole("alert").filter({ hasText: "Couldn't reach BlogRSS" });
+  const alert = page.getByRole("alert").filter({ hasText: "Couldn't reach Rill" });
   await expect(alert).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
   await expect(alert.getByRole("button", { name: "Try again" })).toBeVisible();

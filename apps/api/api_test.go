@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/feed"
+	"github.com/AryanBhatDev/rill/apps/api/internal/database"
+	"github.com/AryanBhatDev/rill/apps/api/internal/feed"
 	"github.com/google/uuid"
 	"github.com/pressly/goose/v3"
 )

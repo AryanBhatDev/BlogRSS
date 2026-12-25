@@ -241,7 +241,7 @@ test("a save the API turns down is put back and explained", async ({ page, feeds
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     await save.click();
-    await expect(main.getByRole("alert")).toContainText("Couldn't reach BlogRSS.");
+    await expect(main.getByRole("alert")).toContainText("Couldn't reach Rill.");
     const clear = await article.evaluate((el) => {
       const text = document.createRange();
       text.selectNodeContents(el.querySelector("p") as Element);

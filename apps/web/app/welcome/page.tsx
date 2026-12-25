@@ -12,14 +12,14 @@ import { StructuredData } from "@/components/landing/structured-data";
 import "@/components/kit/segmented.css";
 import "@/components/landing/landing.css";
 
-const title = "BlogRSS · A feed reader for the blogs you follow";
+const title = "Rill · A feed reader for the blogs you follow";
 const description =
   "Subscribe to any blog's RSS, Atom or JSON feed and read every new post in one river, each beside its blog's colour. Free.";
 const image = {
   url: "/landing/og.png",
   width: 1200,
   height: 630,
-  alt: "BlogRSS, a feed reader for the blogs you follow, each in its own colour",
+  alt: "Rill, a feed reader for the blogs you follow, each in its own colour",
 };
 
 export const metadata: Metadata = {
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "/",
-    siteName: "BlogRSS",
+    siteName: "Rill",
     title,
     description,
     images: [image],

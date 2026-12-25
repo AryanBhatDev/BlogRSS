@@ -30,7 +30,7 @@ export function SiteHeader() {
       <div className="lp-wrap lp-header-row">
         <a href="/" className="lp-brand">
           <Mark />
-          BlogRSS
+          Rill
         </a>
         <nav aria-label="Sections" className="lp-header-links">
           {SECTIONS.map((s) => (

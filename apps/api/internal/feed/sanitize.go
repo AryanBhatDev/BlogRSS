@@ -30,7 +30,7 @@ var contentPolicy = func() *bluemonday.Policy {
 // urlAttrs are the attributes whose values are URLs to make absolute.
 var urlAttrs = map[string]bool{"href": true, "src": true, "poster": true}
 
-// Sanitize makes feed HTML safe to render inside BlogRSS. It resolves relative
+// Sanitize makes feed HTML safe to render inside Rill. It resolves relative
 // URLs against base, lazy-loads images, then runs the result through the
 // content policy, which is always the last step.
 func Sanitize(content string, base *url.URL) string {

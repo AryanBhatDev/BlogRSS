@@ -21,7 +21,7 @@ const loadPost = cache(async (id: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await loadPost((await params).postId);
-  return { title: `${post.title || "Untitled post"} · BlogRSS` };
+  return { title: `${post.title || "Untitled post"} · Rill` };
 }
 
 /** The reading view: one post's article, opened from a river. */

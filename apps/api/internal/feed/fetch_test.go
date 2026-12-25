@@ -13,7 +13,7 @@ import (
 
 func TestFetchConditional(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if ua := r.Header.Get("User-Agent"); !strings.HasPrefix(ua, "BlogRSS/") {
+		if ua := r.Header.Get("User-Agent"); !strings.HasPrefix(ua, "Rill/") {
 			t.Errorf("User-Agent = %q", ua)
 		}
 		if r.Header.Get("If-None-Match") == `"v1"` {

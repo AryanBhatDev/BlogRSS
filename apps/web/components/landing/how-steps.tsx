@@ -8,7 +8,7 @@ import { useInView, useLoopPlaying } from "./use-loop";
 const STEPS = [
   {
     title: "Paste a blog's address",
-    body: "The site's own address is enough. BlogRSS follows its feed link, or tries the usual places such as /feed and /rss.xml.",
+    body: "The site's own address is enough. Rill follows its feed link, or tries the usual places such as /feed and /rss.xml.",
   },
   {
     title: "Posts flow into one river",

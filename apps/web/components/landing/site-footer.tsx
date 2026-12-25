@@ -8,7 +8,7 @@ export function SiteFooter() {
         <div>
           <p className="lp-brand">
             <Mark />
-            BlogRSS
+            Rill
           </p>
           <p className="text-text-3 mt-3 max-w-72 text-sm">
             A calm, colourful place to read the blogs you follow.
@@ -32,7 +32,7 @@ export function SiteFooter() {
           </a>
         </nav>
       </div>
-      <p className="lp-wrap lp-legal">© 2026 BlogRSS</p>
+      <p className="lp-wrap lp-legal">© 2026 Rill</p>
     </footer>
   );
 }

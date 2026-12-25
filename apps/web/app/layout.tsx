@@ -11,7 +11,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
-  title: "BlogRSS",
+  title: "Rill",
   description: "A calm, colourful place to read the blogs you follow.",
 };
 

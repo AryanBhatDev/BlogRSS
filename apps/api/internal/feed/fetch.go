@@ -17,7 +17,7 @@ import (
 const (
 	// DefaultMaxBytes caps a downloaded feed or page.
 	DefaultMaxBytes = 10 << 20 // 10 MB
-	userAgent       = "BlogRSS/1.0 (feed reader)"
+	userAgent       = "Rill/1.0 (feed reader)"
 	acceptHeader    = "application/rss+xml, application/atom+xml, application/feed+json, " +
 		"application/rdf+xml;q=0.9, application/xml;q=0.9, text/xml;q=0.9, " +
 		"application/json;q=0.8, text/html;q=0.7, */*;q=0.5"
@@ -27,7 +27,7 @@ var (
 	// ErrTooLarge means the response body was over the fetcher's MaxBytes.
 	ErrTooLarge = errors.New("response is too large")
 	// ErrPrivateAddress means the URL resolves to a private, loopback or
-	// link-local address, which BlogRSS never fetches.
+	// link-local address, which Rill never fetches.
 	ErrPrivateAddress = errors.New("address is not publicly routable")
 )
 

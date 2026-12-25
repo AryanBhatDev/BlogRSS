@@ -392,8 +392,8 @@ test.afterAll(async () => {
   });
   await writeFile(
     `${SHOTS}/index.html`,
-    `<!doctype html><meta charset="utf-8"><title>BlogRSS screens</title>
+    `<!doctype html><meta charset="utf-8"><title>Rill screens</title>
 <style>body{font:14px system-ui;margin:24px}div{display:flex;gap:12px;overflow-x:auto}img{height:360px;border:1px solid #8884}</style>
-<h1>BlogRSS screens</h1>${sections.join("\n")}`,
+<h1>Rill screens</h1>${sections.join("\n")}`,
   );
 });

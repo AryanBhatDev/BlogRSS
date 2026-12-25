@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/database"
-	"github.com/AryanBhatDev/blogrss/apps/api/internal/requests"
+	"github.com/AryanBhatDev/rill/apps/api/internal/database"
+	"github.com/AryanBhatDev/rill/apps/api/internal/requests"
 	"github.com/google/uuid"
 	"github.com/lib/pq"
 )

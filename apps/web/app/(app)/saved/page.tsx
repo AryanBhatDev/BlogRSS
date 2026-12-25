@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { River } from "@/components/river/river";
 
-export const metadata: Metadata = { title: "Saved · BlogRSS" };
+export const metadata: Metadata = { title: "Saved · Rill" };
 
 /**
  * The Saved view: the reader's reading list. It keeps posts from blogs

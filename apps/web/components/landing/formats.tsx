@@ -1,4 +1,4 @@
-/** "Works with": the feed formats BlogRSS reads, not customer logos. */
+/** "Works with": the feed formats Rill reads, not customer logos. */
 const FORMATS = [
   { name: "RSS", detail: "0.9x, 1.0 and 2.0", icon: true },
   { name: "Atom", detail: "0.3 and 1.0" },

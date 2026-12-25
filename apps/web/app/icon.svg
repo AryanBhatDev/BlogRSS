@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="BlogRSS">
-  <title>BlogRSS</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Rill">
+  <title>Rill</title>
   <rect width="32" height="32" rx="7" fill="#081013"/>
   <path d="M6 23.5h20" stroke="#f2f6f8" stroke-width="2.2" stroke-linecap="round" opacity="0.4"/>
   <circle cx="9" cy="15.8" r="4" fill="#08beaf"/>

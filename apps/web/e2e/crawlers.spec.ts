@@ -17,7 +17,7 @@ test("crawlers can read robots.txt, the sitemap and llms.txt without a session",
   expect(robots).not.toMatch(/^Disallow: \/$/m);
   expect(robots).toContain(`Sitemap: ${SITE}/sitemap.xml`);
   expect(await get("/sitemap.xml")).toContain(`<loc>${SITE}/</loc>`);
-  expect(await get("/llms.txt")).toMatch(/^# BlogRSS\n/);
+  expect(await get("/llms.txt")).toMatch(/^# Rill\n/);
 });
 
 test("an unknown .well-known file is missing, not a redirect to login", async ({ request }) => {

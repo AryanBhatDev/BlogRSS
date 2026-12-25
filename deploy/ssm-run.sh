@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs a shell script on the BlogRSS instance through AWS SSM Run Command
+# Runs a shell script on the Rill instance through AWS SSM Run Command
 # (as root, under /bin/sh), waits for it, prints its output and exits non-zero
 # if it failed. No SSH needed.
 #
@@ -25,7 +25,7 @@ command_id=$(aws ssm send-command \
   --region "$region" \
   --instance-ids "$instance" \
   --document-name AWS-RunShellScript \
-  --comment "${SSM_COMMENT:-BlogRSS}" \
+  --comment "${SSM_COMMENT:-Rill}" \
   --parameters "$params" \
   --query Command.CommandId --output text)
 echo "SSM command $command_id on $instance"

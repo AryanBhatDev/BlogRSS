@@ -227,7 +227,7 @@ test("moving a blog between folders and the top level updates the sidebar and th
   // A failure is explained on the row, which stays where it was.
   await page.route("**/api/v1/subscriptions/*", (route) => route.abort(), { times: 1 });
   await move("Field Notes", "Design");
-  await expect(main(page).getByRole("alert")).toContainText("Couldn't reach BlogRSS");
+  await expect(main(page).getByRole("alert")).toContainText("Couldn't reach Rill");
 
   await page.reload();
   expect(await outline(page)).toEqual([

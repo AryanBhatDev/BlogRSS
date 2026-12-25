@@ -1,10 +1,10 @@
-# 0001: BlogRSS visual system
+# 0001: Rill visual system
 
 Status: accepted (2026-12-15)
 
 ## Context
 
-BlogRSS follows `docs/design/DESIGN-DIRECTIONS.md`, a portable direction written for Flowbit, an automation tool. It was almost black and white with one accent, defaulted to dark, used Flowbit's canvas as its signature, and had no rules against unnecessary re-renders. The owner wants BlogRSS to be clearly more colourful, with several palettes and the same spacing and type, and wants the shell (sidebar and its links) never to re-render on navigation (spec #1, plan "Design" section).
+Rill follows `docs/design/DESIGN-DIRECTIONS.md`, a portable direction written for Flowbit, an automation tool. It was almost black and white with one accent, defaulted to dark, used Flowbit's canvas as its signature, and had no rules against unnecessary re-renders. The owner wants Rill to be clearly more colourful, with several palettes and the same spacing and type, and wants the shell (sidebar and its links) never to re-render on navigation (spec #1, plan "Design" section).
 
 ## Decision
 

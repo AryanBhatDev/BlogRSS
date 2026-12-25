@@ -204,7 +204,7 @@ test("a renewal that can't reach the API says so and tries again, without sendin
 
   await openSignedOut(page, "/?from=bookmark");
 
-  await expect(page.getByRole("alert").filter({ hasText: "Couldn't reach BlogRSS" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Couldn't reach Rill" })).toBeVisible();
   await expect(page).toHaveURL(/\/renew/);
   await page.unroute("**/api/v1/auth/refresh");
   await page.getByRole("button", { name: "Try again" }).click();

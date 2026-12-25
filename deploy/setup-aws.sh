@@ -201,13 +201,13 @@ finish() {
 
 run_wizard() {
 
-# Everything only a human can do to take BlogRSS from a fresh AWS account to a
+# Everything only a human can do to take Rill from a fresh AWS account to a
 # live site: docs/deploy.md is the same path in prose. Values are kept in
 # deploy/.env.prod (git-ignored, mode 600); re-running offers them as defaults
 # and skips anything that already exists. Nothing is deleted.
 cd "$(dirname "$0")/.."
 ENV_FILE=deploy/.env.prod
-GH_REPO=AryanBhatDev/BlogRSS
+GH_REPO=AryanBhatDev/rill
 # The keys of deploy/.env.prod.example: the server's .env gets only these.
 APP_KEYS='^(DATABASE_URL|DATABASE_URL_UNPOOLED|JWT_SECRET|DOMAIN|CERTBOT_EMAIL|AWS_REGION|ECR_REGISTRY|PORT|TRUSTED_PROXIES|IMAGE_TAG)='
 
@@ -234,7 +234,7 @@ ok() { printf '  %s✓%s %s\n' "$GREEN" "$RESET" "$1"; }
 # output), then runs it.
 run() { printf '  %s$ %s%s\n' "$DIM" "$*" "$RESET" >&2; "$@"; }
 # ssm runs the script on stdin on the instance as root and waits for it.
-ssm() { AWS_REGION=$AWS_REGION SSM_COMMENT="BlogRSS setup" deploy/ssm-run.sh "$EC2_INSTANCE_ID" -; }
+ssm() { AWS_REGION=$AWS_REGION SSM_COMMENT="Rill setup" deploy/ssm-run.sh "$EC2_INSTANCE_ID" -; }
 # policy FILE fills ACCOUNT_ID, REGION and INSTANCE_ID into a deploy/aws JSON file.
 policy() {
   sed -e "s/ACCOUNT_ID/$AWS_ACCOUNT_ID/g" -e "s/REGION/$AWS_REGION/g" \
@@ -243,7 +243,7 @@ policy() {
 
 TOTAL_STAGES=14
 
-banner "BlogRSS: production on AWS (EC2 + ECR + GitHub Actions + Neon)"
+banner "Rill: production on AWS (EC2 + ECR + GitHub Actions + Neon)"
 
 # ── 1 ─────────────────────────────────────────────────────────────────────
 stage "Tools, AWS login and region"
@@ -361,7 +361,7 @@ else
     --query 'SecurityGroups[0].GroupId' --output text)
   if [[ $sg == None ]]; then
     sg=$(run aws ec2 create-security-group --group-name blogrss-web --vpc-id "$vpc" \
-      --description "BlogRSS: HTTP and HTTPS in" --query GroupId --output text)
+      --description "Rill: HTTP and HTTPS in" --query GroupId --output text)
     run aws ec2 authorize-security-group-ingress --group-id "$sg" --ip-permissions \
       'IpProtocol=tcp,FromPort=80,ToPort=80,IpRanges=[{CidrIp=0.0.0.0/0}],Ipv6Ranges=[{CidrIpv6=::/0}]' \
       'IpProtocol=tcp,FromPort=443,ToPort=443,IpRanges=[{CidrIp=0.0.0.0/0}],Ipv6Ranges=[{CidrIpv6=::/0}]' > /dev/null

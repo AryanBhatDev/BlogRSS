@@ -126,7 +126,7 @@ export function AddBlogForm() {
   );
 }
 
-const IDLE_NOTE = "For a website, BlogRSS finds the feed for you.";
+const IDLE_NOTE = "For a website, Rill finds the feed for you.";
 
 /** Explains a long wait once it is one. */
 function PendingNote() {

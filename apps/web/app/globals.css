@@ -1,5 +1,5 @@
 /*
- * BlogRSS design tokens. Values come from docs/design/DESIGN-DIRECTIONS.md
+ * Rill design tokens. Values come from docs/design/DESIGN-DIRECTIONS.md
  * section 3 (decided in docs/adr/0001-visual-system.md). Every colour is
  * light-dark(<light>, <dark>), so the scheme follows `color-scheme`:
  * the system by default, or data-color-scheme="light|dark" on any element.

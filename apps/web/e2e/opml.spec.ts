@@ -82,7 +82,7 @@ test("importing a file adds its folders and blogs without a reload, and says how
   await expect(nav.getByRole("link", { name: "Garden & kitchen" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Slow Blog" })).toBeVisible();
   await nav.getByRole("button", { name: "Feeds in Garden & kitchen" }).click();
-  // Once BlogRSS has read the blogs, their posts are counted too.
+  // Once Rill has read the blogs, their posts are counted too.
   await expect(nav.getByRole("link", { name: "Field Notes 1 unread" })).toBeVisible({
     timeout: 15_000,
   });
@@ -153,7 +153,7 @@ test("an exported file brings the same blogs and folders into another account", 
   const downloading = page.waitForEvent("download");
   await section(page).getByRole("button", { name: "Export" }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toBe("blogrss-subscriptions.opml");
+  expect(download.suggestedFilename()).toBe("rill-subscriptions.opml");
   const file = await readFile(await download.path(), "utf8");
 
   const context = await browser.newContext();
@@ -161,7 +161,7 @@ test("an exported file brings the same blogs and folders into another account", 
   await signUp(other);
   expect(await library(other)).toEqual([]);
   await other.goto("/settings");
-  await importFile(other, "blogrss-subscriptions.opml", file);
+  await importFile(other, "rill-subscriptions.opml", file);
   await expect(section(other).getByRole("status")).toContainText("Imported 3 blogs");
   expect(await library(other)).toEqual(before);
   await context.close();
@@ -172,5 +172,5 @@ test("an export that fails says so", async ({ page }) => {
   await page.goto("/settings");
   await page.route("**/api/v1/opml", (route) => route.abort());
   await section(page).getByRole("button", { name: "Export" }).click();
-  await expect(section(page).getByRole("alert")).toContainText("Couldn't reach BlogRSS");
+  await expect(section(page).getByRole("alert")).toContainText("Couldn't reach Rill");
 });
