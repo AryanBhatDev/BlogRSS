@@ -85,10 +85,9 @@ Variables; no secrets are needed):
 | --- | --- |
 | Site | https://rss.littlelift.tech (DNS: an `A` record `rss` at Squarespace) |
 | Region | `ap-southeast-1` (Singapore), Neon in the same region |
-| Instance | `i-0f746825272a6927a`, t3.small, Amazon Linux 2023 |
-| Elastic IP | `47.130.186.208` |
-| ECR | `677276075143.dkr.ecr.ap-southeast-1.amazonaws.com/blogrss-{api,web}` |
-| Deploy role | `arn:aws:iam::677276075143:role/blogrss-github-deploy` |
+| Instance | t3.small, Amazon Linux 2023, with an Elastic IP |
+| ECR | `blogrss-api` and `blogrss-web` |
+| Deploy role | `blogrss-github-deploy` |
 | Certificate | Let's Encrypt, renewed by `certbot-renew.timer` |
 
 ## Setup, step by step
